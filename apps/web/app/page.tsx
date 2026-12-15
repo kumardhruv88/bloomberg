@@ -6,12 +6,14 @@ export default function HomePage() {
       <header className="bg-ink-900 text-white">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-6">
           <span className="font-display text-xl font-bold tracking-tight">KUBER</span>
-          <Link
-            href="/design"
-            className="rounded bg-blue-600 px-5 py-2.5 text-sm font-semibold hover:bg-blue-700"
-          >
-            Design system
-          </Link>
+          <nav className="flex items-center gap-6 text-sm font-semibold">
+            <Link href="/design" className="text-white/80 hover:text-white">
+              Design system
+            </Link>
+            <Link href="/terminal" className="rounded bg-blue-600 px-5 py-2.5 hover:bg-blue-700">
+              Open Terminal
+            </Link>
+          </nav>
         </div>
       </header>
       <section className="bg-slate-700 text-white">

@@ -71,3 +71,12 @@
 @utility bg-amber-band {
   background: var(--gradient-amber);
 }
+
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
