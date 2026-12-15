@@ -6,7 +6,37 @@
 
 ## Status
 
-**Phase 0: Planning.** No code yet. The documents below must be reviewed and frozen before any code is written.
+**Phase 0: Foundations, in progress.** Planning docs are done. The monorepo, design tokens, command parser, API skeleton and CI are in place.
+
+## Quick start
+
+```bash
+# Frontend (Node 20+)
+npm install
+npm run dev -w @kuber/web            # http://localhost:3000  ·  style guide at /design
+npx turbo run typecheck test         # all TS checks
+
+# API (Python 3.12)
+cd services/api
+python -m venv .venv && source .venv/Scripts/activate   # macOS/Linux: .venv/bin/activate
+pip install -e ../../py/kuber_core -e ".[dev]"
+pytest && uvicorn kuber_api.main:app --reload --port 8000   # http://localhost:8000/docs
+
+# Local infra (optional, needs Docker)
+docker compose -f infra/docker-compose.yml up -d
+```
+
+## Repository layout
+
+```
+apps/web            Next.js: marketing site + /terminal
+packages/core-ts    @kuber/core: command parser, function registry, formatters
+packages/ui         @kuber/ui: Ledger design tokens + components
+py/kuber_core       canonical Python models shared by services
+services/api        FastAPI REST API
+infra/              docker compose (TimescaleDB, Valkey, Qdrant, Meilisearch)
+docs/               planning set + ADRs
+```
 
 ## Document map
 
