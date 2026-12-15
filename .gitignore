@@ -15,7 +15,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 # data & models
-data/
+/data/
 *.parquet
 mlruns/
 # os/editor
