@@ -1,0 +1,111 @@
+/*
+ * Ledger design tokens — docs/11-design-system.md
+ * Themes: [data-theme="ledger"] (default, light) · "amber" (classic black/amber) · "midnight"
+ */
+
+:root,
+[data-theme='ledger'] {
+  /* Brand */
+  --ink-900: #0a0a0b;
+  --ink-800: #16171c;
+  --slate-700: #23252f;
+  --slate-600: #2e313d;
+  --amber-500: #f5901e;
+  --amber-400: #f7a93b;
+  --amber-200: #fad48a;
+  --amber-50: #fff4e0;
+  --amber-text: #a85a00;
+  --blue-600: #0b5fff;
+  --blue-700: #0849c7;
+  --blue-50: #eaf1ff;
+
+  /* Neutrals */
+  --paper: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #fbfaf7;
+  --line: #e3e1da;
+  --line-strong: #c9c6bc;
+  --text: #111216;
+  --text-2: #4c505c;
+  --text-3: #868a96;
+
+  /* Chrome (panel headers, app bar) */
+  --chrome: var(--ink-900);
+  --chrome-text: #f4f4f2;
+  --chrome-muted: #9a9ca5;
+  --input-focus: #fff6cc;
+
+  /* Data semantics */
+  --up: #0a7f45;
+  --down: #c8231b;
+  --flat: #4c505c;
+  --flash-up: #d9f5e6;
+  --flash-down: #fde2df;
+  --warn: #b25e00;
+
+  /* Charts — categorical order */
+  --series-1: #f5901e;
+  --series-2: #0b5fff;
+  --series-3: #0a7f45;
+  --series-4: #7a3ff2;
+  --series-5: #d6336c;
+  --series-6: #0e9aa7;
+  --series-7: #5c6370;
+  --series-8: #b8860b;
+
+  /* Effects */
+  --shadow-pop: 0 8px 24px rgb(10 10 11 / 0.12);
+  --gradient-amber: linear-gradient(180deg, #e9850f 0%, #f5a433 45%, #fad48a 100%);
+
+  color-scheme: light;
+}
+
+[data-theme='amber'] {
+  --paper: #000000;
+  --surface: #0b0b0c;
+  --surface-2: #111113;
+  --line: #222225;
+  --line-strong: #333338;
+  --text: #ffa028;
+  --text-2: #e8e8e8;
+  --text-3: #8a8a8a;
+  --chrome: #1a1a1a;
+  --chrome-text: #ffa028;
+  --chrome-muted: #8a8a8a;
+  --input-focus: #2a2200;
+  --amber-50: #2a1a00;
+  --amber-text: #ffa028;
+  --up: #2bd576;
+  --down: #ff4d4d;
+  --flat: #bfbfbf;
+  --flash-up: #0f3d24;
+  --flash-down: #4a1414;
+  --warn: #ffb020;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+[data-theme='midnight'] {
+  --paper: #23252f;
+  --surface: #16171c;
+  --surface-2: #1c1d23;
+  --line: #2e313d;
+  --line-strong: #3d4150;
+  --text: #ececef;
+  --text-2: #b4b7c2;
+  --text-3: #7d8190;
+  --chrome: #0a0a0b;
+  --chrome-text: #f4f4f2;
+  --chrome-muted: #9a9ca5;
+  --input-focus: #2b2a1f;
+  --amber-50: #2e2414;
+  --amber-text: #f7a93b;
+  --up: #2bd576;
+  --down: #ff5c52;
+  --flat: #b4b7c2;
+  --flash-up: #12392a;
+  --flash-down: #45201e;
+  --warn: #ffb020;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}

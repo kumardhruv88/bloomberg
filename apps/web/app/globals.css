@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+@import '@kuber/ui/tokens.css';
+
+/* Map Ledger tokens → Tailwind utilities (bg-paper, text-up, border-line, ...) */
+@theme inline {
+  --color-ink-900: var(--ink-900);
+  --color-ink-800: var(--ink-800);
+  --color-slate-700: var(--slate-700);
+  --color-slate-600: var(--slate-600);
+  --color-amber-500: var(--amber-500);
+  --color-amber-400: var(--amber-400);
+  --color-amber-200: var(--amber-200);
+  --color-amber-50: var(--amber-50);
+  --color-amber-text: var(--amber-text);
+  --color-blue-600: var(--blue-600);
+  --color-blue-700: var(--blue-700);
+  --color-blue-50: var(--blue-50);
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-chrome: var(--chrome);
+  --color-chrome-text: var(--chrome-text);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-input-focus: var(--input-focus);
+
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-flat: var(--flat);
+  --color-flash-up: var(--flash-up);
+  --color-flash-down: var(--flash-down);
+  --color-warn: var(--warn);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--font-grotesk), var(--font-inter), sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue-600);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature motif: solid amber segment + amber dotted tail ("ticker-tape rule") */
+@utility rule-tape {
+  height: 6px;
+  background:
+    linear-gradient(var(--amber-500), var(--amber-500)) left center / 80px 4px no-repeat,
+    radial-gradient(circle, var(--amber-500) 1px, transparent 1.5px) 84px center / 6px 6px repeat-x;
+}
+
+@utility bg-amber-band {
+  background: var(--gradient-amber);
+}
