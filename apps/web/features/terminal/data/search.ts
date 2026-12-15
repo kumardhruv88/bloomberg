@@ -2,8 +2,22 @@ import { FUNCTIONS, getFunction, type FunctionMeta } from '@kuber/core';
 import { UNIVERSE, securityLabel, toRef, type SampleSecurity } from './sample';
 
 export type Suggestion =
-  | { type: 'security'; key: string; label: string; detail: string; command: string; sec: SampleSecurity }
-  | { type: 'function'; key: string; label: string; detail: string; command: string; fn: FunctionMeta };
+  | {
+      type: 'security';
+      key: string;
+      label: string;
+      detail: string;
+      command: string;
+      sec: SampleSecurity;
+    }
+  | {
+      type: 'function';
+      key: string;
+      label: string;
+      detail: string;
+      command: string;
+      fn: FunctionMeta;
+    };
 
 const MAX = 8;
 
@@ -86,7 +100,9 @@ export function suggest(input: string): Suggestion[] {
   }
 
   if (words.length === 0) {
-    return matchFunctions('', true).slice(0, MAX).map((f) => fnSuggestion(f, ''));
+    return matchFunctions('', true)
+      .slice(0, MAX)
+      .map((f) => fnSuggestion(f, ''));
   }
 
   const query = words.join(' ');
