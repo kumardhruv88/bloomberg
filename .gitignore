@@ -1,0 +1,25 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+# node
+node_modules/
+.next/
+dist/
+.turbo/
+# python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+# data & models
+data/
+*.parquet
+mlruns/
+# os/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
