@@ -34,7 +34,7 @@
 | Scheduling | **APScheduler** (MVP) → **Prefect 3 OSS** or Dagster (v1) | Observability of ingestion flows |
 | Task queue | **Arq** (Redis) or Celery | Background jobs |
 | WebSocket | FastAPI WebSockets + Redis pub/sub | Simple fan-out |
-| Package mgmt | **uv** workspaces | Fast, reproducible |
+| Package mgmt | pip + venv per service (ADR-001); uv optional | Zero extra installs |
 | Quant libs | numpy, scipy, statsmodels, **PyPortfolioOpt**, **QuantLib-Python** (bonds/options), **ta** / pandas-ta, **vectorbt** (backtests) | Free |
 | Financial data SDKs | `edgartools` (SEC), `fredapi`, `yfinance` (dev/backup only, see doc 06), `openbb` (optional provider layer), `ccxt` (crypto) | Free |
 
@@ -83,7 +83,7 @@
 | Backup host | Render / Koyeb / Fly.io free tiers | Free |
 | CI/CD | **GitHub Actions** (public repo has generous minutes) | Free |
 | Container registry | GHCR | Free |
-| Monorepo | **Turborepo** + pnpm (TS) + uv (Python) | — |
+| Monorepo | **Turborepo** + npm workspaces (TS) + pip/venv per service (Python), see ADR-001 (pnpm/uv optional later) | — |
 | Errors | **Sentry** free | Free |
 | Metrics/logs | **Grafana Cloud** free or self-host Grafana + Loki + Prometheus | Free |
 | Uptime | UptimeRobot / BetterStack free | Free |
