@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { parseCommand } from './parser';
+import {
+  createWorkspace,
+  cycleLink,
+  defaultFunctionFor,
+  executeCommand,
+  focusPanel,
+  goBack,
+  setLayout,
+  setLink,
+} from './workspace';
+
+const run = (ws: ReturnType<typeof createWorkspace>, id: 1 | 2 | 3 | 4, text: string) =>
+  executeCommand(ws, id, parseCommand(text));
+
+describe('workspace engine', () => {
+  it('creates a 4-panel workspace with panels 1 and 2 linked', () => {
+    const ws = createWorkspace();
+    expect(ws.layout).toBe('4');
+    expect(ws.panels[1].link).toBe('amber');
+    expect(ws.panels[2].link).toBe('amber');
+    expect(ws.panels[3].link).toBeNull();
+  });
+
+  it('runs a full command and records history', () => {
+    const ws = run(createWorkspace(), 1, 'MSFT US FA');
+    expect(ws.panels[1]).toMatchObject({ fn: 'FA', security: { ticker: 'MSFT', market: 'US' } });
+    expect(ws.panels[1].history).toHaveLength(1);
+    expect(ws.panels[1].history[0]).toMatchObject({ fn: 'DES' });
+  });
+
+  it('uses the default function when only a security is typed', () => {
+    expect(run(createWorkspace(), 3, 'TCS IN').panels[3].fn).toBe('DES');
+    expect(run(createWorkspace(), 3, 'BTCUSD CRYPTO').panels[3].fn).toBe('GP');
+    expect(defaultFunctionFor({ ticker: 'SPX', assetClass: 'INDEX' })).toBe('GP');
+  });
+
+  it('applies a function to the loaded security', () => {
+    const ws = run(run(createWorkspace(), 3, 'TCS IN'), 3, 'GP period=1Y');
+    expect(ws.panels[3]).toMatchObject({
+      fn: 'GP',
+      security: { ticker: 'TCS' },
+      args: { period: '1Y' },
+    });
+  });
+
+  it('errors when a security-bound function has no security', () => {
+    const ws = run(createWorkspace(), 3, 'FA');
+    expect(ws.panels[3].error).toMatch(/needs a security/);
+    expect(ws.panels[3].fn).toBe('TOP');
+  });
+
+  it('propagates security changes to linked panels only', () => {
+    const ws = run(createWorkspace(), 1, 'NVDA US');
+    expect(ws.panels[2].security?.ticker).toBe('NVDA');
+    expect(ws.panels[2].fn).toBe('GP');
+    expect(ws.panels[3].security).toBeUndefined();
+  });
+
+  it('does not move linked global functions', () => {
+    let ws = setLink(createWorkspace(), 3, 'amber'); // panel 3 shows TOP (global)
+    ws = run(ws, 1, 'NVDA US');
+    expect(ws.panels[3].fn).toBe('TOP');
+    expect(ws.panels[3].security).toBeUndefined();
+  });
+
+  it('goes back through history and clears errors', () => {
+    let ws = run(createWorkspace(), 1, 'MSFT US FA');
+    ws = run(ws, 1, 'ZZ XX');
+    expect(ws.panels[1].error).toBeDefined();
+    ws = goBack(ws, 1);
+    expect(ws.panels[1]).toMatchObject({ fn: 'DES', security: { ticker: 'AAPL' } });
+    expect(ws.panels[1].error).toBeUndefined();
+    expect(goBack(ws, 1)).toBe(ws); // empty history → unchanged
+  });
+
+  it('stores menu selection as an arg', () => {
+    const ws = run(createWorkspace(), 1, '3');
+    expect(ws.panels[1].args.menu).toBe('3');
+  });
+
+  it('opens help with topic', () => {
+    const ws = run(createWorkspace(), 1, 'FA?');
+    expect(ws.panels[1]).toMatchObject({ fn: 'HELP', args: { topic: 'FA' } });
+  });
+
+  it('cycles link colours including none', () => {
+    let ws = createWorkspace();
+    ws = cycleLink(ws, 1);
+    expect(ws.panels[1].link).toBe('blue');
+    ws = cycleLink(cycleLink(cycleLink(ws, 1), 1), 1);
+    expect(ws.panels[1].link).toBeNull();
+    expect(cycleLink(ws, 1).panels[1].link).toBe('amber');
+  });
+
+  it('keeps focus on a visible panel when layout shrinks', () => {
+    let ws = focusPanel(createWorkspace(), 4);
+    expect(ws.focused).toBe(4);
+    ws = setLayout(ws, '2');
+    expect(ws.focused).toBe(1);
+    expect(focusPanel(ws, 3).focused).toBe(1);
+  });
+});
