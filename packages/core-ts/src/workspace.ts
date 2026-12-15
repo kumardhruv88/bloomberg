@@ -62,8 +62,10 @@ export function createWorkspace(init?: Partial<Record<PanelId, Partial<PanelView
   return { layout: '4', focused: 1, panels };
 }
 
+/** History entry for a panel. Menu selections are transient and never restored. */
 function snapshot(p: PanelState): PanelView {
-  return { fn: p.fn, args: p.args, ...(p.security ? { security: p.security } : {}) };
+  const { menu: _menu, ...args } = p.args;
+  return { fn: p.fn, args, ...(p.security ? { security: p.security } : {}) };
 }
 
 function sameSecurity(a?: SecurityRef, b?: SecurityRef): boolean {

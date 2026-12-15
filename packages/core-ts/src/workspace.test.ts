@@ -80,6 +80,14 @@ describe('workspace engine', () => {
     expect(ws.panels[1].args.menu).toBe('3');
   });
 
+  it('does not restore transient menu selections on back', () => {
+    let ws = run(createWorkspace(), 1, '2'); // DES menu item 2
+    ws = run(ws, 1, 'HP'); // the view acts on the menu choice
+    ws = goBack(ws, 1);
+    expect(ws.panels[1].fn).toBe('DES');
+    expect(ws.panels[1].args.menu).toBeUndefined();
+  });
+
   it('opens help with topic', () => {
     const ws = run(createWorkspace(), 1, 'FA?');
     expect(ws.panels[1]).toMatchObject({ fn: 'HELP', args: { topic: 'FA' } });
