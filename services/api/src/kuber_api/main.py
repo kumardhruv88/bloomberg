@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from kuber_api import __version__
 from kuber_api.errors import install_error_handlers
 from kuber_api.routers import (
+    advisor,
     ai,
     analytics,
     ask,
@@ -74,6 +75,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router, prefix="/v1")
     app.include_router(ai.router, prefix="/v1")
+    app.include_router(advisor.router, prefix="/v1")
     app.include_router(voice.router, prefix="/v1")
     app.include_router(securities.search_router, prefix="/v1")
     app.include_router(securities.router, prefix="/v1")

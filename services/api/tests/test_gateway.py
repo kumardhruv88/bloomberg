@@ -160,3 +160,10 @@ def test_model_names() -> None:
         "openai/gpt-oss-120b",
         "gemini-flash-latest",
     ]
+
+
+def test_prefer_orders_but_keeps_fallbacks() -> None:
+    a, b, c = FakeClient("m1"), FakeClient("m2"), FakeClient("m3")
+    g = gw(a, b, c)
+    assert [r.model for r in g.ranked(prefer=["m3"])] == ["m3", "m1", "m2"]
+    assert [r.model for r in g.ranked(prefer=["nope"])] == ["m1", "m2", "m3"]

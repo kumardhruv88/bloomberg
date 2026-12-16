@@ -234,12 +234,11 @@ class Gateway:
         return [r.model for r in self._routes]
 
     def ranked(self, tokens: int = 0, prefer: list[str] | None = None) -> list[Route]:
-        """Usable models, best first: preferred order, then room in the budget, then load."""
+        """Usable models, best first: room in the budget, preferred order, then load."""
         now = self._clock()
         order = {m: i for i, m in enumerate(prefer or [])}
+        # Preferred models go first; the rest of the pool stays behind them as fallbacks.
         usable = [r for r in self._routes if not r.breaker.is_open(now)]
-        if prefer:
-            usable = [r for r in usable if r.model in order]
         return sorted(
             usable,
             key=lambda r: (
