@@ -2,6 +2,7 @@
 
 import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
+import { AskView, SummView } from './ask';
 import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
 import { ErnView, HdsView, RvView } from './company-data';
@@ -47,10 +48,12 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   ECO: EcoView,
   HELP: HelpView,
   SET: SetView,
+  ASK: AskView,
+  SUMM: SummView,
 };
 
 const ROADMAP: Record<string, string> = {
-  ASK: 'Ask KUBER, the AI analyst that answers with cited sources, is being built next.',
+  OMON: 'Option chains need delayed options data, which has no free source KUBER can use. OV (an option calculator) is planned instead.',
 };
 
 /** Identity of a panel's command (function, security, args; not menu picks). */

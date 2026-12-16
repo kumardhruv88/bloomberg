@@ -34,4 +34,6 @@ export const AVAILABLE_FUNCTIONS: ReadonlySet<string> = new Set([
   'ECO',
   'HELP',
   'SET',
+  'ASK',
+  'SUMM',
 ]);

@@ -18,6 +18,7 @@ export function AppBar() {
   const setLayout = useTerminal((s) => s.setLayout);
   const theme = useTerminal((s) => s.theme);
   const setTheme = useTerminal((s) => s.setTheme);
+  const run = useTerminal((s) => s.run);
 
   return (
     <header className="flex h-9 shrink-0 items-center gap-4 border-b border-black bg-chrome px-3 text-chrome-text">
@@ -69,9 +70,9 @@ export function AppBar() {
         </select>
 
         <button
-          disabled
-          title="Ask KUBER arrives in Phase 2"
-          className="flex h-6 items-center gap-1.5 rounded bg-blue-600 px-2.5 text-[0.6875rem] font-semibold text-white disabled:opacity-60"
+          onClick={() => run(focused, 'ASK')}
+          title="Ask KUBER in the focused panel"
+          className="flex h-6 items-center gap-1.5 rounded bg-blue-600 px-2.5 text-[0.6875rem] font-semibold text-white hover:bg-blue-700"
         >
           ◆ Ask KUBER
         </button>
