@@ -118,6 +118,26 @@ export interface ApiFinancials {
   statements: Partial<Record<StatementKey, ApiStatementLine[]>>;
 }
 
+/** Dividends per share from SEC XBRL, by fiscal period (no ex-dates). Fractions for ratios. */
+export interface ApiDividends {
+  security_id: string;
+  currency: string;
+  pays: boolean;
+  trailing_dps: number | null;
+  trailing_basis: string | null;
+  price: number | null;
+  price_date: string | null;
+  yield: number | null;
+  payout: number | null;
+  growth_1y: number | null;
+  growth_5y: number | null;
+  growth_10y: number | null;
+  years_of_increases: number;
+  years_without_cut: number;
+  annual: { end: string; label: string; dps: number; eps: number | null; payout: number | null }[];
+  quarterly: { end: string; label: string; dps: number }[];
+}
+
 export interface ApiFiling {
   form: string;
   group: string;
@@ -341,6 +361,9 @@ export const api = {
       { period, limit },
       signal,
     ),
+
+  dividends: (id: string, signal?: AbortSignal) =>
+    get<Envelope<ApiDividends>>(`/securities/${encodeURIComponent(id)}/dividends`, {}, signal),
 
   filings: (id: string, limit = 1000, signal?: AbortSignal) =>
     get<Envelope<ApiFilings>>(`/securities/${encodeURIComponent(id)}/filings`, { limit }, signal),

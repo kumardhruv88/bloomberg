@@ -121,6 +121,16 @@ export function useFinancials(
   });
 }
 
+export function useDividends(info: SecurityInfo | null | undefined) {
+  const { enabled } = useFundamentalsAvailable(info);
+  return useQuery({
+    queryKey: ['dividends', info?.id],
+    queryFn: () => api.dividends(info!.id),
+    enabled,
+    staleTime: 60 * 60_000,
+  });
+}
+
 export function useFilings(info: SecurityInfo | null | undefined) {
   const { enabled } = useFundamentalsAvailable(info);
   return useQuery({

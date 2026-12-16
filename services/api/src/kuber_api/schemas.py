@@ -664,3 +664,41 @@ class CountryOutlook(BaseModel):
 class CountryOutlookEnvelope(BaseModel):
     data: CountryOutlook
     meta: Meta
+
+
+class DividendYear(BaseModel):
+    end: str
+    label: str
+    dps: float
+    eps: float | None
+    payout: float | None
+
+
+class DividendQuarter(BaseModel):
+    end: str
+    label: str
+    dps: float
+
+
+class DividendsOut(BaseModel):
+    security_id: str
+    currency: str
+    pays: bool
+    trailing_dps: float | None
+    trailing_basis: str | None
+    price: float | None
+    price_date: date | None
+    yield_: float | None = Field(serialization_alias="yield")
+    payout: float | None
+    growth_1y: float | None
+    growth_5y: float | None
+    growth_10y: float | None
+    years_of_increases: int
+    years_without_cut: int
+    annual: list[DividendYear]
+    quarterly: list[DividendQuarter]
+
+
+class DividendsEnvelope(BaseModel):
+    data: DividendsOut
+    meta: Meta

@@ -3,7 +3,13 @@
 import { formatCompact, formatNumber, formatPercent, type PanelState } from '@kuber/core';
 import type { ApiFiling, ApiStatementLine, FinancialPeriod, StatementKey } from '@/lib/api/client';
 import { useEffect, useMemo, useState } from 'react';
-import { useFilings, useFinancials, useFundamentalsAvailable, useProfile } from '../data/hooks';
+import {
+  useDividends,
+  useFilings,
+  useFinancials,
+  useFundamentalsAvailable,
+  useProfile,
+} from '../data/hooks';
 import type { DerivedQuote, SecurityInfo } from '../data/source';
 import { useSecurityView } from './security-view';
 import { KpiTile, SectionLabel, ViewFooter, ViewLoading, ViewMessage, ViewShell } from './ui';
@@ -102,10 +108,12 @@ function BarChart({
   line,
   labels,
   ccy,
+  hint = 'Click a row to chart it',
 }: {
   line: ApiStatementLine;
   labels: string[];
   ccy: string;
+  hint?: string;
 }) {
   // Chronological, oldest left.
   const points = line.values.map((v, i) => ({ v, label: labels[i] ?? '' })).reverse();
@@ -118,7 +126,7 @@ function BarChart({
     <figure className="px-3 pb-2 pt-1">
       <figcaption className="mb-1 flex items-baseline justify-between text-[0.6875rem] text-text-2">
         <span className="font-semibold text-text">{line.label}</span>
-        <span className="font-mono">Click a row to chart it</span>
+        <span className="font-mono">{hint}</span>
       </figcaption>
       <div className="relative h-28 w-full">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full">
@@ -571,5 +579,193 @@ export function DesFundamentals({
         </dl>
       )}
     </>
+  );
+}
+
+// ── DVD: dividends ────────────────────────────────────────────────────────────
+
+const DPS_TABS = [
+  { key: 'annual', label: 'By fiscal year' },
+  { key: 'quarterly', label: 'By quarter' },
+] as const;
+
+/**
+ * DVD: dividends per share as companies tag them in SEC filings: trailing amount, yield,
+ * payout, growth and streaks, by fiscal year and quarter.
+ */
+export function DvdView({ panel }: { panel: PanelState }) {
+  const { info, fallback } = useSecurityView(panel);
+  const [tab, setTab] = useState<'annual' | 'quarterly'>(
+    panel.args.period === 'quarterly' ? 'quarterly' : 'annual',
+  );
+  useMenuSelect(
+    panel,
+    DPS_TABS.map((t) => t.key),
+    setTab,
+  );
+  const avail = useFundamentalsAvailable(info);
+  const res = useDividends(info);
+
+  if (fallback || !info) return fallback;
+  const unavailable = availabilityMessage(info, avail.live, avail.filer);
+  if (unavailable)
+    return (
+      <ViewMessage>
+        {unavailable
+          .replace('Fundamentals', 'Dividend history')
+          .replace(': no fundamentals', ': no dividends')}
+      </ViewMessage>
+    );
+  if (res.isLoading) return <ViewLoading />;
+  if (res.error) return <ViewMessage tone="error">{errorText(res.error)}</ViewMessage>;
+  const d = res.data!.data;
+  const ccy = d.currency;
+  const dps = (v: number | null) =>
+    v === null ? '—' : `${formatNumber(v, { decimals: 2 })} ${ccy}`;
+  const pct = (v: number | null) => formatPercent(v, { signed: false, decimals: 1 });
+
+  if (d.annual.length === 0 && d.quarterly.length === 0)
+    return (
+      <ViewMessage>
+        {info.display} has not reported a dividend per share in its SEC filings. Companies that
+        return cash through buybacks only, or have never paid, show nothing here.
+      </ViewMessage>
+    );
+
+  const rows: {
+    end: string;
+    label: string;
+    dps: number;
+    eps?: number | null;
+    payout?: number | null;
+  }[] = tab === 'annual' ? d.annual : d.quarterly;
+  const chartRows = rows.slice(0, tab === 'annual' ? 15 : 20);
+  const line: ApiStatementLine = {
+    key: 'dps',
+    label: 'Dividend per share',
+    unit: 'per_share',
+    values: chartRows.map((r) => r.dps),
+  };
+
+  return (
+    <ViewShell
+      footer={
+        <ViewFooter
+          source={res.data?.meta.source}
+          asOf={res.data?.meta.as_of?.slice(0, 10)}
+          note="Declared per share, by fiscal period · SEC data does not carry ex-dates · splits not adjusted"
+        />
+      }
+    >
+      <div className="grid grid-cols-2 @lg:grid-cols-5">
+        <KpiTile
+          label="Trailing dividend"
+          value={dps(d.trailing_dps)}
+          sub={
+            <span className="text-text-3">{d.pays ? d.trailing_basis : 'No recent dividend'}</span>
+          }
+        />
+        <KpiTile
+          label="Yield"
+          value={pct(d.yield)}
+          sub={
+            d.price !== null ? (
+              <span className="text-text-3">
+                on {formatNumber(d.price, { decimals: 2 })} ({d.price_date})
+              </span>
+            ) : (
+              <span className="text-text-3">No price on file</span>
+            )
+          }
+        />
+        <KpiTile
+          label="Payout ratio"
+          value={pct(d.payout)}
+          sub={<span className="text-text-3">of diluted EPS, last fiscal year</span>}
+        />
+        <KpiTile
+          label="Growth a year"
+          value={pct(d.growth_5y ?? d.growth_1y)}
+          sub={
+            <span className="text-text-3">
+              {d.growth_5y !== null ? '5-year compound' : '1 year'}
+              {d.growth_10y !== null && ` · 10y ${pct(d.growth_10y)}`}
+            </span>
+          }
+        />
+        <KpiTile
+          label="Years of increases"
+          value={String(d.years_of_increases)}
+          sub={<span className="text-text-3">{d.years_without_cut} without a cut</span>}
+        />
+      </div>
+
+      <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
+        <Tabs items={DPS_TABS} value={tab} onChange={setTab} />
+      </div>
+      <BarChart
+        line={line}
+        labels={chartRows.map((r) => r.label)}
+        ccy={ccy}
+        hint={`${ccy} per share`}
+      />
+
+      <table className="w-full font-mono text-[0.75rem] tabular">
+        <thead>
+          <tr className="h-6 border-b border-line text-right font-sans text-[0.625rem] uppercase tracking-[0.06em] text-text-3">
+            <th scope="col" className="px-3 text-left font-semibold">
+              {tab === 'annual' ? 'Fiscal year' : 'Quarter'}
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Dividend
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Change
+            </th>
+            {tab === 'annual' && (
+              <>
+                <th scope="col" className="px-3 font-semibold">
+                  EPS (diluted)
+                </th>
+                <th scope="col" className="px-3 font-semibold">
+                  Payout
+                </th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => {
+            const prev = rows[i + (tab === 'annual' ? 1 : 4)]?.dps;
+            const change = prev ? r.dps / prev - 1 : null;
+            return (
+              <tr key={r.end} className="h-6 border-b border-line text-right">
+                <td className="px-3 text-left">
+                  {r.label} <span className="text-text-3">{r.end}</span>
+                </td>
+                <td className="px-3">{formatNumber(r.dps, { decimals: 4 })}</td>
+                <td
+                  className={`px-3 ${change === null ? 'text-text-3' : change > 0.0001 ? 'text-up' : change < -0.0001 ? 'text-down' : ''}`}
+                >
+                  {change === null ? '—' : formatPercent(change, { decimals: 1 })}
+                </td>
+                {tab === 'annual' && (
+                  <>
+                    <td className="px-3">{formatNumber(r.eps, { decimals: 2 })}</td>
+                    <td className="px-3">{pct(r.payout ?? null)}</td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {tab === 'quarterly' && (
+        <p className="px-3 py-1.5 text-[0.6875rem] text-text-3">
+          Change is against the same quarter a year earlier. A fourth quarter is the fiscal-year
+          total less the three reported quarters.
+        </p>
+      )}
+    </ViewShell>
   );
 }

@@ -1,16 +1,22 @@
 """Company fundamentals from SEC EDGAR: profile, financial statements, filings."""
 
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from kuber_core.db import securities
+from kuber_core.db import bars_1d, securities
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_api.db import Conn
 from kuber_api.edgar import client as edgar
+from kuber_api.edgar.dividends import growth_rate, streaks, trailing
 from kuber_api.schemas import (
+    DividendQuarter,
+    DividendsEnvelope,
+    DividendsOut,
+    DividendYear,
     FilingOut,
     FilingsEnvelope,
     FilingsOut,
@@ -151,4 +157,64 @@ async def filings(
             filings=[FilingOut(**f) for f in selected[:limit]],
         ),
         meta=Meta(source=SOURCE, as_of=fetched, note="Most recent ~1,000 filings"),
+    )
+
+
+@router.get("/dividends", response_model=DividendsEnvelope)
+async def dividends(conn: Conn, request: Request, security_id: str) -> DividendsEnvelope:
+    """Dividends per share by fiscal year and quarter, with yield, payout, growth and streaks."""
+    cik = await _cik(conn, security_id)
+    facts, fetched = await _load("facts", request, cik)
+    hist = facts.get("dividends") or {"currency": "USD", "annual": [], "quarterly": []}
+    sec = (
+        await conn.execute(
+            select(securities.c.currency).where(securities.c.security_id == security_id)
+        )
+    ).first()
+    last = (
+        await conn.execute(
+            select(bars_1d.c.date, bars_1d.c.close)
+            .where(bars_1d.c.security_id == security_id)
+            .order_by(bars_1d.c.date.desc())
+            .limit(1)
+        )
+    ).first()
+
+    annual = hist["annual"]
+    ttm, basis = trailing(hist, datetime.now(UTC).date())
+    # Yield only when the dividend and the share price are in the same currency (foreign filers
+    # often report in their home currency while the US listing trades in dollars).
+    same_ccy = sec is not None and sec.currency == hist["currency"]
+    price = float(last.close) if last is not None else None
+    latest_eps = annual[0]["eps"] if annual else None
+    rises, held = streaks(annual)
+    return DividendsEnvelope(
+        data=DividendsOut(
+            security_id=security_id,
+            currency=hist["currency"],
+            pays=ttm is not None and ttm > 0,
+            trailing_dps=ttm,
+            trailing_basis=basis,
+            price=price,
+            price_date=last.date if last is not None else None,
+            yield_=ttm / price if ttm and price and same_ccy else None,
+            payout=annual[0]["dps"] / latest_eps
+            if annual and latest_eps and latest_eps > 0
+            else None,
+            growth_1y=growth_rate(annual, 1),
+            growth_5y=growth_rate(annual, 5),
+            growth_10y=growth_rate(annual, 10),
+            years_of_increases=rises,
+            years_without_cut=held,
+            annual=[
+                DividendYear(**y, payout=y["dps"] / y["eps"] if y["eps"] and y["eps"] > 0 else None)
+                for y in annual
+            ],
+            quarterly=[DividendQuarter(**q) for q in hist["quarterly"]],
+        ),
+        meta=Meta(
+            source=SOURCE,
+            as_of=fetched,
+            note="Declared per share as tagged in 10-K/10-Q XBRL, by fiscal period",
+        ),
     )
