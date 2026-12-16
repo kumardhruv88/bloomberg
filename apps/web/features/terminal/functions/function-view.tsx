@@ -15,7 +15,7 @@ import { CnView, NiView, NView, TopView } from './news';
 import { ComingSoon } from './ui';
 
 /** Function module registry: mnemonic → view. Unregistered functions show their roadmap note. */
-const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
+export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   DES: DesView,
   Q: QView,
   GP: GpView,
@@ -50,7 +50,7 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
 };
 
 const ROADMAP: Record<string, string> = {
-  ASK: 'Ask KUBER — the AI analyst with cited answers — arrives in Phase 2 (Sprint 5).',
+  ASK: 'Ask KUBER, the AI analyst that answers with cited sources, is being built next.',
 };
 
 function viewKey(panel: PanelState): string {
@@ -76,7 +76,7 @@ export function FunctionView({ panel }: { panel: PanelState }) {
       fn={`${panel.fn} · ${meta?.name ?? 'Unknown function'}`}
       detail={
         ROADMAP[panel.fn] ??
-        `${meta?.description ?? ''}. Scheduled for ${meta?.phase === 'P2' ? 'a later phase' : 'v1.0'} (see docs/14-roadmap.md).`
+        `${meta?.description ?? ''}. Not built yet: planned for ${meta?.phase === 'P2' ? 'a later release' : 'v1.0'}. Type HELP to see every function you can run today.`
       }
     />
   );

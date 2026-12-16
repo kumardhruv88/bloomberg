@@ -1,0 +1,37 @@
+/**
+ * Functions that have a working view in this build. HELP uses it to tell people what they can run
+ * today; function-view.test.ts keeps it equal to the view registry.
+ */
+export const AVAILABLE_FUNCTIONS: ReadonlySet<string> = new Set([
+  'DES',
+  'Q',
+  'GP',
+  'HP',
+  'FA',
+  'COMP',
+  'TECH',
+  'CORR',
+  'YC',
+  'WCRS',
+  'STAT',
+  'CRYP',
+  'GLCO',
+  'ECST',
+  'EQS',
+  'SECT',
+  'IMAP',
+  'CF',
+  'W',
+  'WEI',
+  'MOST',
+  'TOP',
+  'N',
+  'NI',
+  'CN',
+  'ERN',
+  'HDS',
+  'RV',
+  'ECO',
+  'HELP',
+  'SET',
+]);

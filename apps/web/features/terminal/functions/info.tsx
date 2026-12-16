@@ -4,9 +4,10 @@ import { FUNCTIONS, getFunction, type FunctionCategory, type PanelState } from '
 import { THEMES, THEME_LABELS } from '@kuber/ui';
 import { useDataMode, type DataPreference } from '../data/mode';
 import { UI_SCALES, useTerminal, type UiScale } from '../store';
+import { AVAILABLE_FUNCTIONS } from './available';
 import { SectionLabel, ViewFooter, ViewShell } from './ui';
 
-// ── TOP / N ──────────────────────────────────────────────────────────────────
+// ── Sample headlines (TOP / N / NI in sample mode) ──────────────────────────────────────────────────────────────────
 // Placeholder headlines: intentionally generic (no claims about specific companies).
 const SAMPLE_NEWS: { time: string; topic: string; title: string; sentiment: number }[] = [
   {
@@ -82,9 +83,11 @@ function SentimentDot({ v }: { v: number }) {
   );
 }
 
-export function TopView() {
+export function SampleHeadlines() {
   return (
-    <ViewShell footer={<ViewFooter sample note="Live RSS + GDELT news arrives in Sprint 4" />}>
+    <ViewShell
+      footer={<ViewFooter sample note="Example headlines shown while the API is offline" />}
+    >
       <ul className="divide-y divide-line">
         {SAMPLE_NEWS.map((n) => (
           <li
@@ -205,7 +208,12 @@ const SAMPLE_ECO: {
 export function EcoView() {
   return (
     <ViewShell
-      footer={<ViewFooter sample note="Times UTC · FRED release calendar arrives in Sprint 4" />}
+      footer={
+        <ViewFooter
+          sample
+          note="Times UTC · example calendar; live release dates are not connected yet"
+        />
+      }
     >
       <table className="w-full text-[0.75rem]">
         <thead className="sticky top-0 bg-surface">
@@ -277,8 +285,12 @@ export function HelpView({ panel }: { panel: PanelState }) {
             <dd className="font-mono">
               {topic.requiresSecurity ? `AAPL US ${topic.mnemonic}` : topic.mnemonic}
             </dd>
-            <dt className="text-text-3">Release</dt>
-            <dd className="font-mono">{topic.phase}</dd>
+            <dt className="text-text-3">Status</dt>
+            <dd>
+              {AVAILABLE_FUNCTIONS.has(topic.mnemonic)
+                ? 'Available now'
+                : `Not built yet (planned for ${topic.phase === 'P2' ? 'a later release' : 'v1.0'})`}
+            </dd>
           </dl>
         </div>
       </ViewShell>
@@ -292,7 +304,7 @@ export function HelpView({ panel }: { panel: PanelState }) {
         Type <kbd className="font-mono font-semibold text-text">TICKER MARKET FUNCTION</kbd> and
         press Enter, e.g. <span className="font-mono text-text">TCS IN GP</span>. Add{' '}
         <span className="font-mono">?</span> after a function for help (
-        <span className="font-mono">FA?</span>).
+        <span className="font-mono">FA?</span>). Functions marked Planned are not built yet.
       </div>
       <div className="grid gap-x-6 md:grid-cols-2">
         {groups.map((cat) => {
@@ -312,8 +324,8 @@ export function HelpView({ panel }: { panel: PanelState }) {
                         {f.mnemonic}
                       </span>
                       <span className="flex-1 truncate">{f.name}</span>
-                      {f.phase !== 'P0' && (
-                        <span className="font-mono text-[0.625rem] text-text-3">{f.phase}</span>
+                      {!AVAILABLE_FUNCTIONS.has(f.mnemonic) && (
+                        <span className="text-[0.625rem] text-text-3">Planned</span>
                       )}
                     </button>
                   </li>

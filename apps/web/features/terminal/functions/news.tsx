@@ -13,7 +13,7 @@ import {
 } from '../data/company-hooks';
 import { useDataMode } from '../data/mode';
 import { useTerminal } from '../store';
-import { TopView as SampleHeadlines } from './info';
+import { SampleHeadlines } from './info';
 import { useSecurityView } from './security-view';
 import { SectionLabel, ViewFooter, ViewLoading, ViewMessage, ViewShell } from './ui';
 
