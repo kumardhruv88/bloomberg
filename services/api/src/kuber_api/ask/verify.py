@@ -40,10 +40,12 @@ WORD_DATE_RE = re.compile(
     rf"\b\d{{1,2}}\s{MONTH}(?:,?\s\d{{4}})?|\b{MONTH}\s\d{{1,2}}(?:,?\s\d{{4}})?", re.IGNORECASE
 )
 # Model typography: wide citation brackets, grouped citations, narrow spaces, unicode hyphens.
+# One citation id, optionally with a source-line suffix some models add: "c1\u2020L9-L13".
+_CITE = "c\\d+(?:\u2020[^\\]\u3011\u3015\uff3d,;]*)?"
 _WIDE_CITE_RE = re.compile(
-    "[\u3010\u3014\uff3b]\\s*(c\\d+(?:\\s*[,;]\\s*c\\d+)*)\\s*[\u3011\u3015\uff3d]"
+    f"[\u3010\u3014\uff3b]\\s*({_CITE}(?:\\s*[,;]\\s*{_CITE})*)\\s*[\u3011\u3015\uff3d]"
 )
-_GROUP_CITE_RE = re.compile(r"\[\s*(c\d+(?:\s*[,;]\s*c\d+)+)\s*\]")
+_GROUP_CITE_RE = re.compile(f"\\[\\s*({_CITE}(?:\\s*[,;]\\s*{_CITE})*)\\s*\\]")
 _SPACES = dict.fromkeys(map(ord, "\u00a0\u202f\u2009\u2007"), " ")
 _DASHES = dict.fromkeys(map(ord, "\u2011\u2010"), "-")
 
@@ -53,7 +55,8 @@ def normalise(answer: str) -> str:
     text = answer.translate(_SPACES).translate(_DASHES)
 
     def split(m: re.Match[str]) -> str:
-        return "".join(f"[{c.strip()}]" for c in re.split(r"[,;]", m.group(1)))
+        ids = (c.strip().split("\u2020")[0] for c in re.split(r"[,;]", m.group(1)))
+        return "".join(f"[{c}]" for c in ids)
 
     text = _WIDE_CITE_RE.sub(split, text)
     return _GROUP_CITE_RE.sub(split, text)

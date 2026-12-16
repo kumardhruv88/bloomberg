@@ -244,3 +244,7 @@ def test_normalise_citations_and_typography() -> None:
     assert (
         normalise("Up 2\u202f% \u3010c1\u3011 and 3% [c2, c3].") == "Up 2 % [c1] and 3% [c2][c3]."
     )
+    # gpt-oss adds a source-line suffix after a dagger: the id alone is kept.
+    assert normalise("Fell\u3010c1\u2020L9-L13\u3011\u3010c2\u2020L1\u3011 [c3\u2020L2].") == (
+        "Fell[c1][c2] [c3]."
+    )
