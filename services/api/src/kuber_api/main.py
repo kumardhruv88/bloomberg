@@ -1,22 +1,37 @@
 """App factory. Run locally: uvicorn kuber_api.main:app --reload --port 8000"""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from kuber_core.db import init_db, make_engine
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_api import __version__
 from kuber_api.errors import install_error_handlers
-from kuber_api.routers import health
+from kuber_api.routers import health, securities
 from kuber_api.settings import get_settings
 
 
-def create_app() -> FastAPI:
+def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     settings = get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.engine = engine or make_engine(settings.database_url)
+        await init_db(app.state.engine)
+        yield
+        if engine is None:
+            await app.state.engine.dispose()
+
     app = FastAPI(
         title="KUBER API",
         version=__version__,
         description="Open financial terminal API. Information only — not investment advice.",
         docs_url="/docs",
         openapi_url="/v1/openapi.json",
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -26,6 +41,8 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
     app.include_router(health.router, prefix="/v1")
+    app.include_router(securities.search_router, prefix="/v1")
+    app.include_router(securities.router, prefix="/v1")
     return app
 
 
