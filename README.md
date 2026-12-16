@@ -47,16 +47,16 @@ entirely on free data sources, free model tiers and free hosting.
 
 ### The website: an encyclopedia of economies and markets
 
-| Page                                                              | What it answers                                                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [Home](https://kuber-gilt.vercel.app)                             | Live market tape, a draggable 3D globe of economic conditions, today's headlines     |
-| [Countries](https://kuber-gilt.vercel.app/countries)              | 217 economies filtered on growth, inflation, debt, jobs, governance and IMF outlook  |
-| [Compare](https://kuber-gilt.vercel.app/countries/compare)        | A playground: countries, markets or companies side by side in 2D and 3D (see below)  |
-| [Globe](https://kuber-gilt.vercel.app/globe)                      | The world shaded by any indicator, in 3D                                             |
-| Housing · Rates & loans · Trade · Markets · News                  | House prices for ~60 countries, policy and lending rates, trade partners, live news  |
-| Rankings                                                          | Where to invest, move, buy property, retire or study, with your own weights          |
-| [Tools](https://kuber-gilt.vercel.app/tools)                      | Loan/EMI, property affordability, salary equivalence, currency, "what if I invested" |
-| [Ask](https://kuber-gilt.vercel.app/ask)                          | The AI analyst: type, talk, or run the multi-agent advisor                           |
+| Page                                                       | What it answers                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Home](https://kuber-gilt.vercel.app)                      | Live market tape, a draggable 3D globe of economic conditions, today's headlines     |
+| [Countries](https://kuber-gilt.vercel.app/countries)       | 217 economies filtered on growth, inflation, debt, jobs, governance and IMF outlook  |
+| [Compare](https://kuber-gilt.vercel.app/countries/compare) | A playground: countries, markets or companies side by side in 2D and 3D (see below)  |
+| [Globe](https://kuber-gilt.vercel.app/globe)               | The world shaded by any indicator, in 3D                                             |
+| Housing · Rates & loans · Trade · Markets · News           | House prices for ~60 countries, policy and lending rates, trade partners, live news  |
+| Rankings                                                   | Where to invest, move, buy property, retire or study, with your own weights          |
+| [Tools](https://kuber-gilt.vercel.app/tools)               | Loan/EMI, property affordability, salary equivalence, currency, "what if I invested" |
+| [Ask](https://kuber-gilt.vercel.app/ask)                   | The AI analyst: type, talk, or run the multi-agent advisor                           |
 
 ### The terminal: 53 keyboard-driven functions
 
@@ -69,11 +69,11 @@ See the [terminal guide](docs/22-terminal-guide.md).
 
 ### Ask KUBER: three ways to ask
 
-| Mode        | What happens                                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Type**    | A tool-calling agent answers from KUBER's own data. Every figure carries a numbered source; unmatched figures are flagged.     |
+| Mode        | What happens                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Type**    | A tool-calling agent answers from KUBER's own data. Every figure carries a numbered source; unmatched figures are flagged.                                                |
 | **Advisor** | A planner sends your question to up to six specialist agents in parallel; a lead advisor writes a report with an allocation, next steps and risks. Progress streams live. |
-| **Talk**    | A spoken conversation in 23 languages (Gemini Live). A radial waveform shows both voices; cards appear as KUBER reads data.   |
+| **Talk**    | A spoken conversation in 23 languages (Gemini Live). A radial waveform shows both voices; cards appear as KUBER reads data.                                               |
 
 All three answer only finance questions, redact personal data, refuse abuse and prompt injection,
 and never promise returns. Questions about a company's risks or strategy are answered from its
@@ -181,15 +181,15 @@ flowchart TD
     VF --> OUT["Answer with citations"]
 ```
 
-| Concern                    | How KUBER handles it                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Free-tier rate limits      | Gateway ranks models by preference and token headroom; circuit breakers rest a failing model and fall back |
-| Cost                       | Exact-match response cache, static prompts for provider prompt caching, condensed tool results, $0 bills |
-| Hallucinated numbers       | Numbers only from tools, each cited; a deterministic verifier checks every figure before display       |
-| Safety                     | Input and output guardrails: PII redaction, abuse and injection filters, finance-only scope, no promises |
-| Voice key security         | The browser gets a single-use Gemini Live token whose system prompt and tools are locked server-side   |
-| Long answers               | The advisor streams plan, agent and tool events over SSE; a closed tab cancels the work                 |
-| Documents                  | Lazy SEC filing indexing, item-level sections, quota-aware embeddings with keyword fallback            |
+| Concern               | How KUBER handles it                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Free-tier rate limits | Gateway ranks models by preference and token headroom; circuit breakers rest a failing model and fall back |
+| Cost                  | Exact-match response cache, static prompts for provider prompt caching, condensed tool results, $0 bills   |
+| Hallucinated numbers  | Numbers only from tools, each cited; a deterministic verifier checks every figure before display           |
+| Safety                | Input and output guardrails: PII redaction, abuse and injection filters, finance-only scope, no promises   |
+| Voice key security    | The browser gets a single-use Gemini Live token whose system prompt and tools are locked server-side       |
+| Long answers          | The advisor streams plan, agent and tool events over SSE; a closed tab cancels the work                    |
+| Documents             | Lazy SEC filing indexing, item-level sections, quota-aware embeddings with keyword fallback                |
 
 ## Data pipeline
 
@@ -218,12 +218,12 @@ flowchart LR
     LIVE["On demand: Finnhub · NewsData ·<br/>FRED · SEC filings · Wikipedia"] --> CACHE[("api_cache · edgar_cache")] --> API
 ```
 
-| Schedule (UTC)          | Job                                                           |
-| ----------------------- | ------------------------------------------------------------- |
-| Tue–Sat 01:30           | Daily prices: the last week of bars after US and Indian closes |
-| Sunday 03:00            | Security master, IMF outlook, house prices                    |
-| Every 14 min, 03–17     | Optional keep-warm ping for the free API instance             |
-| On demand               | Company news, fundamentals, filings and RAG indexing, cached  |
+| Schedule (UTC)      | Job                                                            |
+| ------------------- | -------------------------------------------------------------- |
+| Tue–Sat 01:30       | Daily prices: the last week of bars after US and Indian closes |
+| Sunday 03:00        | Security master, IMF outlook, house prices                     |
+| Every 14 min, 03–17 | Optional keep-warm ping for the free API instance              |
+| On demand           | Company news, fundamentals, filings and RAG indexing, cached   |
 
 ## Delivery workflow
 
@@ -243,16 +243,16 @@ site and API stay in step. Deployment, step by step: [docs/25](docs/25-deploymen
 
 ## Tech stack
 
-| Layer          | Choice                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| Web            | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, TanStack Query, zustand          |
-| Charts and 3D  | TradingView Lightweight Charts, hand-built SVG, three.js with React Three Fiber and drei          |
-| API            | FastAPI, Pydantic v2, SQLAlchemy Core (async), httpx, uvicorn                                    |
-| Data           | SQLite locally, Neon Postgres in production, asyncpg                                             |
-| AI             | Groq (GPT-OSS 120B/20B, Qwen), Gemini Flash, Gemini Live, Gemini embeddings; custom gateway, agents, RAG |
-| Monorepo       | npm workspaces, Turborepo, one Python virtualenv, Ruff, mypy (strict), Prettier                   |
-| Testing        | Vitest, pytest with respx and scripted models                                                    |
-| Hosting        | Vercel (web), Render Docker (API), Neon (Postgres), GitHub Actions (CI and data jobs)            |
+| Layer         | Choice                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Web           | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, TanStack Query, zustand                  |
+| Charts and 3D | TradingView Lightweight Charts, hand-built SVG, three.js with React Three Fiber and drei                 |
+| API           | FastAPI, Pydantic v2, SQLAlchemy Core (async), httpx, uvicorn                                            |
+| Data          | SQLite locally, Neon Postgres in production, asyncpg                                                     |
+| AI            | Groq (GPT-OSS 120B/20B, Qwen), Gemini Flash, Gemini Live, Gemini embeddings; custom gateway, agents, RAG |
+| Monorepo      | npm workspaces, Turborepo, one Python virtualenv, Ruff, mypy (strict), Prettier                          |
+| Testing       | Vitest, pytest with respx and scripted models                                                            |
+| Hosting       | Vercel (web), Render Docker (API), Neon (Postgres), GitHub Actions (CI and data jobs)                    |
 
 ## Run it locally
 
@@ -334,21 +334,21 @@ docs/                product, architecture and design documents, plus ADRs
 
 ## Documentation
 
-| #     | Document                                                                    | What it answers                                                   |
-| ----- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 00–02 | [Research](docs/00-industry-research.md), [scope](docs/01-project-scope.md), [PRD](docs/02-prd.md) | How terminals work, what KUBER covers, who it is for              |
-| 03    | [Function catalog](docs/03-function-catalog.md)                             | Every terminal function, its inputs and data                      |
-| 04–05 | [Architecture](docs/04-system-architecture.md), [tech stack](docs/05-tech-stack.md) | Services, data flow, and why each tool was chosen                 |
-| 06    | [Data sources](docs/06-data-sources.md)                                     | Free providers, limits, licensing and fallbacks                   |
-| 07    | [AI plan](docs/07-ai-agentic-infrastructure.md)                             | The target AI design: agents, RAG, guardrails, evals              |
-| 08–10 | [ML](docs/08-ml-quant-modelling.md), [data model](docs/09-data-model.md), [API spec](docs/10-api-spec.md) | Models, schemas and REST contracts                               |
-| 11–12 | [Design system](docs/11-design-system.md), [website IA](docs/12-website-ia.md) | Visual language and site map                                      |
-| 13–15 | [Security](docs/13-security-compliance-legal.md), [roadmap](docs/14-roadmap.md), [conventions](docs/15-engineering-conventions.md) | Threat model, phases, engineering rules                          |
-| 16    | [Dashboards and 3D](docs/16-dashboards-3d-visualization.md)                 | Chart rules and 3D scenes                                         |
-| 17–21 | [GitHub landscape](docs/17-github-landscape.md), [users](docs/18-website-user-analysis.md), [coverage](docs/19-feature-coverage.md), [site design](docs/20-site-design-language.md), [product spec](docs/21-product-spec.md) | Prior art, audiences, coverage and the website's design           |
-| 22–23 | [Terminal guide](docs/22-terminal-guide.md), [terminal audit](docs/23-terminal-audit.md) | How to use the terminal, and what is left                         |
-| 24    | [**AI architecture**](docs/24-ai-architecture.md)                           | The AI layer as built: gateway, guardrails, agents, RAG, voice    |
-| 25    | [**Deployment**](docs/25-deployment.md)                                     | Vercel, Render and Neon at zero cost, step by step                |
+| #     | Document                                                                                                                                                                                                                     | What it answers                                                |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 00–02 | [Research](docs/00-industry-research.md), [scope](docs/01-project-scope.md), [PRD](docs/02-prd.md)                                                                                                                           | How terminals work, what KUBER covers, who it is for           |
+| 03    | [Function catalog](docs/03-function-catalog.md)                                                                                                                                                                              | Every terminal function, its inputs and data                   |
+| 04–05 | [Architecture](docs/04-system-architecture.md), [tech stack](docs/05-tech-stack.md)                                                                                                                                          | Services, data flow, and why each tool was chosen              |
+| 06    | [Data sources](docs/06-data-sources.md)                                                                                                                                                                                      | Free providers, limits, licensing and fallbacks                |
+| 07    | [AI plan](docs/07-ai-agentic-infrastructure.md)                                                                                                                                                                              | The target AI design: agents, RAG, guardrails, evals           |
+| 08–10 | [ML](docs/08-ml-quant-modelling.md), [data model](docs/09-data-model.md), [API spec](docs/10-api-spec.md)                                                                                                                    | Models, schemas and REST contracts                             |
+| 11–12 | [Design system](docs/11-design-system.md), [website IA](docs/12-website-ia.md)                                                                                                                                               | Visual language and site map                                   |
+| 13–15 | [Security](docs/13-security-compliance-legal.md), [roadmap](docs/14-roadmap.md), [conventions](docs/15-engineering-conventions.md)                                                                                           | Threat model, phases, engineering rules                        |
+| 16    | [Dashboards and 3D](docs/16-dashboards-3d-visualization.md)                                                                                                                                                                  | Chart rules and 3D scenes                                      |
+| 17–21 | [GitHub landscape](docs/17-github-landscape.md), [users](docs/18-website-user-analysis.md), [coverage](docs/19-feature-coverage.md), [site design](docs/20-site-design-language.md), [product spec](docs/21-product-spec.md) | Prior art, audiences, coverage and the website's design        |
+| 22–23 | [Terminal guide](docs/22-terminal-guide.md), [terminal audit](docs/23-terminal-audit.md)                                                                                                                                     | How to use the terminal, and what is left                      |
+| 24    | [**AI architecture**](docs/24-ai-architecture.md)                                                                                                                                                                            | The AI layer as built: gateway, guardrails, agents, RAG, voice |
+| 25    | [**Deployment**](docs/25-deployment.md)                                                                                                                                                                                      | Vercel, Render and Neon at zero cost, step by step             |
 
 ## Disclaimer and licence
 
