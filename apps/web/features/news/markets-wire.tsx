@@ -77,8 +77,7 @@ export function MarketsWire({ limit = 7 }: { limit?: number }) {
           Markets wire
         </h2>
         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.75rem] text-white/85">
-          <i className="dot-live" aria-hidden />
-          Live via Finnhub
+          Via Finnhub
         </span>
       </header>
 

@@ -367,7 +367,7 @@ html:has(.site) {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 6px 15px 6px 11px;
+  padding: 6px 15px;
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(236, 248, 240, 0.88));

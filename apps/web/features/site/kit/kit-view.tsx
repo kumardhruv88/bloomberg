@@ -301,13 +301,9 @@ export function KitView() {
         </Block>
 
         {/* ── pills ── */}
-        <Block
-          id="pills"
-          title="Pills and badges"
-          note="The live pill is the section eyebrow; its dot pulses only over live data."
-        >
+        <Block id="pills" title="Pills and badges" note="The pill is the section eyebrow.">
           <div className="flex flex-wrap items-center gap-4 rounded-[24px] bg-sky-wash p-8">
-            <PillLive>Live · 43 markets updated 2 min ago</PillLive>
+            <PillLive>43 markets updated 2 min ago</PillLive>
             <PillLive live={false}>Annual data · World Bank</PillLive>
           </div>
           <div className="mt-6 flex flex-wrap gap-2">

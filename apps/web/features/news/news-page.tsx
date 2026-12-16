@@ -145,12 +145,11 @@ function Masthead({
       <div className={`${CONTAINER} pt-14 pb-16 sm:pt-20 sm:pb-20`}>
         <div data-reveal>
           <span className="pill-live">
-            <i className="dot-live" aria-hidden />
             <span>
-              Live headlines
+              Headlines
               <span className="font-normal text-site-ink-muted">
                 {' '}
-                ·{' '}
+                for{' '}
                 <time className="tabular" suppressHydrationWarning>
                   {today || 'today'}
                 </time>

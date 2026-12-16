@@ -90,7 +90,7 @@ export function MarketTape({ className }: { className?: string }) {
   if (failed)
     return (
       <p className={cx('py-2 text-center text-[13px] text-site-ink-faint', className)}>
-        Live prices are offline right now.
+        Prices are offline right now.
       </p>
     );
   if (loading || ticks.length === 0)
@@ -124,7 +124,7 @@ export function MarketTape({ className }: { className?: string }) {
     <div
       data-loop
       className={cx('site-marquee relative flex overflow-hidden py-2', className)}
-      aria-label="Live market prices"
+      aria-label="Market prices"
     >
       <div className="site-tape flex">
         {row(false)}

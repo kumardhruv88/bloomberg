@@ -3,7 +3,7 @@ import { cx } from './cx';
 
 /**
  * Pills and badges (§4.2, §4.5).
- *   PillLive  the section eyebrow: white pill, green text, a dot that pulses only when `live`.
+ *   PillLive  the section eyebrow: white pill, green text.
  *   Eyebrow   the second-tier mono label for cards ("GDP · 2024").
  *   Badge     a small status pill in one of the semantic tones.
  */
@@ -14,16 +14,12 @@ export function PillLive({
   className,
 }: {
   children: ReactNode;
-  /** Pulse the dot. Set false when the data behind it is stale or the pill is not about live data. */
+  /** Whether the data behind the pill is fresh; kept as a data attribute, never drawn. */
   live?: boolean;
   className?: string;
 }) {
   return (
-    <p className={cx('pill-live', className)}>
-      <i
-        aria-hidden
-        className={cx(live ? 'dot-live' : 'h-[7px] w-[7px] rounded-full bg-site-sage-deep/60')}
-      />
+    <p className={cx('pill-live', className)} data-fresh={live || undefined}>
       {children}
     </p>
   );

@@ -612,9 +612,7 @@ function CountryCard({
                 </span>
               </p>
             )}
-            {!cur && !mkt && (
-              <p className="text-site-ink-faint">No live currency or market feed.</p>
-            )}
+            {!cur && !mkt && <p className="text-site-ink-faint">No currency or market feed.</p>}
           </>
         )}
       </div>

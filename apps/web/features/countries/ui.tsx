@@ -39,11 +39,7 @@ export function SectionHead({
         align === 'center' ? 'mx-auto max-w-[760px] items-center text-center' : 'max-w-[760px]',
       )}
     >
-      <span className="pill-live" data-reveal>
-        <i
-          className={cx(live ? 'dot-live' : 'h-[7px] w-[7px] rounded-full bg-site-go')}
-          aria-hidden
-        />
+      <span className="pill-live" data-reveal data-fresh={live || undefined}>
         {pill}
       </span>
       <h2

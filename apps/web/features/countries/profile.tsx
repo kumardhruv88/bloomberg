@@ -43,7 +43,7 @@ import {
 } from './ui';
 
 const SECTIONS = [
-  { id: 'live', label: 'Live' },
+  { id: 'live', label: 'Prices' },
   { id: 'economy', label: 'Economy' },
   { id: 'outlook', label: 'Outlook' },
   { id: 'verdict', label: 'Verdict' },
@@ -294,17 +294,11 @@ function LiveCard({
   const c = live?.currency;
   return (
     <aside
-      aria-label="Live now"
+      aria-label="Latest prices"
       className="animate-rise rounded-[26px] bg-white/[0.93] p-6 shadow-panel [animation-delay:320ms] sm:p-7"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="pill-live !py-1 !text-[12.5px]">
-          <i
-            className={cx(m ? 'dot-live' : 'h-[7px] w-[7px] rounded-full bg-site-ink-faint')}
-            aria-hidden
-          />
-          Live now
-        </span>
+        <span className="pill-live !py-1 !text-[12.5px]">Latest prices</span>
         {m && <span className="text-xs text-site-ink-faint">as of {m.as_of.slice(0, 10)}</span>}
       </div>
       {loading ? (
@@ -499,7 +493,7 @@ function LiveSection({
     <section id="live" aria-labelledby="live-h" className={cx(WRAP, 'scroll-mt-40')}>
       <SectionHead
         id="live-h"
-        pill="Live now"
+        pill="Latest prices"
         live={!!m}
         title="What the market and the latest data say today"
         lead={`The stock market through its country fund, plus the most recent monthly or annual readings for ${name}.`}
@@ -534,9 +528,6 @@ function LiveSection({
                       ${fmtNum(m.last)}
                     </p>
                   </div>
-                  <span className="relative mt-1 flex h-3 w-3" aria-hidden>
-                    <span className="dot-live !h-3 !w-3" />
-                  </span>
                 </div>
                 <div className="mt-5 flex gap-7 text-sm">
                   {(
@@ -583,11 +574,11 @@ function LiveSection({
               <div className="my-auto max-w-sm">
                 <p className="eyebrow text-white/55">Stock market</p>
                 <p className="mt-4 font-serif text-[2rem] leading-tight">
-                  {failed ? 'Live prices are offline right now.' : 'No country fund is listed yet.'}
+                  {failed ? 'Prices are offline right now.' : 'No country fund is listed yet.'}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-white/65">
                   {failed
-                    ? `The live service did not respond. Annual World Bank data for ${name} below is unaffected.`
+                    ? `The price service did not respond. Annual World Bank data for ${name} below is unaffected.`
                     : `No US-listed fund tracks ${name}’s stock market, so there is no daily price. The official figures still tell the story.`}
                 </p>
               </div>
@@ -676,7 +667,7 @@ function CurrencyTile({ live, span }: { live: ApiCountryLive | undefined; span: 
         </div>
       ) : (
         <p className="mt-auto pt-4 text-sm text-site-ink-faint">
-          Live exchange rates are not available yet.
+          Exchange rates are not available yet.
         </p>
       )}
       {c?.as_of && <p className="mt-2 text-xs text-site-ink-faint">as of {c.as_of.slice(0, 10)}</p>}
