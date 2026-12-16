@@ -191,6 +191,7 @@ flowchart TD
 | Long answers          | The advisor streams plan, agent and tool events over SSE; a closed tab cancels the work                                          |
 | Documents             | Lazy SEC filing indexing, item-level sections, quota-aware embeddings with keyword fallback                                      |
 | Observability         | Every request is a trace (guardrails, model calls, tools, checks) shown as a waterfall under the answer and exported to Langfuse |
+| Other AI clients      | An MCP server exposes the same 20 read-only data tools to Claude Desktop, IDEs and agents (`python -m kuber_api.mcp_server`)     |
 
 ## Data pipeline
 
@@ -284,6 +285,13 @@ Start both:
 ```bash
 uvicorn kuber_api.main:app --reload --port 8000      # terminal 1 → http://localhost:8000/docs
 npm run dev -w @kuber/web                            # terminal 2 → http://localhost:8732
+```
+
+Use KUBER's data from Claude Desktop or any MCP client (reads the public API by default):
+
+```bash
+pip install -e "services/api[mcp]"
+python -m kuber_api.mcp_server            # stdio; or --http --port 8765, --api http://localhost:8000
 ```
 
 <details>

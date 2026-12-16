@@ -303,7 +303,35 @@ flowchart LR
   429 and its fallback, or a figure-check repair are visible at a glance. The terminal's `ASK`
   shows the one-line summary.
 
-## 9. Security summary
+## 9. MCP server (`mcp_server.py`)
+
+KUBER's data tools are also a **Model Context Protocol** server, so Claude Desktop, IDEs or any
+other agent can read KUBER the way Ask KUBER does.
+
+```mermaid
+flowchart LR
+    C["MCP client<br/>Claude Desktop · IDE · agent"] -->|"stdio or Streamable HTTP"| M["kuber_api.mcp_server"]
+    M -->|"same Tool registry as Ask<br/>(20 tools, open_function hidden)"| I["InternalApi"]
+    I -->|"read-only GETs"| A["KUBER API<br/>(public deployment by default)"]
+```
+
+- **One registry, two front doors.** The server lists `ask/tools.py`'s `TOOLS` with their JSON
+  schemas, so a tool added for Ask appears in MCP with no extra code. `open_function` is left out:
+  it only makes a button inside KUBER.
+- **Read-only by construction.** Every tool is a GET against the KUBER API and is annotated
+  `readOnlyHint`, `idempotentHint`, not destructive. The server holds no keys and no database;
+  the API's own rate limits and guardrails stay in front of the data.
+- **Results carry provenance.** Each call returns `label`, `source`, `as_of` and `data` (plus a
+  `url` for filings and articles) as text and as structured content. Bad input, unknown tools and
+  missing data return MCP tool errors (`isError`), never a crash; arguments are capped at 2 KB.
+- **Run it:** `pip install -e "services/api[mcp]"`, then `python -m kuber_api.mcp_server` (stdio)
+  or `--http --port 8765` (Streamable HTTP on 127.0.0.1). `--api` or `KUBER_API_URL` points it at
+  a local API instead of the public one. Claude Desktop config:
+  `{"mcpServers": {"kuber": {"command": "python", "args": ["-m", "kuber_api.mcp_server"]}}}`.
+- **Tested** with the SDK's in-process client (tool list, annotations, results, errors) and once
+  over real stdio against the live API.
+
+## 10. Security summary
 
 | Threat                         | Defence                                                                                  |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -316,7 +344,7 @@ flowchart LR
 | Quota exhaustion / abuse       | Per-client rate limits on ask, advisor, voice and RAG; per-model TPM budgets and breakers |
 | Secrets in the repository      | `.env` git-ignored; gitleaks on every push                                               |
 
-## 10. Testing and evaluation
+## 11. Testing and evaluation
 
 - **Unit and integration tests** run in CI on every push: guardrails (39 cases), gateway (breakers,
   budgets, fallbacks, cache), Ask agent (tool loop, repair, refusals), advisor (scripted models for
@@ -366,7 +394,7 @@ flowchart LR
 - **Not covered yet:** LLM-as-judge scoring of answer quality and RAG faithfulness metrics
   (docs/07 §11 lists them); both need a judge model's quota on every run.
 
-## 11. Questions this design answers
+## 12. Questions this design answers
 
 - _Why not LangChain or LangGraph?_ The loops are short and explicit: a planner, parallel
   `asyncio.gather` and a writer. Plain Python keeps each step testable with scripted models and
