@@ -3,6 +3,15 @@
 KUBER runs at zero cost on four free tiers. The website goes on Vercel, as planned. The API does
 not, for the reasons in section 2.
 
+**Live now:**
+
+| Part    | URL                                                                         |
+| ------- | --------------------------------------------------------------------------- |
+| Website | <https://kuber-gilt.vercel.app> (Vercel project `kuber`, root `apps/web`)    |
+| API     | <https://kuber-api-eyk6.onrender.com/v1/health> (Render, Docker, Singapore) |
+| Docs    | <https://kuber-api-eyk6.onrender.com/docs> (OpenAPI)                        |
+| Data    | Neon Postgres, Singapore: 1.2 M daily bars, 251,740 indicator values, 10,355 securities |
+
 ```
  Browser ──► Vercel (Next.js site + /terminal)            free Hobby plan
     │
@@ -42,8 +51,11 @@ Vercel can run Python functions, but this API is a poor fit for them:
 - **Monorepo packaging.** The API depends on the local `py/kuber_core` package. A Docker build
   installs it cleanly; Vercel's Python builder expects a single `requirements.txt` project.
 
-Render's free instance sleeps when idle. The GitHub Actions ping (section 6) keeps it awake, and
-one service running all month uses about 730 of the 750 free hours.
+Render's free instance sleeps when idle. The GitHub Actions ping (section 6) can keep it awake.
+The 750 free hours a month are shared by every free service in a Render workspace, so the ping
+only runs from 03:00 to 17:00 UTC (08:30 to 22:30 in India), and only once `API_URL` is set. Leave
+`API_URL` unset if other free services share the workspace; the first visit after a quiet spell
+then takes about a minute while the API wakes.
 
 ## 3. Database: Neon
 
@@ -61,7 +73,9 @@ one service running all month uses about 730 of the 750 free hours.
    ```
 
    The script creates the tables and upserts every row, so it is safe to run again. The two cache
-   tables are skipped because the API refills them.
+   tables are skipped because the API refills them. The RAG tables (`rag_documents`, `rag_chunks`)
+   are created by the API at startup and fill on demand. Keep the URL in `.env` as
+   `DEPLOY_DATABASE_URL` so it is not mistaken for the local database.
 
 ## 4. API: Render
 
@@ -78,8 +92,9 @@ one service running all month uses about 730 of the 750 free hours.
    | `SEC_USER_AGENT`          | `KUBER/0.1 your-email@example.com` (SEC requires a contact)   |
    | `GROQ_API_KEY`, `GEMINI_API_KEY`, `FRED_API_KEY`, `FINNHUB_API_KEY`, `NEWSDATA_API_KEY`, `TWELVEDATA_API_KEY` | From `.env` |
 
-4. Wait for the first deploy, then open `https://kuber-api.onrender.com/v1/health`. It should
-   return JSON with `"status": "ok"`. Interactive API docs are at `/docs`.
+4. Wait for the first deploy, then open `https://<your-service>.onrender.com/v1/health` (ours is
+   `kuber-api-eyk6`). It should return JSON with `"status": "ok"`. Interactive API docs are at
+   `/docs`.
 
 ## 5. Website: Vercel
 
@@ -88,7 +103,7 @@ one service running all month uses about 730 of the 750 free hours.
    from the root lockfile so `@kuber/core` and `@kuber/ui` build with the app. Leave the build and
    install commands at their defaults.
 3. Add one environment variable for Production and Preview:
-   `NEXT_PUBLIC_API_URL = https://kuber-api.onrender.com/v1`.
+   `NEXT_PUBLIC_API_URL = https://kuber-api-eyk6.onrender.com/v1`.
 4. Deploy. Copy the production URL back into `KUBER_CORS_ORIGINS` on Render (step 4.3). Render
    redeploys on its own.
 
@@ -101,12 +116,12 @@ Every push to `main` now redeploys both: Vercel builds the site, and Render rebu
 
 - **Daily, Tuesday to Saturday, 01:30 UTC.** `kuber-ingest prices --days 7` and `twelvedata`.
 - **Weekly, Sunday, 03:00 UTC.** The security master, IMF outlook and house prices.
-- **Every 14 minutes.** A health ping that keeps the Render instance awake.
+- **Every 14 minutes, 03:00 to 17:00 UTC.** A health ping that keeps the Render instance awake.
 
 To turn them on, open the repo's **Settings → Secrets and variables → Actions** on GitHub:
 
 - **Secrets:** `DATABASE_URL`, `SEC_USER_AGENT`, `TWELVEDATA_API_KEY`, `FRED_API_KEY`.
-- **Variables:** `API_URL = https://kuber-api.onrender.com`.
+- **Variables:** `API_URL = https://kuber-api-eyk6.onrender.com`.
 
 Without them, each job logs that it skipped and exits cleanly. Run a job by hand from the
 **Actions** tab with **Run workflow**. NSE sometimes blocks cloud IP addresses. If the Indian part
@@ -120,7 +135,11 @@ Neon URL.
 3. `/terminal`: run `AAPL US Equity DES`, `NIFTY Index GP`, `IND WEO`, `ASK what moved markets?`.
 4. `GET /v1/ai/status` lists the models and their circuit-breaker state.
 5. The browser console shows no CORS errors. If it does, the site's exact origin is missing from
-   `KUBER_CORS_ORIGINS`.
+   `KUBER_CORS_ORIGINS`, or does not match `KUBER_CORS_ORIGIN_REGEX`.
+6. `/ask`: a typed question answers with sources; **Advisor** mode streams the team's progress and
+   a report; **Talk** mode connects (needs a microphone and `GEMINI_API_KEY`).
+7. `GET /v1/rag/status` counts indexed filings and news. The first question about a US company
+   indexes its latest 10-K and 10-Q in a few seconds.
 
 ## 8. What the repository holds
 
@@ -146,5 +165,7 @@ removed; the deploy files above replace it.
 | CORS error in the console                 | Add the exact site origin to `KUBER_CORS_ORIGINS`, no trailing `/` |
 | `ssl` or `sslmode` error at API startup   | Use the Neon string as given; `async_url` converts it             |
 | Ask KUBER says it is not set up           | `GROQ_API_KEY` or `GEMINI_API_KEY` is missing on Render           |
+| Document search says "keyword search"     | Embeddings unavailable: no `GEMINI_API_KEY`, or the free per-minute quota is spent (recovers in a minute) |
+| Voice call will not start                 | Browser blocked the microphone, or `GEMINI_API_KEY` is missing    |
 | Prices stop updating                      | GitHub pauses schedules after 60 days with no commits; re-enable  |
 | Vercel build cannot find `@kuber/core`    | Root Directory must be `apps/web`, with the install at repo root  |
