@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from kuber_api.ai.gateway import get_gateway, model_names
+from kuber_api.ai.guardrails import check_input, check_output
 from kuber_api.ask.agent import Agent
 from kuber_api.ask.llm import NOT_CONFIGURED, Llm, LlmUnavailable
 from kuber_api.ask.tools import InternalApi
@@ -113,6 +114,10 @@ async def ask(
     if not limiter.allow(client):
         raise HTTPException(429, "Too many questions in a minute. Wait a moment and ask again.")
 
+    verdict = check_input(body.question)
+    if not verdict.allowed:
+        # Refused before any model sees it: costs no tokens, answers instantly.
+        return _guardrail_reply(verdict.message or "")
     if not llms:
         raise HTTPException(503, NOT_CONFIGURED)
 
@@ -128,7 +133,7 @@ async def ask(
         for llm in llms:
             try:
                 outcome = await Agent(llm, InternalApi(internal)).ask(
-                    body.question, history, context
+                    verdict.text, history, context
                 )
                 break
             except LlmUnavailable as exc:
@@ -139,13 +144,17 @@ async def ask(
             "The AI providers did not answer (" + "; ".join(failures) + "). Try again shortly.",
         )
 
+    checked = check_output(outcome.answer)
+    notes = list(outcome.notes)
+    if verdict.note:
+        notes.insert(0, verdict.note)
     return AskEnvelope(
         data=AskAnswer(
-            answer=outcome.answer,
+            answer=checked.text,
             citations=[CitationOut(**c.__dict__) for c in outcome.citations],
             actions=[ActionOut(**a) for a in outcome.actions],
             unsupported=outcome.unsupported,
-            notes=outcome.notes,
+            notes=notes,
             provider=outcome.provider,
             model=outcome.model,
             tool_calls=outcome.tool_calls,
@@ -155,4 +164,20 @@ async def ask(
             as_of=datetime.now(UTC),
             note="AI-generated from KUBER data. Check the cited sources. Not investment advice.",
         ),
+    )
+
+
+def _guardrail_reply(message: str) -> AskEnvelope:
+    return AskEnvelope(
+        data=AskAnswer(
+            answer=message,
+            citations=[],
+            actions=[],
+            unsupported=[],
+            notes=[],
+            provider="KUBER guardrails",
+            model="rules",
+            tool_calls=0,
+        ),
+        meta=Meta(source="KUBER guardrails", as_of=datetime.now(UTC), note=None),
     )
