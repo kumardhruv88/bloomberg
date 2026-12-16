@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
 from kuber_api.ask.llm import Llm, Reply
-from kuber_api.ask.tools import BY_NAME, TOOLS, InternalApi, ToolError, ToolResult
+from kuber_api.ask.tools import TOOLS, InternalApi, Tool, ToolError, ToolResult
 from kuber_api.ask.verify import cited_ids, normalise, unsupported_figures
 
 log = logging.getLogger(__name__)
@@ -53,6 +54,29 @@ class Citation:
 
 
 @dataclass
+class Ledger:
+    """Citations, raw results and suggested actions, shared by every agent working on a question,
+    so citation ids stay unique across a team and the figure checker sees all the data."""
+
+    citations: list[Citation] = field(default_factory=list)
+    results: list[Any] = field(default_factory=list)
+    actions: list[dict[str, str]] = field(default_factory=list)
+    calls: int = 0
+    # Called with (tool name, label) after each cited tool result; used for progress events.
+    on_tool: Callable[[str, str], None] | None = None
+
+    def add(self, name: str, result: ToolResult) -> str:
+        cid = f"c{len(self.citations) + 1}"
+        self.citations.append(
+            Citation(cid, name, result.label, result.source, result.as_of, result.command)
+        )
+        self.results.append(result.data)
+        if self.on_tool:
+            self.on_tool(name, result.label)
+        return cid
+
+
+@dataclass
 class AskOutcome:
     answer: str
     citations: list[Citation]
@@ -80,14 +104,46 @@ def _context_line(context: dict[str, str | None] | None) -> str | None:
 
 
 class Agent:
-    def __init__(self, llm: Llm, api: InternalApi, today: date | None = None) -> None:
+    def __init__(
+        self,
+        llm: Llm,
+        api: InternalApi,
+        today: date | None = None,
+        *,
+        tools: list[Tool] | None = None,
+        ledger: Ledger | None = None,
+    ) -> None:
         self._llm = llm
         self._api = api
         self._today = today or date.today()
-        self._citations: list[Citation] = []
-        self._results: list[Any] = []
-        self._actions: list[dict[str, str]] = []
-        self._calls = 0
+        self._tools = tools if tools is not None else TOOLS
+        self._by_name = {t.name: t for t in self._tools}
+        self.ledger = ledger or Ledger()
+
+    @property
+    def _citations(self) -> list[Citation]:
+        return self.ledger.citations
+
+    @property
+    def _results(self) -> list[Any]:
+        return self.ledger.results
+
+    @property
+    def _actions(self) -> list[dict[str, str]]:
+        return self.ledger.actions
+
+    @property
+    def _calls(self) -> int:
+        return self.ledger.calls
+
+    async def research(self, system: str, brief: str) -> str:
+        """Run one specialist brief to a written finding (citations kept, no repair pass)."""
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": brief},
+        ]
+        reply = await self._run(messages)
+        return normalise(reply.content).strip()
 
     async def ask(
         self,
@@ -139,7 +195,7 @@ class Agent:
 
     async def _run(self, messages: list[dict[str, Any]]) -> Reply:
         """Call the model, run the tools it asks for, repeat until it answers in text."""
-        schemas = [t.schema for t in TOOLS]
+        schemas = [t.schema for t in self._tools]
         for round_no in range(MAX_ROUNDS + 1):
             final = round_no == MAX_ROUNDS
             reply = await self._llm.complete(messages, None if final else schemas)
@@ -167,7 +223,7 @@ class Agent:
     async def _call(self, call: dict[str, Any]) -> str:
         fn = call.get("function") or {}
         name = str(fn.get("name", ""))
-        tool = BY_NAME.get(name)
+        tool = self._by_name.get(name)
         if tool is None:
             return json.dumps({"error": f"Unknown tool '{name}'"})
         try:
@@ -177,7 +233,7 @@ class Agent:
                 raise ValueError
         except (ValueError, TypeError):
             return json.dumps({"error": "Arguments must be a JSON object"})
-        self._calls += 1
+        self.ledger.calls += 1
         try:
             result: ToolResult = await tool.run(self._api, args)
         except ToolError as exc:
@@ -189,11 +245,7 @@ class Agent:
             self._actions.append(result.action)
         if not result.cite:
             return json.dumps({"data": result.data})
-        cid = f"c{len(self._citations) + 1}"
-        self._citations.append(
-            Citation(cid, name, result.label, result.source, result.as_of, result.command)
-        )
-        self._results.append(result.data)
+        cid = self.ledger.add(name, result)
         payload = {"citation": cid, "source": result.source, "as_of": result.as_of}
         payload["data"] = result.data
         return json.dumps(payload, default=str)

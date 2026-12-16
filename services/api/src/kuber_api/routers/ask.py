@@ -11,8 +11,9 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from kuber_api.ai.gateway import get_gateway, model_names
 from kuber_api.ask.agent import Agent
-from kuber_api.ask.llm import NOT_CONFIGURED, Llm, LlmUnavailable, clients_from
+from kuber_api.ask.llm import NOT_CONFIGURED, Llm, LlmUnavailable
 from kuber_api.ask.tools import InternalApi
 from kuber_api.schemas import Meta
 from kuber_api.settings import get_settings
@@ -86,8 +87,11 @@ class RateLimiter:
 
 
 def get_llms(request: Request) -> list[Llm]:
-    """Providers in fallback order."""
-    return clients_from(request.app.state.http, get_settings())
+    """Lead models in fallback order, through the gateway (breakers, budgets, accounting)."""
+    settings = get_settings()
+    gateway = get_gateway(request.app, settings)
+    lead = model_names(settings.advisor_lead_models)
+    return [gateway.pinned(route) for route in gateway.ranked(prefer=lead)]
 
 
 def get_limiter(request: Request) -> RateLimiter:

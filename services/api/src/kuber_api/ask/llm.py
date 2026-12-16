@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx
@@ -33,6 +33,12 @@ class Provider:
     base_url: str
     api_key: str
     model: str
+    # Qwen on Groq rejects "low"; models without a reasoning knob take None.
+    reasoning_effort: str | None = "low"
+
+
+def reasoning_for(model: str) -> str | None:
+    return None if model.lower().startswith("qwen") else "low"
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,8 @@ class Reply:
     message: dict[str, Any]
     provider: str
     model: str
+    # Provider token counts: prompt_tokens, completion_tokens, prompt_tokens_details.cached_tokens.
+    usage: dict[str, Any] = field(default_factory=dict)
 
     @property
     def tool_calls(self) -> list[dict[str, Any]]:
@@ -57,9 +65,11 @@ class Reply:
 class LlmUnavailable(Exception):
     """No provider is configured, or a provider failed."""
 
-    def __init__(self, message: str, configured: bool) -> None:
+    def __init__(self, message: str, configured: bool, status: int | None = None) -> None:
         super().__init__(message)
         self.configured = configured
+        # HTTP status from the provider, when there was one (429 = rate limited).
+        self.status = status
 
 
 class Llm(Protocol):
@@ -112,21 +122,33 @@ class ProviderClient:
         self._max_wait = max_wait
         self.name = provider.name
 
+    @property
+    def model(self) -> str:
+        return self._p.model
+
     async def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+        *,
+        max_tokens: int = 1500,
+        json_mode: bool = False,
     ) -> Reply:
         p = self._p
         body: dict[str, Any] = {
             "model": p.model,
             "messages": messages,
             "temperature": 0.2,
-            "max_tokens": 1500,
-            # Both providers' current models reason before answering; keep it short and cheap.
-            "reasoning_effort": "low",
+            "max_tokens": max_tokens,
         }
+        if p.reasoning_effort:
+            # Current models reason before answering; keep it short and cheap.
+            body["reasoning_effort"] = p.reasoning_effort
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
         for attempt in (1, 2):
             try:
                 res = await self._http.post(
@@ -143,22 +165,51 @@ class ProviderClient:
                 if wait is not None and wait <= self._max_wait:
                     await asyncio.sleep(wait + 0.25)
                     continue
+            if res.status_code == 503 and attempt == 1:
+                # "High demand" on a free tier usually clears within seconds.
+                await asyncio.sleep(min(2.0, self._max_wait))
+                continue
             if res.status_code >= 400:
                 # Quota, auth, retired model or outage. These bodies hold no secrets.
                 log.warning(
                     "Ask provider %s answered %s: %s", p.name, res.status_code, res.text[:300]
                 )
-                raise LlmUnavailable(f"{p.name}: HTTP {res.status_code}", configured=True)
+                raise LlmUnavailable(
+                    f"{p.name}: HTTP {res.status_code}", configured=True, status=res.status_code
+                )
             try:
-                message = res.json()["choices"][0]["message"]
+                body_out = res.json()
+                message = body_out["choices"][0]["message"]
             except (ValueError, KeyError, IndexError, TypeError) as exc:
                 raise LlmUnavailable(f"{p.name}: unreadable reply", configured=True) from exc
-            return Reply(message=message, provider=p.name, model=p.model)
+            usage = body_out.get("usage") if isinstance(body_out.get("usage"), dict) else {}
+            return Reply(message=message, provider=p.name, model=p.model, usage=usage)
         raise AssertionError("unreachable")  # pragma: no cover
 
 
 def clients_from(http: httpx.AsyncClient, settings: Settings) -> list[Llm]:
     return [ProviderClient(http, p) for p in providers_from(settings)]
+
+
+def parse_model_list(spec: str, settings: Settings) -> list[Provider]:
+    """'groq:openai/gpt-oss-20b,gemini:gemini-flash-latest' -> providers that have a key."""
+    out: list[Provider] = []
+    for item in spec.split(","):
+        vendor, _, model = item.strip().partition(":")
+        vendor, model = vendor.strip().lower(), model.strip()
+        if not model:
+            continue
+        if vendor == "groq" and settings.groq_api_key:
+            out.append(
+                Provider("Groq", GROQ_BASE_URL, settings.groq_api_key, model, reasoning_for(model))
+            )
+        elif vendor == "gemini" and settings.gemini_api_key:
+            out.append(
+                Provider(
+                    "Gemini", GEMINI_BASE_URL, settings.gemini_api_key, model, reasoning_for(model)
+                )
+            )
+    return out
 
 
 NOT_CONFIGURED = "Ask KUBER is not set up: add GROQ_API_KEY or GEMINI_API_KEY to .env"
