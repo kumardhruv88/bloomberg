@@ -30,14 +30,7 @@ export interface ApiNewsPage {
 }
 
 export type NewsCategory =
-  | 'top'
-  | 'business'
-  | 'technology'
-  | 'politics'
-  | 'science'
-  | 'world'
-  | 'environment'
-  | 'health';
+  'top' | 'business' | 'technology' | 'politics' | 'science' | 'world' | 'environment' | 'health';
 
 export type MarketNewsCategory = 'general' | 'forex' | 'crypto' | 'merger';
 
@@ -57,6 +50,7 @@ export interface ApiCountryMarket {
   /** what the ETF tracks, e.g. "MSCI India" */
   tracks: string;
   last: number;
+  /** change_pct and return_* are fractions: 0.012 = +1.2% */
   change_pct: number | null;
   return_1m: number | null;
   return_ytd: number | null;
