@@ -6,7 +6,7 @@ import pytest
 import respx
 from kuber_core.db import ingest_runs, make_engine, securities
 from kuber_ingest.jobs import load_security_master
-from kuber_ingest.providers import nse, reference, sec
+from kuber_ingest.providers import nse, reference, sec, twelvedata
 from sqlalchemy import select
 
 FIX = Path(__file__).parent / "fixtures"
@@ -53,7 +53,9 @@ async def test_load_security_master_isolates_failures(tmp_path: Path) -> None:
     async with engine.connect() as conn:
         n = len((await conn.execute(select(securities.c.security_id))).all())
         runs = (await conn.execute(select(ingest_runs.c.provider, ingest_runs.c.status))).all()
-    assert n == 3 + len(reference.rows())
+    # Twelve Data instruments are registered too; AAPL/BRK.B/JPM reuse the SEC rows.
+    assert results["twelvedata"] == len(twelvedata.instruments(twelvedata.SET_NAMES)) - 3
+    assert n == 3 + len(reference.rows()) + results["twelvedata"]
     assert ("nse", "failed") in runs
     assert ("sec", "success") in runs
     await engine.dispose()

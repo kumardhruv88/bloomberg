@@ -29,13 +29,34 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/closes?symbols=&days=365` | Daily closes per symbol (≤ 20), each on its own calendar. COMP, CORR, YC |
 | GET | `/status` | Latest ingest run per job/provider, price coverage per source, securities by class. STAT |
 | GET | `/crypto` | Top 250 coins (price, 1h-1Y change, market cap, volume, ATH, 7-day spark) + global stats; CoinGecko, 5-min cache. CRYP |
-| GET | `/commodities` | Gold and silver (metal-backed token proxies) with 1Y history, gold/silver ratio, ₹/10 g and ₹/kg. GLCO |
-| GET | `/countries?region=&income=&q=` | ~217 economies with latest key indicators (World Bank WDI/WGI). ECST |
+| GET | `/commodities` | Gold and silver with 1Y history, gold/silver ratio, ₹/10 g and ₹/kg. Spot `XAU/USD`/`XAG/USD` daily bars when loaded (≥ 20 bars), else metal-backed token proxies (CoinGecko). GLCO |
+| GET | `/countries?region=&income=&q=&keys=` | 217 economies with latest indicator values (World Bank WDI/WGI). `keys=all` → every catalog indicator, `keys=a,b` → those (unknown key → 422), default the 12 list keys; `indicators` meta matches. `name` is the common name (`COMMON_NAMES`); `q` matches World Bank and common names and ISO codes. ECST |
 | GET | `/countries/{iso3\|iso2}` | Full annual history of 37 indicators by category, securities listed. ECST |
 | GET | `/snapshot?market=IN` | Per-security returns (1D-1Y, YTD), 52W range, RSI, SMA gaps, traded value, sector, index membership; cached per session. EQS, SECT, IMAP |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
 | GET | `/securities/{id}/options?expiry=` | OMON (P2) |
+
+### Website: encyclopedia, live country data, news (`apps/web/lib/api/site.ts`)
+All return the standard envelope. Market `change_pct` and `return_*` are **fractions** (0.012 = +1.2%), as elsewhere in the API; macro values are **percent**. Provider keys come from `.env`; dates are ISO 8601.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/news?country=&category=&q=&page=` | `ApiNewsPage {articles, next_page, total}` from NewsData.io `/latest` (English). `country` ISO2 or ISO3; `category` ∈ top, business, technology, politics, science, world, environment, health (else 422); `page` is the opaque `next_page` cursor. `pubDate` normalised to UTC `…Z`; near-duplicate titles (≥ 85% word overlap) dropped; the paid-plan placeholder is stripped from `description`; article `countries` mapped to lower-case ISO2. Cached 15 min per parameter set (free plan: 200 credits/day); stale copy served on upstream error, else 502. No `NEWSDATA_API_KEY` → 503. |
+| GET | `/news/markets?category=general\|forex\|crypto\|merger` | `ApiArticle[]` from Finnhub, newest first, `provider: "finnhub"`, `countries: []`, `keywords` = related tickers. Cached 10 min, stale on error, 502 without cache, 503 without `FINNHUB_API_KEY`. |
+| GET | `/countries/{code}/wiki` | `ApiWiki {title, description, extract, thumbnail, url}` from the Wikipedia REST summary. Titles from `kuber_core.geo.wiki_title` (e.g. Georgia → "Georgia (country)", Ireland → "Republic of Ireland"); all 217 validated. User-Agent `KUBER/0.1 (open-source financial terminal; <WIKI_CONTACT>)`, as Wikimedia's robot policy requires a contact URL. Cached 7 days. CC BY-SA 4.0. |
+| GET | `/countries/{code}/live` | `ApiCountryLive {iso3, currency, market, macro}`. **currency:** ISO 4217 code and name (`kuber_core.currencies`; euro members → EUR, dollarised economies → USD), `per_usd`, `per_inr`, `as_of` from open.er-api.com (keyless, cached 6 h; null rates if down). **market:** the country ETF (`COUNTRY_ETFS`, US listing, ETF row preferred) with last, change, 1M/YTD/1Y returns and ~1 year of `dates`/`closes`; null if no ETF or no bars. 1M/1Y need history reaching back that far; YTD is from the last close of the prior year. **macro:** FRED monthly series that resolve for the country, ~5 years each, with `previous`; series older than 2 years are dropped; `[]` when none or no `FRED_API_KEY`. Cached 12 h per country, ≤ 3 concurrent FRED calls. |
+| GET | `/world/markets` | `ApiCountryMarket[]`: every `COUNTRY_ETFS` entry with bars, from one bars query. |
+| GET | `/fx?base=USD` | `ApiFx {base, as_of, rates}`: units per 1 `base`, re-based from the cached USD table. Unknown base → 404. |
+
+**FRED macro series** (`kuber_core.fred_series`, validated against FRED Dec 2026):
+
+| Key | Series | Countries |
+|---|---|---|
+| `yield_10y` | `IRLTLT01{ISO2}M156N` (OECD MEI 10-year govt bond yield); US `DGS10` (monthly, end of period) | 32 |
+| `cpi_yoy` | Eurostat HICP `CP0000{ISO2}M086NEST` with `units=pc1` (EU/EEA, CH, TR); else OECD MEI `CPALTT01{ISO2}M659N` (discontinued early 2025: BR CA CN GB ID IL IN ZA); US `CPIAUCSL` `pc1` | 40 |
+| `unemployment` | `LRHUTTTT{ISO2}M156S` (OECD harmonised, SA); US `UNRATE` | 32 |
+| `policy_rate` | `IRSTCI01{ISO2}M156N` (OECD immediate/overnight rate, a policy-rate proxy; euro members show the euro rate); US `FEDFUNDS` | 39 |
 
 ### Fundamentals
 | GET | `/securities/{id}/profile` | SEC company profile, shares outstanding, public float. DES |
@@ -46,7 +67,7 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 
 ### Macro & news
 | GET | `/macro/series/{id}?start=&end=` · `/macro/search?q=` · `/macro/calendar?from=&to=&country=` · `/macro/yield-curve?country=US&dates=` |
-| GET | `/news?security_id=&topic=&since=&q=` · `/news/top` |
+| GET | Planned: `/news?security_id=&since=` (security news) · `/news/top`. Built: `/news` and `/news/markets`, see Website above. |
 
 ### Screener & analytics
 | POST | `/screener/run` body `{ "universe": "US", "filters": [{"field":"pe","op":"<","value":20}], "sort": "-mkt_cap", "limit": 100 }` |

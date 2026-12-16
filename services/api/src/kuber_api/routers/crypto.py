@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from kuber_core import AssetClass
-from kuber_core.db import bars_1d
+from kuber_core.db import bars_1d, securities
 from kuber_core.symbology import make_security_id
 from sqlalchemy import select
 
@@ -26,6 +26,10 @@ router = APIRouter(tags=["crypto & commodities"])
 CG = "https://api.coingecko.com/api/v3"
 SOURCE = "CoinGecko"
 TROY_OUNCE_G = 31.1034768
+
+# Spot metal pairs, preferred when ingest has loaded their daily bars.
+SPOT = {"gold": "XAU/USD", "silver": "XAG/USD"}
+SPOT_MIN_BARS = 20
 
 # Exchange-traded tokens backed by physical metal: a keyless spot proxy until a metals key is set.
 METALS = [
@@ -162,6 +166,33 @@ async def _usdinr(conn: Conn) -> float | None:
     return float(row.close) if row else None
 
 
+async def _spot_history(conn: Conn) -> dict[str, list[list[Any]]]:
+    """metal key → [[date, close], ...] for ~1 year, for spot pairs with enough bars."""
+    rows = (
+        await conn.execute(
+            select(securities.c.ticker, securities.c.security_id).where(
+                securities.c.ticker.in_(list(SPOT.values()))
+            )
+        )
+    ).all()
+    out: dict[str, list[list[Any]]] = {}
+    for key, ticker in SPOT.items():
+        ids = [r.security_id for r in rows if r.ticker == ticker]
+        if not ids:
+            continue
+        bars = (
+            await conn.execute(
+                select(bars_1d.c.date, bars_1d.c.close)
+                .where(bars_1d.c.security_id.in_(ids))
+                .order_by(bars_1d.c.date.desc())
+                .limit(260)
+            )
+        ).all()
+        if len(bars) >= SPOT_MIN_BARS:
+            out[key] = [[b.date.isoformat(), float(b.close)] for b in reversed(bars)]
+    return out
+
+
 @router.get("/commodities", response_model=CommoditiesEnvelope)
 async def commodities(conn: Conn, request: Request) -> CommoditiesEnvelope:
     """Gold and silver (USD per troy oz) with 1-year history and Indian retail units."""
@@ -169,19 +200,24 @@ async def commodities(conn: Conn, request: Request) -> CommoditiesEnvelope:
     items: list[Commodity] = []
     stale = False
     fetched: datetime | None = None
+    spot = await _spot_history(conn)
     for key, name, coin, proxy in METALS:
-        try:
-            hist = await cached_json(
-                engine,
-                f"coingecko:chart:{coin}:365",
-                timedelta(minutes=30),
-                lambda coin=coin: _metal_history(http, coin),  # type: ignore[misc]
-            )
-        except UpstreamError:
-            continue
-        stale = stale or hist.stale
-        fetched = hist.fetched_at
-        points: list[list[Any]] = hist.payload
+        points: list[list[Any]]
+        if key in spot:
+            points, proxy = spot[key], f"Spot {SPOT[key]} (daily close)"
+        else:
+            try:
+                hist = await cached_json(
+                    engine,
+                    f"coingecko:chart:{coin}:365",
+                    timedelta(minutes=30),
+                    lambda coin=coin: _metal_history(http, coin),  # type: ignore[misc]
+                )
+            except UpstreamError:
+                continue
+            stale = stale or hist.stale
+            fetched = hist.fetched_at
+            points = hist.payload
         if not points:
             continue
         last = float(points[-1][1])
@@ -204,10 +240,16 @@ async def commodities(conn: Conn, request: Request) -> CommoditiesEnvelope:
         )
     if not items:
         raise HTTPException(502, "Commodity proxies unavailable (CoinGecko)")
+    source = "Spot metals (daily bars)" if len(spot) == len(SPOT) else SOURCE
     usdinr = await _usdinr(conn)
     by = {c.key: c.price for c in items}
     ratio = by["gold"] / by["silver"] if "gold" in by and "silver" in by and by["silver"] else None
-    note = "Spot proxies from metal-backed tokens; energy and agriculture need a market-data key"
+    if spot and len(spot) == len(SPOT):
+        note = "Spot gold and silver, daily closes; energy and agriculture need a market-data key"
+    else:
+        note = (
+            "Spot proxies from metal-backed tokens; energy and agriculture need a market-data key"
+        )
     if stale:
         note += " · provider rate-limited, showing last good copy"
     return CommoditiesEnvelope(
@@ -222,5 +264,5 @@ async def commodities(conn: Conn, request: Request) -> CommoditiesEnvelope:
                 by["silver"] * usdinr / TROY_OUNCE_G * 1000 if usdinr and "silver" in by else None
             ),
         ),
-        meta=Meta(source=SOURCE, as_of=fetched, note=note),
+        meta=Meta(source=source, as_of=fetched, note=note),
     )

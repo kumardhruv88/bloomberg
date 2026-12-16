@@ -406,3 +406,119 @@ class SnapshotOut(BaseModel):
 class SnapshotEnvelope(BaseModel):
     data: SnapshotOut
     meta: Meta
+
+
+# ── Website: news, encyclopedia and live country data (apps/web/lib/api/site.ts) ──
+
+
+class Article(BaseModel):
+    id: str
+    title: str
+    description: str | None
+    url: str
+    source: str
+    source_icon: str | None
+    image: str | None
+    published_at: str
+    countries: list[str]
+    categories: list[str]
+    keywords: list[str]
+    provider: str
+
+
+class NewsPage(BaseModel):
+    articles: list[Article]
+    next_page: str | None
+    total: int | None
+
+
+class NewsEnvelope(BaseModel):
+    data: NewsPage
+    meta: Meta
+
+
+class ArticlesEnvelope(BaseModel):
+    data: list[Article]
+    meta: Meta
+
+
+class Wiki(BaseModel):
+    title: str
+    description: str | None
+    extract: str
+    thumbnail: str | None
+    url: str
+
+
+class WikiEnvelope(BaseModel):
+    data: Wiki
+    meta: Meta
+
+
+class CountryMarket(BaseModel):
+    """A country's stock market via its US-listed ETF. Changes and returns are fractions."""
+
+    iso3: str
+    iso2: str
+    name: str
+    ticker: str
+    tracks: str
+    last: float
+    change_pct: float | None
+    return_1m: float | None
+    return_ytd: float | None
+    return_1y: float | None
+    as_of: str
+
+
+class CountryMarketHistory(CountryMarket):
+    dates: list[str]
+    closes: list[float]
+
+
+class CountryMarketsEnvelope(BaseModel):
+    data: list[CountryMarket]
+    meta: Meta
+
+
+class MacroPoint(BaseModel):
+    key: str
+    label: str
+    unit: str = "pct"
+    value: float
+    date: str
+    previous: float | None
+    series_id: str
+    dates: list[str]
+    values: list[float]
+
+
+class LiveCurrency(BaseModel):
+    code: str
+    name: str
+    per_usd: float | None
+    per_inr: float | None
+    as_of: str | None
+
+
+class CountryLive(BaseModel):
+    iso3: str
+    currency: LiveCurrency | None
+    market: CountryMarketHistory | None
+    macro: list[MacroPoint]
+
+
+class CountryLiveEnvelope(BaseModel):
+    data: CountryLive
+    meta: Meta
+
+
+class Fx(BaseModel):
+    base: str
+    as_of: str | None
+    rates: dict[str, float]
+
+
+class FxEnvelope(BaseModel):
+    data: Fx
+    meta: Meta

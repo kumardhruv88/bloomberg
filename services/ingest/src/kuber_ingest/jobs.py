@@ -1,8 +1,9 @@
 """Job runner: executes a job and records it in ingest_runs."""
 
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import UTC, datetime
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
@@ -17,7 +18,7 @@ from kuber_core.db import (
     securities,
     upsert,
 )
-from sqlalchemy import bindparam, delete, select, update
+from sqlalchemy import bindparam, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_ingest.providers import (
@@ -29,6 +30,7 @@ from kuber_ingest.providers import (
     reference,
     sec,
     treasury,
+    twelvedata,
     worldbank,
 )
 from kuber_ingest.settings import get_settings
@@ -82,6 +84,8 @@ async def load_security_master(engine: AsyncEngine | None = None) -> dict[str, i
             ("sec", lambda: _fetch_save(sec.fetch(client, settings.sec_user_agent), save)),
             ("nse", lambda: _fetch_save(nse.fetch(client), save)),
             ("nse_indices", lambda: _save_index_members(engine, client)),
+            # After SEC, so ETF names/asset class survive a master refresh (no API calls).
+            ("twelvedata", lambda: _twelvedata_master(engine)),
         ]
         for name, fn in sources:
             try:
@@ -99,7 +103,7 @@ async def _fetch_save(
     return await save(await fetch)
 
 
-PRICE_SOURCES = ("crypto", "fx", "rates", "nse")
+PRICE_SOURCES = ("crypto", "fx", "rates", "nse", "twelvedata")
 
 
 def valid_bar(row: dict[str, Any]) -> bool:
@@ -133,8 +137,15 @@ async def load_prices(
             "fx": lambda: _fetch_save(ecb.fetch(client, fx_pairs, days), save),
             "rates": lambda: _fetch_save(treasury.fetch(client, days), save),
             "nse": lambda: _stream_save(nse_prices.iter_days(client, days), save),
+            # Incremental (ignores `days`): ~90 credits/day of the free plan's 800.
+            "twelvedata": lambda: _twelvedata_bars(
+                engine, client, settings.twelvedata_api_key, TWELVEDATA_SETS, False
+            ),
         }
         for name in sources:
+            if name == "twelvedata" and not settings.twelvedata_api_key:
+                log.warning("prices_1d/twelvedata skipped: TWELVEDATA_API_KEY is not set")
+                continue
             try:
                 results[name] = await record_run(engine, "prices_1d", name, jobs[name])
             except Exception:
@@ -223,3 +234,154 @@ async def _save_index_members(engine: AsyncEngine, client: httpx.AsyncClient) ->
                 [{"sid": k, "sector": v} for k, v in sectors.items()],
             )
     return total
+
+
+# --- Twelve Data ------------------------------------------------------------------------
+
+TWELVEDATA_SETS = twelvedata.SET_NAMES
+
+
+@dataclass(frozen=True)
+class SymbolResult:
+    symbol: str
+    security_id: str
+    bars: int = 0
+    first: date | None = None
+    last: date | None = None
+    error: str | None = None
+
+
+async def _twelvedata_securities(
+    engine: AsyncEngine, items: list[twelvedata.Instrument]
+) -> tuple[int, dict[str, str]]:
+    """Upsert the instruments' security rows, reusing existing US ids. Returns (rows, ids)."""
+    tickers = [i.ticker for i in items if i.market is not None]
+    async with engine.begin() as conn:
+        existing = {
+            t: sid
+            for t, sid in await conn.execute(
+                select(securities.c.ticker, securities.c.security_id).where(
+                    securities.c.market == "US", securities.c.ticker.in_(tickers)
+                )
+            )
+        }
+        rows, ids = twelvedata.security_rows(items, existing)
+        # New rows carry `source`; rows for existing securities only enrich them (plain
+        # UPDATE: SQLite checks NOT NULL columns before an upsert's conflict clause).
+        count = await upsert(conn, securities, [r for r in rows if "source" in r])
+        for r in rows:
+            if "source" not in r:
+                values = {k: v for k, v in r.items() if k != "security_id"}
+                await conn.execute(
+                    update(securities)
+                    .where(securities.c.security_id == r["security_id"])
+                    .values(**values)
+                )
+                count += 1
+        return count, ids
+
+
+async def _twelvedata_master(engine: AsyncEngine) -> int:
+    rows, _ = await _twelvedata_securities(engine, twelvedata.instruments(TWELVEDATA_SETS))
+    return rows
+
+
+async def _twelvedata_bars(
+    engine: AsyncEngine,
+    client: httpx.AsyncClient,
+    api_key: str,
+    sets: Iterable[str],
+    full: bool,
+    *,
+    limiter: twelvedata.RateLimiter | None = None,
+    today: date | None = None,
+    results: list[SymbolResult] | None = None,
+) -> int:
+    """Fetch and upsert daily bars per symbol. Per-symbol failures are recorded, not fatal;
+    an invalid key or a second consecutive rate-limit hit (daily credits gone) aborts."""
+    if not api_key:
+        raise RuntimeError("TWELVEDATA_API_KEY is not set (see .env.example)")
+    limiter = limiter or twelvedata.RateLimiter()
+    today = today or date.today()
+    results = results if results is not None else []
+    items = twelvedata.instruments(sets)
+    _, ids = await _twelvedata_securities(engine, items)
+    async with engine.connect() as conn:
+        last_dates: dict[str, date] = {
+            sid: d
+            for sid, d in await conn.execute(
+                select(bars_1d.c.security_id, func.max(bars_1d.c.date))
+                .where(bars_1d.c.security_id.in_(list(ids.values())))
+                .group_by(bars_1d.c.security_id)
+            )
+        }
+    total = 0
+    for n, inst in enumerate(items, 1):
+        sid = ids[inst.symbol]
+        size = twelvedata.outputsize_for(last_dates.get(sid), today, full=full)
+        try:
+            try:
+                payload = await twelvedata.fetch(client, inst.symbol, api_key, size, limiter)
+            except twelvedata.TwelveDataRateLimited as exc:
+                log.warning("%s; waiting a minute and retrying once", exc)
+                await limiter.sleep(twelvedata.RATE_PERIOD)
+                payload = await twelvedata.fetch(client, inst.symbol, api_key, size, limiter)
+        except (twelvedata.TwelveDataAuthError, twelvedata.TwelveDataRateLimited):
+            raise
+        except twelvedata.TwelveDataError as exc:
+            log.warning("twelvedata %s failed: %s", inst.symbol, exc)
+            results.append(SymbolResult(inst.symbol, sid, error=str(exc)))
+            continue
+        rows = twelvedata.parse(sid, payload)
+        good = [r for r in rows if valid_bar(r)]
+        if dropped := len(rows) - len(good):
+            log.warning("twelvedata %s: dropped %d invalid bars", inst.symbol, dropped)
+        async with engine.begin() as conn:
+            saved = await upsert(conn, bars_1d, good)
+        total += saved
+        first, last = (good[0]["date"], good[-1]["date"]) if good else (None, None)
+        results.append(SymbolResult(inst.symbol, sid, saved, first, last))
+        log.info(
+            "twelvedata [%d/%d] %s: %d bars %s..%s", n, len(items), inst.symbol, saved, first, last
+        )
+    if results and all(r.error for r in results):
+        raise RuntimeError(f"all {len(results)} Twelve Data symbols failed")
+    return total
+
+
+async def load_twelvedata(
+    sets: Iterable[str] = TWELVEDATA_SETS,
+    full: bool = False,
+    engine: AsyncEngine | None = None,
+    *,
+    limiter: twelvedata.RateLimiter | None = None,
+    today: date | None = None,
+) -> tuple[list[SymbolResult], bool]:
+    """Daily bars from Twelve Data (free plan: ~8 symbols/minute). Returns the per-symbol
+    results so far and whether the run succeeded (False: bad key, credits exhausted, ...)."""
+    settings = get_settings()
+    engine = engine or make_engine(settings.database_url)
+    await init_db(engine)
+    results: list[SymbolResult] = []
+    sets = tuple(sets)
+    async with httpx.AsyncClient(timeout=settings.http_timeout) as client:
+        try:
+            await record_run(
+                engine,
+                "prices_1d",
+                "twelvedata",
+                lambda: _twelvedata_bars(
+                    engine,
+                    client,
+                    settings.twelvedata_api_key,
+                    sets,
+                    full,
+                    limiter=limiter,
+                    today=today,
+                    results=results,
+                ),
+            )
+        except Exception:
+            log.exception("prices_1d/twelvedata failed")
+            return results, False
+    return results, True

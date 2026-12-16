@@ -1,8 +1,10 @@
 from functools import lru_cache
 
 from kuber_core.db import DEFAULT_DATABASE_URL, REPO_ROOT
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_SEC_USER_AGENT = "KUBER-Research/0.1 (open-source terminal; configure SEC_USER_AGENT)"
 
 
 class Settings(BaseSettings):
@@ -14,9 +16,27 @@ class Settings(BaseSettings):
     database_url: str = DEFAULT_DATABASE_URL
     redis_url: str = "redis://localhost:6379/0"
     # SEC fair-access policy asks for a descriptive User-Agent with contact details.
-    sec_user_agent: str = "KUBER-Research/0.1 (open-source terminal; configure SEC_USER_AGENT)"
+    sec_user_agent: str = DEFAULT_SEC_USER_AGENT
     http_timeout: float = 30.0
     cors_origins: list[str] = Field(default=["http://localhost:8732"], alias="KUBER_CORS_ORIGINS")
+    # Optional provider keys: endpoints that need one answer 503 when it is missing.
+    newsdata_api_key: str | None = None
+    finnhub_api_key: str | None = None
+    fred_api_key: str | None = None
+    # Wikimedia's robot policy rejects User-Agents without a contact URL or email.
+    # Set WIKI_CONTACT to the project's public repo URL; the default is a neutral public page.
+    wiki_contact: str = "https://github.com/topics/financial-terminal"
+
+    @field_validator("sec_user_agent", mode="before")
+    @classmethod
+    def _default_user_agent(cls, v: object) -> object:
+        """A blank SEC_USER_AGENT= line in .env falls back to the default."""
+        return DEFAULT_SEC_USER_AGENT if v is None or (isinstance(v, str) and not v.strip()) else v
+
+    @field_validator("newsdata_api_key", "finnhub_api_key", "fred_api_key", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
 
 
 @lru_cache

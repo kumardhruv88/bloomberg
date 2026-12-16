@@ -291,7 +291,7 @@ export class ApiError extends Error {
 
 type Params = Record<string, string | number | undefined>;
 
-async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
+export async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> {
   const url = new URL(API_BASE + path);
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v));

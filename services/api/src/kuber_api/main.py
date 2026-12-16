@@ -19,9 +19,11 @@ from kuber_api.routers import (
     fundamentals,
     health,
     markets,
+    news,
     prices,
     screener,
     securities,
+    world,
 )
 from kuber_api.settings import get_settings
 
@@ -68,7 +70,9 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(fundamentals.router, prefix="/v1")
     app.include_router(analytics.router, prefix="/v1")
     app.include_router(crypto.router, prefix="/v1")
+    app.include_router(world.router, prefix="/v1")
     app.include_router(countries.router, prefix="/v1")
+    app.include_router(news.router, prefix="/v1")
     app.include_router(screener.router, prefix="/v1")
     return app
 
