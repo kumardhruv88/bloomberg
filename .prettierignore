@@ -5,3 +5,6 @@ coverage
 .turbo
 package-lock.json
 docs
+
+# Raw upstream payloads used as test fixtures
+**/tests/fixtures/
