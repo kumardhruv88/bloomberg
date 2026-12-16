@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 const TerminalApp = dynamic(() => import('@/features/terminal/terminal-app'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-dvh items-center justify-center bg-paper font-mono text-[12px] text-text-3">
+    <div className="flex h-dvh items-center justify-center bg-paper font-mono text-[0.75rem] text-text-3">
       Loading terminal…
     </div>
   ),

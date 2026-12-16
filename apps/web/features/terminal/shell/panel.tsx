@@ -43,9 +43,9 @@ export function Panel({ id }: { id: PanelId }) {
             panel.link ? LINK_BG[panel.link] : 'border border-chrome-muted'
           }`}
         />
-        <span className="font-mono text-[10px] text-chrome-muted">{id}</span>
+        <span className="font-mono text-[0.625rem] text-chrome-muted">{id}</span>
         <CommandInput id={id} placeholder={title} />
-        <span className="shrink-0 rounded-sm bg-amber-500 px-1.5 font-mono text-[11px] font-bold leading-[18px] text-ink-900">
+        <span className="shrink-0 rounded-sm bg-amber-500 px-1.5 font-mono text-[0.6875rem] font-bold leading-[1.125rem] text-ink-900">
           {panel.fn}
         </span>
         <button
@@ -53,7 +53,7 @@ export function Panel({ id }: { id: PanelId }) {
           disabled={panel.history.length === 0}
           title="Back (Esc)"
           aria-label="Back"
-          className="shrink-0 px-1 font-mono text-[12px] text-chrome-muted hover:text-chrome-text disabled:opacity-30"
+          className="shrink-0 px-1 font-mono text-[0.75rem] text-chrome-muted hover:text-chrome-text disabled:opacity-30"
         >
           ←
         </button>
@@ -62,7 +62,7 @@ export function Panel({ id }: { id: PanelId }) {
       {panel.error && (
         <div
           role="alert"
-          className="shrink-0 border-b border-line bg-flash-down px-3 py-1 font-mono text-[11px] text-down"
+          className="shrink-0 border-b border-line bg-flash-down px-3 py-1 font-mono text-[0.6875rem] text-down"
         >
           {panel.error}
         </div>

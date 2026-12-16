@@ -43,7 +43,7 @@ export function MarketClocks() {
   }, []);
 
   return (
-    <div className="flex items-center gap-4 font-mono text-[11px]">
+    <div className="flex items-center gap-4 font-mono text-[0.6875rem]">
       {SESSIONS.map((s) => {
         const { hour, minute } = localParts(now, s.tz);
         const open = isOpen(now, s);

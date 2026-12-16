@@ -35,9 +35,9 @@ function MonitorTable({
   showRange?: boolean;
 }) {
   return (
-    <table className="w-full text-[12px]">
+    <table className="w-full text-[0.75rem]">
       <thead className="sticky top-0 z-10 bg-surface">
-        <tr className="border-b border-line text-[10px] uppercase tracking-[0.06em] text-text-2">
+        <tr className="border-b border-line text-[0.625rem] uppercase tracking-[0.06em] text-text-2">
           <th scope="col" className="px-3 py-1.5 text-left font-semibold">
             Security
           </th>
@@ -74,7 +74,7 @@ function MonitorTable({
               className={`h-6 cursor-pointer hover:bg-amber-50 ${i % 2 ? 'bg-surface-2' : ''}`}
             >
               <td className="px-3 font-semibold">{info.display}</td>
-              <td className="hidden max-w-[180px] truncate px-3 font-sans text-text-2 lg:table-cell">
+              <td className="hidden max-w-[11.25rem] truncate px-3 font-sans text-text-2 lg:table-cell">
                 {info.name}
               </td>
               <td className="px-3 text-right">
@@ -161,10 +161,12 @@ export function WView({ panel }: { panel: PanelState }) {
   return (
     <ViewShell footer={monitorFooter(monitor.data)}>
       <div className="flex items-center justify-between px-3 py-1.5">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-2">
+        <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-text-2">
           Core watchlist
         </span>
-        <span className="text-[11px] text-text-3">Click a row to load it in the linked panel</span>
+        <span className="text-[0.6875rem] text-text-3">
+          Click a row to load it in the linked panel
+        </span>
       </div>
       {monitorState(monitor) ?? (
         <MonitorTable
@@ -254,7 +256,7 @@ export function MostView({ panel }: { panel: PanelState }) {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`rounded-sm px-2 py-0.5 text-[11px] font-semibold ${
+              className={`rounded-sm px-2 py-0.5 text-[0.6875rem] font-semibold ${
                 tab === t.key ? 'bg-ink-900 text-white' : 'text-text-2 hover:bg-surface-2'
               }`}
             >
@@ -268,7 +270,7 @@ export function MostView({ panel }: { panel: PanelState }) {
               key={m}
               aria-pressed={market === m}
               onClick={() => setMarket(m)}
-              className={`rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold ${
+              className={`rounded-sm px-2 py-0.5 font-mono text-[0.6875rem] font-semibold ${
                 market === m ? 'bg-amber-50 text-amber-text' : 'text-text-2 hover:bg-surface-2'
               }`}
             >
@@ -277,7 +279,7 @@ export function MostView({ panel }: { panel: PanelState }) {
           ))}
         </div>
         {tab === 'active' && (
-          <span className="ml-auto text-[11px] text-text-3">Ranked by traded value</span>
+          <span className="ml-auto text-[0.6875rem] text-text-3">Ranked by traded value</span>
         )}
       </div>
       {monitorState(movers) ??

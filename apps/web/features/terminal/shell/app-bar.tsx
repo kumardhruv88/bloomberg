@@ -24,11 +24,11 @@ export function AppBar() {
       <Link href="/" className="font-display text-sm font-bold tracking-tight">
         KUBER<span className="text-amber-500">▲</span>
       </Link>
-      <span className="font-mono text-[11px] text-chrome-muted">Workspace · Default</span>
+      <span className="font-mono text-[0.6875rem] text-chrome-muted">Workspace · Default</span>
 
       <button
         onClick={() => focusCommandInput(focused)}
-        className="ml-4 flex h-6 w-72 items-center justify-between rounded border border-white/15 px-2 font-mono text-[11px] text-chrome-muted hover:border-white/30"
+        className="ml-4 flex h-6 w-72 items-center justify-between rounded border border-white/15 px-2 font-mono text-[0.6875rem] text-chrome-muted hover:border-white/30"
       >
         <span>Search securities &amp; functions…</span>
         <kbd className="rounded bg-white/10 px-1">Ctrl K</kbd>
@@ -59,7 +59,7 @@ export function AppBar() {
           aria-label="Theme"
           value={theme}
           onChange={(e) => setTheme(e.target.value as typeof theme)}
-          className="h-6 rounded border border-white/15 bg-transparent px-1 font-mono text-[11px] text-chrome-text"
+          className="h-6 rounded border border-white/15 bg-transparent px-1 font-mono text-[0.6875rem] text-chrome-text"
         >
           {THEMES.map((t) => (
             <option key={t} value={t} className="text-black">
@@ -71,7 +71,7 @@ export function AppBar() {
         <button
           disabled
           title="Ask KUBER arrives in Phase 2"
-          className="flex h-6 items-center gap-1.5 rounded bg-blue-600 px-2.5 text-[11px] font-semibold text-white disabled:opacity-60"
+          className="flex h-6 items-center gap-1.5 rounded bg-blue-600 px-2.5 text-[0.6875rem] font-semibold text-white disabled:opacity-60"
         >
           ◆ Ask KUBER
         </button>

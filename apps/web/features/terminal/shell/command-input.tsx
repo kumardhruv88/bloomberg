@@ -126,13 +126,13 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
         aria-controls={listId}
         aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
         aria-label={`Panel ${id} command`}
-        className="h-[22px] w-full rounded-sm bg-transparent px-1.5 font-mono text-[12px] font-semibold uppercase text-chrome-text caret-amber-500 placeholder:font-normal placeholder:normal-case placeholder:text-chrome-muted focus:bg-white/10 focus:outline-none"
+        className="h-[1.375rem] w-full rounded-sm bg-transparent px-1.5 font-mono text-[0.75rem] font-semibold uppercase text-chrome-text caret-amber-500 placeholder:font-normal placeholder:normal-case placeholder:text-chrome-muted focus:bg-white/10 focus:outline-none"
       />
       {open && items.length > 0 && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 top-[26px] z-50 w-[420px] max-w-[90vw] overflow-hidden border border-line-strong bg-surface py-1 text-text shadow-[var(--shadow-pop)]"
+          className="absolute left-0 top-[1.625rem] z-50 w-[26.25rem] max-w-[90vw] overflow-hidden border border-line-strong bg-surface py-1 text-text shadow-[var(--shadow-pop)]"
         >
           {items.map((item, i) => (
             <li
@@ -150,19 +150,19 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
               }`}
             >
               <span
-                className={`w-12 shrink-0 text-[10px] font-semibold uppercase tracking-wide ${
+                className={`w-12 shrink-0 text-[0.625rem] font-semibold uppercase tracking-wide ${
                   item.type === 'function' ? 'text-blue-600' : 'text-amber-text'
                 }`}
               >
                 {item.type === 'function' ? 'Func' : item.info.assetClass}
               </span>
-              <span className="w-36 shrink-0 truncate font-mono text-[12px] font-semibold">
+              <span className="w-36 shrink-0 truncate font-mono text-[0.75rem] font-semibold">
                 {item.label}
               </span>
-              <span className="truncate text-[12px] text-text-2">{item.detail}</span>
+              <span className="truncate text-[0.75rem] text-text-2">{item.detail}</span>
             </li>
           ))}
-          <li className="mt-1 border-t border-line px-3 pt-1 font-mono text-[10px] text-text-3">
+          <li className="mt-1 border-t border-line px-3 pt-1 font-mono text-[0.625rem] text-text-3">
             ↑↓ select · Enter run · Tab complete · Esc back
           </li>
         </ul>

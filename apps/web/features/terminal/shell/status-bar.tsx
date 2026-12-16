@@ -35,7 +35,7 @@ function ModeBadge() {
 
 export function StatusBar() {
   return (
-    <footer className="flex h-5 shrink-0 items-center gap-4 border-t border-line-strong bg-surface px-3 font-mono text-[10px] text-text-3">
+    <footer className="flex h-5 shrink-0 items-center gap-4 border-t border-line-strong bg-surface px-3 font-mono text-[0.625rem] text-text-3">
       <ModeBadge />
       <span className="ml-auto hidden md:inline">
         Ctrl+K command · Alt+1–4 panel · Alt+Shift+1/2/4 layout · Esc back · FN? help

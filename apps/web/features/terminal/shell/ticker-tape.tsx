@@ -71,7 +71,7 @@ export function TickerTape() {
   const rows = (monitor.data?.rows ?? []).filter((r) => r.last !== null);
   return (
     <div
-      className="group relative flex h-6 shrink-0 overflow-hidden border-b border-line-strong bg-surface font-mono text-[11px]"
+      className="group relative flex h-6 shrink-0 overflow-hidden border-b border-line-strong bg-surface font-mono text-[0.6875rem]"
       aria-label={`Market ticker (${mode === 'live' ? 'end-of-day' : 'sample'} data)`}
     >
       {rows.length > 0 && (

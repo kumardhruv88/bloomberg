@@ -24,11 +24,13 @@ export function ViewFooter({
   const mode = useDataMode((s) => s.mode);
   const sample = forceSample || mode !== 'live';
   return (
-    <div className="sticky bottom-0 mt-auto flex h-5 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 font-mono text-[10px] text-text-3">
-      <span className="truncate">Source: {source ?? (sample ? SAMPLE_SOURCE : '—')}</span>
-      {asOf && <span>· As of {asOf}</span>}
+    <div className="sticky bottom-0 mt-auto flex h-5 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 font-mono text-[0.625rem] text-text-3">
+      <span className="max-w-[40%] shrink-0 truncate">
+        Source: {source ?? (sample ? SAMPLE_SOURCE : '—')}
+      </span>
+      {asOf && <span className="shrink-0 whitespace-nowrap">· As of {asOf}</span>}
       {note && <span className="truncate">· {note}</span>}
-      <span className={`ml-auto font-semibold ${sample ? 'text-warn' : 'text-text-2'}`}>
+      <span className={`ml-auto shrink-0 font-semibold ${sample ? 'text-warn' : 'text-text-2'}`}>
         {sample ? 'SAMPLE' : 'EOD'}
       </span>
     </div>
@@ -43,7 +45,9 @@ export function ViewMessage({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`p-6 font-mono text-[12px] ${tone === 'error' ? 'text-down' : 'text-text-2'}`}>
+    <div
+      className={`p-6 font-mono text-[0.75rem] ${tone === 'error' ? 'text-down' : 'text-text-2'}`}
+    >
       {children}
     </div>
   );
@@ -76,7 +80,7 @@ export function ViewShell({
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.06em] text-text-2">
+    <h3 className="px-3 pb-1 pt-3 text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-text-2">
       {children}
     </h3>
   );
@@ -93,7 +97,7 @@ export function ChangeText({
 }) {
   const dir = direction(pct ?? value);
   return (
-    <span className={`tabular font-mono ${DIR_TEXT[dir]}`}>
+    <span className={`tabular whitespace-nowrap font-mono ${DIR_TEXT[dir]}`}>
       {ARROW[dir]}
       {ARROW[dir] && ' '}
       {value !== undefined && formatChange(value, decimals)}
@@ -114,11 +118,13 @@ export function KpiTile({
 }) {
   return (
     <div className="border-b border-r border-line px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-text-3">
+      <div className="text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-text-3">
         {label}
       </div>
-      <div className="tabular mt-0.5 font-mono text-[15px] font-semibold text-text">{value}</div>
-      {sub && <div className="mt-0.5 text-[11px]">{sub}</div>}
+      <div className="tabular mt-0.5 font-mono text-[0.9375rem] font-semibold text-text">
+        {value}
+      </div>
+      {sub && <div className="mt-0.5 text-[0.6875rem]">{sub}</div>}
     </div>
   );
 }
@@ -190,7 +196,7 @@ export function useOpenElsewhere(from: PanelId) {
 export function ComingSoon({ fn, detail }: { fn: string; detail: string }) {
   return (
     <ViewShell footer={<ViewFooter source="—" />}>
-      <div className="p-6 font-mono text-[12px]">
+      <div className="p-6 font-mono text-[0.75rem]">
         <p className="font-semibold text-text">{fn}</p>
         <p className="mt-1 max-w-md text-text-2">{detail}</p>
       </div>

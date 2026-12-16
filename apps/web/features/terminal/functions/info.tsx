@@ -3,7 +3,7 @@
 import { FUNCTIONS, getFunction, type FunctionCategory, type PanelState } from '@kuber/core';
 import { THEMES, THEME_LABELS } from '@kuber/ui';
 import { useDataMode, type DataPreference } from '../data/mode';
-import { useTerminal } from '../store';
+import { UI_SCALES, useTerminal, type UiScale } from '../store';
 import { SectionLabel, ViewFooter, ViewShell } from './ui';
 
 // ── TOP / N ──────────────────────────────────────────────────────────────────
@@ -91,15 +91,15 @@ export function TopView() {
             key={n.time + n.title}
             className="flex items-center gap-3 px-3 py-1.5 hover:bg-amber-50"
           >
-            <span className="tabular w-10 shrink-0 font-mono text-[11px] text-text-3">
+            <span className="tabular w-10 shrink-0 font-mono text-[0.6875rem] text-text-3">
               {n.time}
             </span>
             <SentimentDot v={n.sentiment} />
-            <span className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-600">
+            <span className="w-20 shrink-0 text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-blue-600">
               {n.topic}
             </span>
-            <span className="truncate text-[13px] text-text">{n.title}</span>
-            <span className="ml-auto shrink-0 rounded-sm bg-warn/10 px-1 font-mono text-[9px] font-semibold text-warn">
+            <span className="truncate text-[0.8125rem] text-text">{n.title}</span>
+            <span className="ml-auto shrink-0 rounded-sm bg-warn/10 px-1 font-mono text-[0.5625rem] font-semibold text-warn">
               SAMPLE
             </span>
           </li>
@@ -207,9 +207,9 @@ export function EcoView() {
     <ViewShell
       footer={<ViewFooter sample note="Times UTC · FRED release calendar arrives in Sprint 4" />}
     >
-      <table className="w-full text-[12px]">
+      <table className="w-full text-[0.75rem]">
         <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-line text-[10px] uppercase tracking-[0.06em] text-text-2">
+          <tr className="border-b border-line text-[0.625rem] uppercase tracking-[0.06em] text-text-2">
             {['Date', 'Time', 'Ccy', 'Event', 'Imp.', 'Prior', 'Consensus', 'Actual'].map(
               (h, i) => (
                 <th
@@ -267,10 +267,10 @@ export function HelpView({ panel }: { panel: PanelState }) {
     return (
       <ViewShell footer={<ViewFooter source="KUBER function catalog" />}>
         <div className="p-4">
-          <p className="font-mono text-[20px] font-bold text-amber-text">{topic.mnemonic}</p>
-          <h2 className="text-[16px] font-semibold">{topic.name}</h2>
+          <p className="font-mono text-[1.25rem] font-bold text-amber-text">{topic.mnemonic}</p>
+          <h2 className="text-[1rem] font-semibold">{topic.name}</h2>
           <p className="mt-2 max-w-lg text-text-2">{topic.description}</p>
-          <dl className="mt-4 grid grid-cols-[140px_1fr] gap-y-1 text-[12px]">
+          <dl className="mt-4 grid grid-cols-[140px_1fr] gap-y-1 text-[0.75rem]">
             <dt className="text-text-3">Needs a security</dt>
             <dd>{topic.requiresSecurity ? 'Yes' : 'No'}</dd>
             <dt className="text-text-3">Example</dt>
@@ -288,7 +288,7 @@ export function HelpView({ panel }: { panel: PanelState }) {
   const groups = Object.keys(CATEGORY_LABELS) as FunctionCategory[];
   return (
     <ViewShell footer={<ViewFooter source="KUBER function catalog" />}>
-      <div className="border-b border-line px-3 py-2 text-[12px] text-text-2">
+      <div className="border-b border-line px-3 py-2 text-[0.75rem] text-text-2">
         Type <kbd className="font-mono font-semibold text-text">TICKER MARKET FUNCTION</kbd> and
         press Enter, e.g. <span className="font-mono text-text">TCS IN GP</span>. Add{' '}
         <span className="font-mono">?</span> after a function for help (
@@ -301,7 +301,7 @@ export function HelpView({ panel }: { panel: PanelState }) {
           return (
             <div key={cat}>
               <SectionLabel>{CATEGORY_LABELS[cat]}</SectionLabel>
-              <ul className="px-3 text-[12px]">
+              <ul className="px-3 text-[0.75rem]">
                 {fns.map((f) => (
                   <li key={f.mnemonic}>
                     <button
@@ -313,7 +313,7 @@ export function HelpView({ panel }: { panel: PanelState }) {
                       </span>
                       <span className="flex-1 truncate">{f.name}</span>
                       {f.phase !== 'P0' && (
-                        <span className="font-mono text-[10px] text-text-3">{f.phase}</span>
+                        <span className="font-mono text-[0.625rem] text-text-3">{f.phase}</span>
                       )}
                     </button>
                   </li>
@@ -348,7 +348,7 @@ function DataModeSetting() {
             aria-pressed={preference === m.key}
             title={m.hint}
             onClick={() => setPreference(m.key)}
-            className={`rounded border px-3 py-1.5 text-[12px] font-semibold ${
+            className={`rounded border px-3 py-1.5 text-[0.75rem] font-semibold ${
               preference === m.key
                 ? 'border-amber-500 bg-amber-50'
                 : 'border-line hover:bg-surface-2'
@@ -358,7 +358,7 @@ function DataModeSetting() {
           </button>
         ))}
       </div>
-      <p className="mt-2 px-3 text-[11px] text-text-3">
+      <p className="mt-2 px-3 text-[0.6875rem] text-text-3">
         Currently using{' '}
         <span className="font-mono font-semibold">
           {mode === null
@@ -377,6 +377,8 @@ export function SetView() {
   const theme = useTerminal((s) => s.theme);
   const setTheme = useTerminal((s) => s.setTheme);
   const reset = useTerminal((s) => s.reset);
+  const uiScale = useTerminal((s) => s.uiScale);
+  const setUiScale = useTerminal((s) => s.setUiScale);
   return (
     <ViewShell footer={<ViewFooter source="Local settings" />}>
       <div className="max-w-md p-4">
@@ -387,11 +389,26 @@ export function SetView() {
               key={t}
               aria-pressed={theme === t}
               onClick={() => setTheme(t)}
-              className={`rounded border px-3 py-1.5 text-[12px] font-semibold ${
+              className={`rounded border px-3 py-1.5 text-[0.75rem] font-semibold ${
                 theme === t ? 'border-amber-500 bg-amber-50' : 'border-line hover:bg-surface-2'
               }`}
             >
               {THEME_LABELS[t]}
+            </button>
+          ))}
+        </div>
+        <SectionLabel>Text size</SectionLabel>
+        <div className="flex gap-2 px-3">
+          {(Object.keys(UI_SCALES) as UiScale[]).map((k) => (
+            <button
+              key={k}
+              aria-pressed={uiScale === k}
+              onClick={() => setUiScale(k)}
+              className={`rounded border px-3 py-1.5 text-[0.75rem] font-semibold ${
+                uiScale === k ? 'border-amber-500 bg-amber-50' : 'border-line hover:bg-surface-2'
+              }`}
+            >
+              {UI_SCALES[k].label}
             </button>
           ))}
         </div>
@@ -400,11 +417,11 @@ export function SetView() {
         <div className="px-3">
           <button
             onClick={reset}
-            className="rounded border border-line px-3 py-1.5 text-[12px] font-semibold hover:bg-surface-2"
+            className="rounded border border-line px-3 py-1.5 text-[0.75rem] font-semibold hover:bg-surface-2"
           >
             Reset panels to default
           </button>
-          <p className="mt-2 text-[11px] text-text-3">
+          <p className="mt-2 text-[0.6875rem] text-text-3">
             Layout and panel history are saved in this browser. Accounts sync arrives with sign-in.
           </p>
         </div>

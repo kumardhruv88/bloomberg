@@ -8,7 +8,7 @@ import { PanelGrid } from './shell/panel-grid';
 import { StatusBar } from './shell/status-bar';
 import { TickerTape } from './shell/ticker-tape';
 import { useHotkeys } from './shell/use-hotkeys';
-import { useTerminal } from './store';
+import { UI_SCALES, useTerminal } from './store';
 
 export default function TerminalApp() {
   const [queryClient] = useState(
@@ -33,7 +33,16 @@ export default function TerminalApp() {
 
 function TerminalShell() {
   const theme = useTerminal((s) => s.theme);
+  const uiScale = useTerminal((s) => s.uiScale);
   useHotkeys();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.fontSize = `${UI_SCALES[uiScale]?.px ?? 18}px`;
+    return () => {
+      root.style.fontSize = '';
+    };
+  }, [uiScale]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -43,7 +52,7 @@ function TerminalShell() {
   }, [theme]);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-paper text-[13px] text-text">
+    <div className="flex h-dvh flex-col overflow-hidden bg-paper text-[0.8125rem] text-text">
       <AppBar />
       <TickerTape />
       <main className="min-h-0 flex-1">

@@ -72,24 +72,24 @@ function QuoteHeader({
     <div className="flex items-end justify-between gap-4 border-b border-line px-3 py-3">
       <div className="min-w-0">
         <div className="flex items-baseline gap-2">
-          <h2 className="truncate text-[18px] font-bold leading-6 text-text">{info.name}</h2>
-          <span className="shrink-0 font-mono text-[11px] text-text-3">
+          <h2 className="truncate text-[1.125rem] font-bold leading-6 text-text">{info.name}</h2>
+          <span className="shrink-0 font-mono text-[0.6875rem] text-text-3">
             {info.display} · {info.exchange ?? info.assetClass} · {info.currency}
           </span>
         </div>
         <div className="mt-1 flex items-baseline gap-3">
           {quote ? (
             <>
-              <span className="tabular font-mono text-[24px] font-semibold leading-7">
+              <span className="tabular font-mono text-[1.5rem] font-semibold leading-7">
                 {formatNumber(quote.last, { decimals: dec, system: numberSystemFor(info) })}
               </span>
               {quote.change !== null && quote.changePct !== null && (
                 <ChangeText value={quote.change} pct={quote.changePct} decimals={dec} />
               )}
-              <span className="font-mono text-[11px] text-text-3">Close {quote.asOf}</span>
+              <span className="font-mono text-[0.6875rem] text-text-3">Close {quote.asOf}</span>
             </>
           ) : (
-            <span className="font-mono text-[12px] text-text-3">
+            <span className="font-mono text-[0.75rem] text-text-3">
               {series?.note ?? 'No price history loaded for this security yet.'}
             </span>
           )}
@@ -179,11 +179,11 @@ export function DesView({ panel }: { panel: PanelState }) {
           {p?.description && (
             <>
               <SectionLabel>Business description</SectionLabel>
-              <p className="px-3 text-[13px] leading-5 text-text">{p.description}</p>
+              <p className="px-3 text-[0.8125rem] leading-5 text-text">{p.description}</p>
             </>
           )}
           <SectionLabel>Identifiers &amp; classification</SectionLabel>
-          <dl className="grid grid-cols-[110px_1fr] gap-y-1 px-3 text-[12px]">
+          <dl className="grid grid-cols-[110px_1fr] gap-y-1 px-3 text-[0.75rem]">
             {identifiers
               .filter(([, v]) => v)
               .map(([k, v]) => (
@@ -194,14 +194,14 @@ export function DesView({ panel }: { panel: PanelState }) {
               ))}
           </dl>
           {!p?.description && info.assetClass === 'EQUITY' && (
-            <p className="px-3 pt-3 text-[11px] text-text-3">
+            <p className="px-3 pt-3 text-[0.6875rem] text-text-3">
               Company profile, fundamentals and filings (SEC EDGAR) arrive in Sprint 3.
             </p>
           )}
         </div>
         <nav aria-label="Related functions">
           <SectionLabel>Related functions</SectionLabel>
-          <ol className="px-3 font-mono text-[12px]">
+          <ol className="px-3 font-mono text-[0.75rem]">
             {DES_MENU.map((m) => (
               <li key={m.key}>
                 <button
@@ -247,7 +247,7 @@ export function QView({ panel }: { panel: PanelState }) {
   return (
     <ViewShell footer={<Footer series={series} />}>
       <QuoteHeader info={info} quote={quote} series={series} />
-      <table className="w-full max-w-md text-[12px]">
+      <table className="w-full max-w-md text-[0.75rem]">
         <tbody>
           {rows.map(([k, v], i) => (
             <tr key={k} className={i % 2 ? 'bg-surface-2' : ''}>
@@ -273,9 +273,9 @@ export function HpView({ panel }: { panel: PanelState }) {
   const showVolume = rows.some((b) => b.volume !== null);
   return (
     <ViewShell footer={<Footer series={series} />}>
-      <table className="w-full text-[12px]">
+      <table className="w-full text-[0.75rem]">
         <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-line text-[10px] uppercase tracking-[0.06em] text-text-2">
+          <tr className="border-b border-line text-[0.625rem] uppercase tracking-[0.06em] text-text-2">
             {[
               'Date',
               'Open',

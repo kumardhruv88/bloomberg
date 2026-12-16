@@ -73,7 +73,10 @@ export function GpView({ panel }: { panel: PanelState }) {
         background: { type: ColorType.Solid, color: cssVar('--surface') },
         textColor: cssVar('--text-2'),
         fontFamily: 'var(--font-jetbrains), ui-monospace, monospace',
-        fontSize: 11,
+        // Follow the terminal text size (root font size set by the UI scale).
+        fontSize: Math.round(
+          (11 * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16,
+        ),
       },
       grid: {
         vertLines: { color: cssVar('--line') },
@@ -172,7 +175,7 @@ export function GpView({ panel }: { panel: PanelState }) {
   const dec = priceDecimalsFor(sec, shown?.close);
 
   return (
-    <div className="flex h-full min-h-[260px] flex-col">
+    <div className="flex h-full min-h-[16.25rem] flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-3 py-1.5">
         <div className="flex gap-0.5" role="radiogroup" aria-label="Range">
           {RANGES.map((r) => (
@@ -181,7 +184,7 @@ export function GpView({ panel }: { panel: PanelState }) {
               role="radio"
               aria-checked={range === r}
               onClick={() => setRange(r)}
-              className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+              className={`rounded-sm px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold ${
                 range === r ? 'bg-ink-900 text-white' : 'text-text-2 hover:bg-surface-2'
               }`}
             >
@@ -195,7 +198,7 @@ export function GpView({ panel }: { panel: PanelState }) {
               key={t}
               onClick={() => setType(t)}
               aria-pressed={type === t}
-              className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold capitalize ${
+              className={`rounded-sm px-1.5 py-0.5 text-[0.6875rem] font-semibold capitalize ${
                 type === t ? 'bg-amber-50 text-amber-text' : 'text-text-2 hover:bg-surface-2'
               }`}
             >
@@ -203,18 +206,18 @@ export function GpView({ panel }: { panel: PanelState }) {
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1 text-[11px] text-text-2">
+        <label className="flex items-center gap-1 text-[0.6875rem] text-text-2">
           <input type="checkbox" checked={showMa} onChange={(e) => setShowMa(e.target.checked)} />
           <span className="font-mono text-[var(--series-1)]">SMA20</span>
           <span className="font-mono text-[var(--series-4)]">SMA50</span>
         </label>
-        <span className="ml-auto text-[11px] text-text-2">
+        <span className="ml-auto text-[0.6875rem] text-text-2">
           {range} return {ret !== null && <ChangeText pct={ret} />}
         </span>
       </div>
 
       {shown && (
-        <div className="tabular flex shrink-0 gap-3 px-3 py-1 font-mono text-[11px] text-text-2">
+        <div className="tabular flex shrink-0 gap-3 px-3 py-1 font-mono text-[0.6875rem] text-text-2">
           <span className="font-semibold text-text">{shown.time}</span>
           <span>O {formatNumber(shown.open, { decimals: dec })}</span>
           <span>H {formatNumber(shown.high, { decimals: dec })}</span>
