@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { CountriesIndex } from '@/features/countries/index-view';
+import { ScreenerView } from '@/features/screener/screener-view';
 
 export const metadata: Metadata = {
-  title: 'Countries',
+  title: 'Country screener',
   description:
-    'Every economy in plain numbers: growth, inflation, jobs, trade, markets and governance for 217 countries, from official World Bank data.',
+    'Filter 217 economies on 50+ measures: growth, inflation, debt, house prices, rates, cost of living and governance, from World Bank, IMF and BIS data. Share the link or download CSV.',
 };
 
 export default function CountriesPage() {
-  return <CountriesIndex />;
+  return <ScreenerView />;
 }
