@@ -171,9 +171,12 @@ packages/ui/            design-system components (shared)
 class PriceProvider(Protocol):
     name: str
     markets: set[str]
+
     def daily_bars(self, symbols: list[str], start: date, end: date) -> list[Bar]: ...
     def quotes(self, symbols: list[str]) -> list[Quote]: ...
+
     quota: Quota  # requests/min, /day; used by the scheduler
+
 
 class ProviderChain:
     """Tries providers in priority order, respects quota, records provenance."""
