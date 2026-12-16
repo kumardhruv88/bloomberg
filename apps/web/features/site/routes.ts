@@ -113,7 +113,7 @@ export const ROUTES = {
     title: 'Where to invest',
     summary:
       'Countries ranked for investors on growth, stability, governance and market depth, with your own weights.',
-    live: false,
+    live: true,
     step: 7,
     planned: [
       'A ranked list you can re-weight: growth, stability, governance, market depth, external balance',
@@ -128,7 +128,7 @@ export const ROUTES = {
     title: 'Where to live and work',
     summary:
       'Countries ranked on income, jobs, safety, health and cost of living, with your own weights.',
-    live: false,
+    live: true,
     step: 7,
     planned: [
       'Rankings on income (PPP), unemployment, rule of law, life expectancy and internet access',
@@ -143,7 +143,7 @@ export const ROUTES = {
     title: 'Where to buy property',
     summary:
       'Countries ranked for property buyers on real price growth, affordability, rates and the rule of law.',
-    live: false,
+    live: true,
     step: 7,
     planned: [
       'Real house-price growth, affordability and mortgage rates in one ranking',
@@ -157,7 +157,7 @@ export const ROUTES = {
     label: 'Retire',
     title: 'Where to retire',
     summary: 'Countries ranked on cost of living, healthcare, stability and how far savings go.',
-    live: false,
+    live: true,
     step: 7,
     planned: [
       'Life expectancy, stability, inflation and a cost-of-living proxy in one ranking',
@@ -172,7 +172,7 @@ export const ROUTES = {
     title: 'Where to study',
     summary:
       'Countries ranked for students on university enrolment, jobs after graduation, safety and cost.',
-    live: false,
+    live: true,
     step: 7,
     planned: [
       'University enrolment, unemployment, internet access and safety in one ranking',

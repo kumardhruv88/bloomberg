@@ -1,7 +1,14 @@
-import { ComingSoon, comingSoonMetadata } from '@/features/site/coming-soon';
+import type { Metadata } from 'next';
+import { RankingView } from '@/features/rankings/ranking-view';
+import { ROUTES } from '@/features/site/routes';
 
-export const metadata = comingSoonMetadata('move');
+const route = ROUTES.move;
+
+export const metadata: Metadata = {
+  title: route.title,
+  description: route.summary,
+};
 
 export default function Page() {
-  return <ComingSoon route="move" />;
+  return <RankingView rankKey="move" />;
 }
