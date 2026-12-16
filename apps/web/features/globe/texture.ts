@@ -37,21 +37,47 @@ export function loadGlobeShapes(): Promise<Shape[]> {
   return cache;
 }
 
+/** Colours for the sea, land without a value, borders and grid lines. */
+export interface Palette {
+  sea: [string, string, string];
+  land: string;
+  dim: string;
+  border: string;
+  grid: string;
+}
+
+/** The dark globe page. */
+export const NIGHT: Palette = {
+  sea: ['#0a2f2a', OCEAN, '#0a2f2a'],
+  land: NO_DATA,
+  dim: '#1e3d35',
+  border: 'rgba(6, 34, 29, 0.9)',
+  grid: 'rgba(190, 235, 215, 0.07)',
+};
+
+/** The light homepage globe: sage land on a pale sea. */
+export const DAY: Palette = {
+  sea: ['#f3f9f6', '#e4f1ea', '#f3f9f6'],
+  land: '#6fa585',
+  dim: '#c9ddd1',
+  border: 'rgba(255, 255, 255, 0.9)',
+  grid: 'rgba(60, 110, 90, 0.14)',
+};
+
 export interface Paint {
   /** Fill per ISO3; countries without one get NO_DATA. */
   fills: Readonly<Record<string, string>>;
   selected: string | null;
   /** When set, countries outside it are dimmed. */
   focus: ((iso3: string) => boolean) | null;
+  palette?: Palette;
 }
-
-const DIM = '#1e3d35';
-const BORDER = 'rgba(6, 34, 29, 0.9)';
 
 /** Paint every country onto an equirectangular canvas (width = 2 × height). */
 export function paintTexture(canvas: HTMLCanvasElement, shapes: readonly Shape[], p: Paint): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  const pal = p.palette ?? NIGHT;
   const w = canvas.width;
   const h = canvas.height;
   const scale = w / 4096; // line widths are tuned for a 4096-px texture
@@ -62,15 +88,15 @@ export function paintTexture(canvas: HTMLCanvasElement, shapes: readonly Shape[]
   const path = geoPath(projection, ctx);
 
   const sea = ctx.createLinearGradient(0, 0, 0, h);
-  sea.addColorStop(0, '#0a2f2a');
-  sea.addColorStop(0.5, OCEAN);
-  sea.addColorStop(1, '#0a2f2a');
+  sea.addColorStop(0, pal.sea[0]);
+  sea.addColorStop(0.5, pal.sea[1]);
+  sea.addColorStop(1, pal.sea[2]);
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
   ctx.beginPath();
   path(geoGraticule().step([30, 30])());
-  ctx.strokeStyle = 'rgba(190, 235, 215, 0.07)';
+  ctx.strokeStyle = pal.grid;
   ctx.lineWidth = 2 * scale;
   ctx.stroke();
 
@@ -80,9 +106,9 @@ export function paintTexture(canvas: HTMLCanvasElement, shapes: readonly Shape[]
     const dimmed = s.iso3 != null && p.focus != null && !p.focus(s.iso3);
     ctx.beginPath();
     path(s.feature);
-    ctx.fillStyle = dimmed ? DIM : s.iso3 ? (p.fills[s.iso3] ?? NO_DATA) : NO_DATA;
+    ctx.fillStyle = dimmed ? pal.dim : s.iso3 ? (p.fills[s.iso3] ?? pal.land) : pal.land;
     ctx.fill();
-    ctx.strokeStyle = BORDER;
+    ctx.strokeStyle = pal.border;
     ctx.lineWidth = 1.4 * scale;
     ctx.stroke();
     if (s.iso3 && s.iso3 === p.selected) picked = s;

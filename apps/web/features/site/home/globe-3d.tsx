@@ -1,9 +1,10 @@
 'use client';
 
 import { Line, OrbitControls } from '@react-three/drei';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { DAY, loadGlobeShapes, paintTexture } from '@/features/globe/texture';
 
 export interface GlobePoint {
   lat: number;
@@ -158,8 +159,55 @@ const atmosphereShader = {
     }`,
 };
 
+const NO_FILLS = {};
+
+/**
+ * Land and borders painted onto the sphere, so the globe reads as Earth even before the
+ * country data (the dots) arrives. Until the shapes load, the sphere is plain sea.
+ */
+function useLandTexture(): THREE.CanvasTexture {
+  const gl = useThree((s) => s.gl);
+  const texture = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = 1024;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = DAY.sea[1];
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => {
+    texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    let live = true;
+    loadGlobeShapes()
+      .then((shapes) => {
+        if (!live) return;
+        paintTexture(texture.image as HTMLCanvasElement, shapes, {
+          fills: NO_FILLS,
+          selected: null,
+          focus: null,
+          palette: DAY,
+        });
+        texture.needsUpdate = true;
+      })
+      .catch(() => {
+        /* the plain sea stays; the dots still show */
+      });
+    return () => {
+      live = false;
+    };
+  }, [gl, texture]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}
+
 function Globe({ points, reduced }: { points: GlobePoint[]; reduced: boolean }) {
   const group = useRef<THREE.Group>(null);
+  const land = useLandTexture();
   useFrame((_, dt) => {
     if (group.current && !reduced) group.current.rotation.y += dt * 0.06;
   });
@@ -169,12 +217,13 @@ function Globe({ points, reduced }: { points: GlobePoint[]; reduced: boolean }) 
         <mesh>
           <sphereGeometry args={[1, 96, 96]} />
           <meshPhysicalMaterial
-            color="#eef7f1"
-            roughness={0.38}
+            map={land}
+            color="#ffffff"
+            roughness={0.55}
             metalness={0}
-            clearcoat={1}
-            clearcoatRoughness={0.18}
-            sheen={0.6}
+            clearcoat={0.45}
+            clearcoatRoughness={0.3}
+            sheen={0.15}
             sheenColor="#bdd5c4"
           />
         </mesh>
