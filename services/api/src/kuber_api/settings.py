@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     newsdata_api_key: str | None = None
     finnhub_api_key: str | None = None
     fred_api_key: str | None = None
+    # Ask KUBER: Groq first, Gemini as fallback (both through their OpenAI-compatible APIs).
+    groq_api_key: str | None = None
+    gemini_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    gemini_model: str = "gemini-flash-latest"
+    ask_requests_per_minute: int = 12
     # Wikimedia's robot policy rejects User-Agents without a contact URL or email.
     # Set WIKI_CONTACT to the project's public repo URL; the default is a neutral public page.
     wiki_contact: str = "https://github.com/topics/financial-terminal"
@@ -33,7 +39,14 @@ class Settings(BaseSettings):
         """A blank SEC_USER_AGENT= line in .env falls back to the default."""
         return DEFAULT_SEC_USER_AGENT if v is None or (isinstance(v, str) and not v.strip()) else v
 
-    @field_validator("newsdata_api_key", "finnhub_api_key", "fred_api_key", mode="before")
+    @field_validator(
+        "newsdata_api_key",
+        "finnhub_api_key",
+        "fred_api_key",
+        "groq_api_key",
+        "gemini_api_key",
+        mode="before",
+    )
     @classmethod
     def _blank_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
