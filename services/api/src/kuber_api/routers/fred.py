@@ -67,6 +67,7 @@ class FredSearchEnvelope(BaseModel):
 
 class HeadlineValue(BaseModel):
     series_id: str
+    units: str  # FRED transformation: lin, chg or pc1
     label: str
     unit: str
     date: str
@@ -294,6 +295,7 @@ async def _headline(
     p = hit.payload
     return HeadlineValue(
         series_id=sid,
+        units=units,
         label=label,
         unit=unit,
         date=p["date"],

@@ -12,7 +12,8 @@ import { CfView, FaView } from './fundamentals';
 import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
-import { EcoView, HelpView, SetView } from './info';
+import { HelpView, SetView } from './info';
+import { CbnkView, EcoView, FredView } from './macro';
 import { MostView, WeiView, WView } from './markets';
 import { CnView, NiView, NView, TopView } from './news';
 import { ComingSoon } from './ui';
@@ -54,6 +55,8 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   SUMM: SummView,
   ALRT: AlrtView,
   LP: LpView,
+  FRED: FredView,
+  CBNK: CbnkView,
 };
 
 const ROADMAP: Record<string, string> = {

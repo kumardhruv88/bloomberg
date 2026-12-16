@@ -38,4 +38,6 @@ export const AVAILABLE_FUNCTIONS: ReadonlySet<string> = new Set([
   'SUMM',
   'ALRT',
   'LP',
+  'FRED',
+  'CBNK',
 ]);

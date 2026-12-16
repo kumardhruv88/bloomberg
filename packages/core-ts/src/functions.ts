@@ -277,6 +277,14 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     requiresSecurity: false,
     phase: 'P1',
   },
+  {
+    mnemonic: 'CBNK',
+    name: 'Central Banks',
+    description: 'Policy rates by country with the last move, real rate and 10-year yield',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P2',
+  },
   // News
   {
     mnemonic: 'TOP',

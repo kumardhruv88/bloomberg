@@ -205,16 +205,10 @@ const SAMPLE_ECO: {
   },
 ];
 
-export function EcoView() {
+/** Example calendar shown while the API is offline (ECO in sample mode). */
+export function SampleEco() {
   return (
-    <ViewShell
-      footer={
-        <ViewFooter
-          sample
-          note="Times UTC · example calendar; live release dates are not connected yet"
-        />
-      }
-    >
+    <ViewShell footer={<ViewFooter sample note="Example events shown while the API is offline" />}>
       <table className="w-full text-[0.75rem]">
         <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-line text-[0.625rem] uppercase tracking-[0.06em] text-text-2">
