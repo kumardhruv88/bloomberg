@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     newsdata_api_key: str | None = None
     finnhub_api_key: str | None = None
     fred_api_key: str | None = None
+    # Intraday bars for US stocks, ETFs and FX (GIP). Daily bars use it in the ingest service.
+    twelvedata_api_key: str | None = None
     # Ask KUBER: Groq first, Gemini as fallback (both through their OpenAI-compatible APIs).
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
@@ -43,6 +45,7 @@ class Settings(BaseSettings):
         "newsdata_api_key",
         "finnhub_api_key",
         "fred_api_key",
+        "twelvedata_api_key",
         "groq_api_key",
         "gemini_api_key",
         mode="before",

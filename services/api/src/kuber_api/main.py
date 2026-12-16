@@ -22,6 +22,7 @@ from kuber_api.routers import (
     fundamentals,
     health,
     housing,
+    intraday,
     markets,
     news,
     prices,
@@ -86,6 +87,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(company.router, prefix="/v1")
     app.include_router(ask.router, prefix="/v1")
     app.include_router(fred.router, prefix="/v1")
+    app.include_router(intraday.router, prefix="/v1")
     return app
 
 

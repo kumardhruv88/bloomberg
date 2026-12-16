@@ -138,6 +138,19 @@ export interface ApiDividends {
   quarterly: { end: string; label: string; dps: number }[];
 }
 
+export type IntradayInterval = '1min' | '5min' | '15min' | '1h';
+
+export interface ApiIntraday {
+  security_id: string;
+  display: string;
+  interval: IntradayInterval;
+  currency: string;
+  /** The market's time zone, for the axis (bars are in UTC). */
+  timezone: string;
+  /** t: bar open in Unix seconds. */
+  bars: { t: number; o: number; h: number; low: number; c: number; v: number | null }[];
+}
+
 export interface ApiFiling {
   form: string;
   group: string;
@@ -359,6 +372,13 @@ export const api = {
     get<Envelope<ApiFinancials>>(
       `/securities/${encodeURIComponent(id)}/financials`,
       { period, limit },
+      signal,
+    ),
+
+  intraday: (id: string, interval: IntradayInterval, days: number, signal?: AbortSignal) =>
+    get<Envelope<ApiIntraday>>(
+      `/securities/${encodeURIComponent(id)}/intraday`,
+      { interval, days },
       signal,
     ),
 

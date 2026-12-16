@@ -13,6 +13,7 @@ import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
 import { HelpView, SetView } from './info';
+import { GipView } from './intraday';
 import { CbnkView, EcoView, FredView } from './macro';
 import { MostView, WeiView, WView } from './markets';
 import { CnView, NiView, NView, TopView } from './news';
@@ -57,6 +58,7 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   ALRT: AlrtView,
   LP: LpView,
   DVD: DvdView,
+  GIP: GipView,
   FRED: FredView,
   CBNK: CbnkView,
   PORT: PortView,
