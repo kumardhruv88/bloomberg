@@ -53,9 +53,23 @@ const ROADMAP: Record<string, string> = {
   ASK: 'Ask KUBER — the AI analyst with cited answers — arrives in Phase 2 (Sprint 5).',
 };
 
+function viewKey(panel: PanelState): string {
+  const { menu: _menu, ...args } = panel.args;
+  const sec = panel.security;
+  const secKey = sec ? [sec.ticker, sec.market ?? '', sec.assetClass ?? ''].join(':') : '';
+  const argKey = Object.keys(args)
+    .sort()
+    .map((k) => `${k}=${args[k]}`)
+    .join('&');
+  return `${panel.fn}|${secKey}|${argKey}`;
+}
+
 export function FunctionView({ panel }: { panel: PanelState }) {
   const View = VIEWS[panel.fn];
-  if (View) return <View panel={panel} />;
+  // Views seed local state (tab, range, query) from their args on mount. Keying on the command
+  // remounts them when the same function is re-run with new args or another security, so
+  // "N q=gold" over an open N search really searches. Menu picks stay in place (handled live).
+  if (View) return <View key={viewKey(panel)} panel={panel} />;
   const meta = getFunction(panel.fn);
   return (
     <ComingSoon
