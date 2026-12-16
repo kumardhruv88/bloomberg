@@ -1,7 +1,12 @@
-import { ComingSoon, comingSoonMetadata } from '@/features/site/coming-soon';
+import type { Metadata } from 'next';
+import { HousingView } from '@/features/housing/housing-view';
 
-export const metadata = comingSoonMetadata('housing');
+export const metadata: Metadata = {
+  title: 'House prices around the world',
+  description:
+    'Residential property prices for 58 economies from the BIS: the last year, 5 and 10 years, in local money and after inflation, plus a home affordability calculator.',
+};
 
-export default function Page() {
-  return <ComingSoon route="housing" />;
+export default function HousingPage() {
+  return <HousingView />;
 }

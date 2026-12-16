@@ -195,6 +195,9 @@ export const siteApi = {
 
   fx: (base = 'USD', signal?: AbortSignal) => get<Envelope<ApiFx>>('/fx', { base }, signal),
 
+  /** BIS house prices for every covered economy (58), from the database: fast. */
+  housing: (signal?: AbortSignal) => get<Envelope<ApiHousingRow[]>>('/housing', {}, signal),
+
   countryHousing: (code: string, signal?: AbortSignal) =>
     get<Envelope<ApiCountryHousing>>(`/countries/${encodeURIComponent(code)}/housing`, {}, signal),
 

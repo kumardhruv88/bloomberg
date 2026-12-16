@@ -60,7 +60,7 @@ export const ROUTES = {
     title: 'House prices around the world',
     summary:
       'Are homes getting dearer faster than incomes and inflation? Property prices for about 60 countries.',
-    live: false,
+    live: true,
     step: 4,
     planned: [
       'A board of residential property price indices for about 60 countries, nominal and real',
