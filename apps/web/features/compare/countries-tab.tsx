@@ -1,20 +1,17 @@
 'use client';
 
-import { type UseQueryResult, useQueries } from '@tanstack/react-query';
 import Link from 'next/link';
-import { type CSSProperties, useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ordinal, REGION_SHORT } from '@/features/countries/catalog';
-import { SERIES_COLORS, SiteLineChart, yearTime } from '@/features/countries/chart';
-import { histories, useCountryRecords } from '@/features/countries/data';
+import { SERIES_COLORS } from '@/features/countries/chart';
+import { useCountryRecords } from '@/features/countries/data';
 import { band, type CountryRecord } from '@/features/countries/score';
 import {
   Button,
-  Container,
   cx,
   EmptyState,
   FilterChip,
   Flag,
-  PageHeader,
   Segmented,
   Select,
   Skeleton,
@@ -22,8 +19,8 @@ import {
   SourceNote,
   Unavailable,
 } from '@/features/site/ui';
-import { api, type ApiCountry, type ApiCountryDetail, type Envelope } from '@/lib/api/client';
-import { formatByUnit, getIndicator, INDICATOR_CATEGORIES } from '@/lib/indicators';
+import type { ApiCountry } from '@/lib/api/client';
+import { getIndicator, INDICATOR_CATEGORIES } from '@/lib/indicators';
 import {
   addCode,
   compareCsv,
@@ -38,18 +35,11 @@ import {
   parseCodes,
   rankingSummaries,
 } from './compare';
+import { CountryArena, type CountryPick } from './countries-arena';
 
-const HOUR = 60 * 60_000;
+type Pick = CountryPick;
 
-/** A country chosen for the comparison, with its colour in the chart. */
-interface Pick {
-  code: string;
-  country: ApiCountry;
-  record: CountryRecord;
-  color: string;
-}
-
-export function CompareView() {
+export function CountriesTab() {
   const q = useCountryRecords();
   const known = useMemo(() => new Set(q.countries.map((c) => c.iso3)), [q.countries]);
   const recordBy = useMemo(() => new Map(q.records.map((r) => [r.iso3, r])), [q.records]);
@@ -96,12 +86,7 @@ export function CompareView() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Compare"
-        title="Countries side by side"
-        lede="Put up to four economies next to each other on every number KUBER holds: growth, prices, debt, jobs, governance, housing and the IMF outlook. The best of the group is marked on every row."
-      />
-      <Container size="nav" className="pb-24">
+      <div>
         {failed ? (
           <Unavailable className="mt-10" what="Country data" onRetry={() => void q.refetch()} />
         ) : loading ? (
@@ -142,11 +127,10 @@ export function CompareView() {
                     Add at least one more country to see who is ahead on each row.
                   </p>
                 )}
-                <Overview picks={picks} />
+                <CountryArena picks={picks} records={q.records} rows={rows} />
                 <RankingsSection picks={picks} records={q.records} />
                 {picks.length > 1 && <LeadsSection picks={picks} rows={rows} />}
                 <TableSection picks={picks} rows={rows} />
-                <HistorySection picks={picks} />
               </>
             )}
             <SourceNote
@@ -158,7 +142,7 @@ export function CompareView() {
             />
           </>
         )}
-      </Container>
+      </div>
     </>
   );
 }
@@ -204,7 +188,7 @@ function Picker({
   return (
     <section
       aria-label="Countries to compare"
-      className="relative z-10 -mt-6 rounded-card border border-site-hairline bg-white/95 p-5 shadow-soft-lg backdrop-blur sm:p-6"
+      className="relative z-10 rounded-card border border-site-hairline bg-white/95 p-5 shadow-soft-lg backdrop-blur sm:p-6"
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <ul className="flex flex-wrap gap-2.5" aria-label="Chosen countries">
@@ -273,72 +257,6 @@ function Picker({
         )}
       </div>
     </section>
-  );
-}
-
-// ── overview cards ────────────────────────────────────────────────────────────
-
-const OVERVIEW = ['gdp', 'gdp_per_capita_ppp', 'population'] as const;
-
-function Overview({ picks }: { picks: Pick[] }) {
-  return (
-    <ul
-      className={cx(
-        'mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2',
-        picks.length >= 3 && 'lg:grid-cols-3',
-        picks.length === 4 && 'xl:grid-cols-4',
-      )}
-    >
-      {picks.map((p, i) => (
-        <li
-          key={p.code}
-          data-reveal
-          style={{ '--i': i } as CSSProperties}
-          className="relative overflow-hidden rounded-tile border border-site-hairline bg-white p-5 shadow-soft-md"
-        >
-          <span
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-1"
-            style={{ background: p.color }}
-          />
-          <div className="flex items-center gap-3">
-            <Flag iso2={p.country.iso2} name={p.country.name} size={40} />
-            <div className="min-w-0">
-              <h2 className="truncate font-serif text-[22px] leading-tight text-site-ink">
-                {p.country.name}
-              </h2>
-              <p className="truncate text-[12.5px] text-site-ink-faint">
-                {[
-                  p.country.region ? (REGION_SHORT[p.country.region] ?? p.country.region) : null,
-                  p.country.income_level,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-            </div>
-          </div>
-          <dl className="mt-4 grid grid-cols-3 gap-3">
-            {OVERVIEW.map((k) => {
-              const ind = getIndicator(k);
-              return (
-                <div key={k} className="min-w-0">
-                  <dt className="truncate text-[11.5px] text-site-ink-faint">{ind.short}</dt>
-                  <dd className="tabular truncate text-[15px] font-semibold text-site-ink">
-                    {ind.format(p.record.values[k])}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <Link
-            href={`/countries/${p.code}`}
-            className="link-slide mt-4 inline-block text-[13.5px] font-medium text-site-tide"
-          >
-            Full profile
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -684,135 +602,5 @@ function ValueRow({ row, picks }: { row: CompareRow; picks: Pick[] }) {
         </td>
       ))}
     </tr>
-  );
-}
-
-// ── history, overlaid ─────────────────────────────────────────────────────────
-
-type DetailResult = UseQueryResult<Envelope<ApiCountryDetail>>;
-
-/** Stable, so react-query can keep the combined result between renders. */
-function combineDetails(results: DetailResult[]) {
-  return {
-    details: results.map((r) => r.data?.data),
-    loading: results.some((r) => r.isPending),
-    failed: results.map((r) => r.isError),
-  };
-}
-
-const RANGES = [
-  { key: '10', label: '10 years' },
-  { key: '20', label: '20 years' },
-  { key: 'all', label: 'All' },
-] as const;
-type Range = (typeof RANGES)[number]['key'];
-
-function HistorySection({ picks }: { picks: Pick[] }) {
-  const id = useId();
-  const { details, loading, failed } = useQueries({
-    queries: picks.map((p) => ({
-      queryKey: ['countries', 'detail', p.code],
-      queryFn: ({ signal }: { signal: AbortSignal }) => api.country(p.code, signal),
-      staleTime: HOUR,
-      retry: 1,
-    })),
-    combine: combineDetails,
-  });
-  const hist = useMemo(() => details.map((d) => (d ? histories(d) : undefined)), [details]);
-
-  const options = useMemo(() => {
-    const keys = new Set<string>();
-    hist.forEach((h) =>
-      Object.entries(h ?? {}).forEach(([k, s]) => s.values.length > 1 && keys.add(k)),
-    );
-    return INDICATOR_CATEGORIES.map((c) => ({
-      group: c,
-      options: [...keys]
-        .map((k) => getIndicator(k))
-        .filter((ind) => ind.category === c)
-        .map((ind) => ({ value: ind.key, label: ind.label })),
-    })).filter((g) => g.options.length);
-  }, [hist]);
-
-  const [key, setKey] = useState('gdp_growth');
-  const [range, setRange] = useState<Range>('20');
-  const available = options.some((g) => g.options.some((o) => o.value === key));
-  const active = available ? key : (options[0]?.options[0]?.value ?? key);
-  const ind = getIndicator(active);
-
-  const lines = useMemo(() => {
-    const last = Math.max(
-      ...hist.flatMap((h) => (h?.[active]?.years.length ? [h[active]!.years.at(-1)!] : [])),
-    );
-    const from = range === 'all' || !Number.isFinite(last) ? -Infinity : last - Number(range);
-    return picks.flatMap((p, i) => {
-      const h = hist[i]?.[active];
-      if (!h) return [];
-      const points = h.years
-        .map((y, j) => ({ y, v: h.values[j]! }))
-        .filter((x) => x.y > from)
-        .map((x) => ({ time: yearTime(x.y), value: x.v }));
-      return points.length ? [{ name: p.country.name, color: p.color, points }] : [];
-    });
-  }, [hist, picks, active, range]);
-  const fmt = useMemo(() => (v: number) => formatByUnit(v, ind.unit), [ind.unit]);
-  const missing = picks.filter((_, i) => failed[i]).map((p) => p.country.name);
-
-  return (
-    <section aria-labelledby={id} className="mt-14">
-      <SectionTitle
-        id={id}
-        title="History, overlaid"
-        lede="Pick any indicator to see how these countries got here, year by year."
-      />
-      <div className="rounded-card border border-site-hairline bg-white p-5 shadow-soft-md sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Select
-            label="Indicator"
-            className="w-full sm:w-80"
-            value={active}
-            onChange={(e) => setKey(e.target.value)}
-            disabled={!options.length}
-            options={
-              options.length
-                ? options
-                : [{ value: active, label: loading ? 'Loading indicators' : ind.label }]
-            }
-          />
-          <Segmented
-            label="Years shown"
-            size="sm"
-            value={range}
-            onChange={setRange}
-            options={RANGES}
-          />
-        </div>
-        <p className="mt-3 text-[13px] text-site-ink-faint">{ind.description}</p>
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Legend">
-          {lines.map((l) => (
-            <li key={l.name} className="flex items-center gap-2 text-[13px] text-site-ink">
-              <span aria-hidden className="h-1 w-5 rounded-full" style={{ background: l.color }} />
-              {l.name}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4">
-          {loading ? (
-            <Skeleton className="h-[320px] w-full" style={{ borderRadius: 18 }} />
-          ) : lines.some((l) => l.points.length > 1) ? (
-            <SiteLineChart lines={lines} format={fmt} height={320} />
-          ) : (
-            <p className="grid h-[200px] place-items-center text-[14px] text-site-ink-faint">
-              Not enough yearly readings to chart {ind.label.toLowerCase()} for these countries.
-            </p>
-          )}
-        </div>
-        {missing.length > 0 && (
-          <p className="mt-3 text-[13px] text-site-coral">
-            History for {missing.join(', ')} did not load. The other lines are unaffected.
-          </p>
-        )}
-      </div>
-    </section>
   );
 }

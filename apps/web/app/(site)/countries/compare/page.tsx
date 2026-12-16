@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CompareView } from '@/features/compare/compare-view';
+import { Playground } from '@/features/compare/playground';
 import { ROUTES } from '@/features/site/routes';
 
 const route = ROUTES.compare;
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CompareView />;
+  return <Playground />;
 }

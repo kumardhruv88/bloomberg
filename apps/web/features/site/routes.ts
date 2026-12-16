@@ -43,8 +43,9 @@ export const ROUTES = {
   compare: {
     href: '/countries/compare',
     label: 'Compare',
-    title: 'Compare countries side by side',
-    summary: 'Put up to four countries next to each other on every pillar, with overlaid history.',
+    title: 'Compare economies, markets and companies',
+    summary:
+      'A playground for putting up to four countries, markets or companies side by side, with charts, a 3D history view and plain-language takeaways.',
     live: true,
     step: 8,
     planned: [
@@ -52,7 +53,7 @@ export const ROUTES = {
       'Overlaid history charts for any indicator',
       'A shareable link for every comparison',
     ],
-    keywords: ['vs', 'versus'],
+    keywords: ['vs', 'versus', 'playground', 'dashboard', 'correlation', 'stocks', 'etf', '3d'],
   },
   globe: {
     href: '/globe',
