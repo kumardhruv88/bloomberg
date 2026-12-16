@@ -77,6 +77,67 @@ export interface ApiMonitorRow {
   source: string | null;
 }
 
+export interface ApiProfile {
+  security_id: string;
+  cik: number;
+  legal_name: string | null;
+  industry: string | null;
+  sic: string | null;
+  category: string | null;
+  fiscal_year_end: string | null;
+  state_of_incorporation: string | null;
+  ein: string | null;
+  phone: string | null;
+  website: string | null;
+  business_address: string | null;
+  exchanges: string[];
+  tickers: string[];
+  former_names: { name: string | null; until: string | null }[];
+  shares_outstanding: number | null;
+  shares_as_of: string | null;
+  public_float: number | null;
+  public_float_as_of: string | null;
+}
+
+export type StatementKey = 'income' | 'balance' | 'cashflow' | 'ratios';
+export type FinancialPeriod = 'annual' | 'quarterly';
+
+export interface ApiStatementLine {
+  key: string;
+  label: string;
+  /** money | per_share | shares | pct | x */
+  unit: string;
+  values: (number | null)[];
+}
+
+export interface ApiFinancials {
+  security_id: string;
+  period: FinancialPeriod;
+  currency: string;
+  columns: { end: string; label: string }[];
+  statements: Partial<Record<StatementKey, ApiStatementLine[]>>;
+}
+
+export interface ApiFiling {
+  form: string;
+  group: string;
+  filing_date: string | null;
+  report_date: string | null;
+  accession: string;
+  description: string;
+  items: string | null;
+  size: number | null;
+  url: string;
+  index_url: string;
+}
+
+export interface ApiFilings {
+  security_id: string;
+  total: number;
+  groups: Record<string, number>;
+  filings: ApiFiling[];
+}
+
 export type MoverSort = 'gainers' | 'losers' | 'active';
 
 export class ApiError extends Error {
@@ -131,6 +192,19 @@ export const api = {
 
   monitor: (symbols: string[], signal?: AbortSignal) =>
     get<Envelope<ApiMonitorRow[]>>('/monitor', { symbols: symbols.join(',') }, signal),
+
+  profile: (id: string, signal?: AbortSignal) =>
+    get<Envelope<ApiProfile>>(`/securities/${encodeURIComponent(id)}/profile`, {}, signal),
+
+  financials: (id: string, period: FinancialPeriod, limit: number, signal?: AbortSignal) =>
+    get<Envelope<ApiFinancials>>(
+      `/securities/${encodeURIComponent(id)}/financials`,
+      { period, limit },
+      signal,
+    ),
+
+  filings: (id: string, limit = 1000, signal?: AbortSignal) =>
+    get<Envelope<ApiFilings>>(`/securities/${encodeURIComponent(id)}/filings`, { limit }, signal),
 
   movers: (
     params: { market: string; sort: MoverSort; limit?: number; minValue?: number },

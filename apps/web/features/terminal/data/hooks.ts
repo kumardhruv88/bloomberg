@@ -1,6 +1,7 @@
 'use client';
 
 import type { SecurityRef } from '@kuber/core';
+import { api, type FinancialPeriod } from '@/lib/api/client';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useDataMode } from './mode';
@@ -84,5 +85,48 @@ export function useMovers(query: MoversQuery) {
     enabled: !!source,
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
+  });
+}
+
+// ── Fundamentals (SEC EDGAR via the KUBER API; live mode only) ────────────────
+
+/** Fundamentals exist for SEC filers when the live API is in use. */
+export function useFundamentalsAvailable(info: SecurityInfo | null | undefined) {
+  const mode = useDataMode((s) => s.mode);
+  return { live: mode === 'live', filer: !!info?.cik, enabled: mode === 'live' && !!info?.cik };
+}
+
+export function useProfile(info: SecurityInfo | null | undefined) {
+  const { enabled } = useFundamentalsAvailable(info);
+  return useQuery({
+    queryKey: ['profile', info?.id],
+    queryFn: () => api.profile(info!.id),
+    enabled,
+    staleTime: 60 * 60_000,
+  });
+}
+
+export function useFinancials(
+  info: SecurityInfo | null | undefined,
+  period: FinancialPeriod,
+  limit: number,
+) {
+  const { enabled } = useFundamentalsAvailable(info);
+  return useQuery({
+    queryKey: ['financials', info?.id, period, limit],
+    queryFn: () => api.financials(info!.id, period, limit),
+    enabled,
+    staleTime: 60 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useFilings(info: SecurityInfo | null | undefined) {
+  const { enabled } = useFundamentalsAvailable(info);
+  return useQuery({
+    queryKey: ['filings', info?.id],
+    queryFn: () => api.filings(info!.id),
+    enabled,
+    staleTime: 30 * 60_000,
   });
 }

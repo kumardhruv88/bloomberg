@@ -3,6 +3,7 @@
 import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
 import { DesView, HpView, QView } from './company';
+import { CfView, FaView } from './fundamentals';
 import { GpView } from './gp';
 import { EcoView, HelpView, SetView, TopView } from './info';
 import { MostView, WeiView, WView } from './markets';
@@ -14,6 +15,8 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   Q: QView,
   GP: GpView,
   HP: HpView,
+  FA: FaView,
+  CF: CfView,
   W: WView,
   WEI: WeiView,
   MOST: MostView,
@@ -26,8 +29,6 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
 };
 
 const ROADMAP: Record<string, string> = {
-  FA: 'Financial statements from SEC EDGAR XBRL (US) arrive in Sprint 3.',
-  CF: 'Company filings with an in-app viewer arrive in Sprint 3.',
   ASK: 'Ask KUBER — the AI analyst with cited answers — arrives in Phase 2 (Sprint 5).',
 };
 

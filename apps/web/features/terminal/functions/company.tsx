@@ -1,14 +1,7 @@
 'use client';
 
-import {
-  formatCompact,
-  formatNumber,
-  formatPercent,
-  formatSecurity,
-  type PanelState,
-} from '@kuber/core';
+import { formatCompact, formatNumber, formatPercent, type PanelState } from '@kuber/core';
 import { useEffect, useMemo } from 'react';
-import { useSecurityData } from '../data/hooks';
 import {
   commandRef,
   numberSystemFor,
@@ -18,6 +11,8 @@ import {
   type SeriesResult,
 } from '../data/source';
 import { useTerminal } from '../store';
+import { DesFundamentals } from './fundamentals';
+import { useSecurityView } from './security-view';
 import {
   ChangeText,
   KpiTile,
@@ -25,29 +20,11 @@ import {
   SectionLabel,
   Sparkline,
   ViewFooter,
-  ViewLoading,
   ViewMessage,
   ViewShell,
 } from './ui';
 
 const CCY_SYMBOL: Record<string, string> = { USD: '$', INR: '₹', EUR: '€', GBP: '£', JPY: '¥' };
-
-/** Shared guard for single-security views: loading / not found / error / no data. */
-function useSecurityView(panel: PanelState) {
-  const data = useSecurityData(panel.security);
-  let fallback: React.ReactNode = null;
-  if (!panel.security) fallback = <ViewMessage>Load a security first, e.g. AAPL US.</ViewMessage>;
-  else if (data.isLoading) fallback = <ViewLoading />;
-  else if (data.error)
-    fallback = <ViewMessage tone="error">Could not load data: {String(data.error)}</ViewMessage>;
-  else if (data.notFound || !data.info)
-    fallback = (
-      <ViewMessage tone="error">
-        {formatSecurity(panel.security)} — no matching security. Try searching by name with Ctrl+K.
-      </ViewMessage>
-    );
-  return { ...data, fallback };
-}
 
 function Footer({ series }: { series: SeriesResult | null }) {
   return (
@@ -193,11 +170,7 @@ export function DesView({ panel }: { panel: PanelState }) {
                 </div>
               ))}
           </dl>
-          {!p?.description && info.assetClass === 'EQUITY' && (
-            <p className="px-3 pt-3 text-[0.6875rem] text-text-3">
-              Company profile, fundamentals and filings (SEC EDGAR) arrive in Sprint 3.
-            </p>
-          )}
+          {info.assetClass === 'EQUITY' && <DesFundamentals info={info} quote={quote} />}
         </div>
         <nav aria-label="Related functions">
           <SectionLabel>Related functions</SectionLabel>
