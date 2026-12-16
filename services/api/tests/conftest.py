@@ -1,12 +1,13 @@
 import asyncio
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from kuber_api.main import create_app
 from kuber_core import AssetClass, Market
-from kuber_core.db import init_db, make_engine, securities, upsert
+from kuber_core.db import bars_1d, init_db, make_engine, securities, upsert
 from kuber_core.symbology import make_security_id
 
 
@@ -54,6 +55,22 @@ SEED = [
 ]
 
 
+AAPL_ID = str(SEED[0]["security_id"])
+BARS = [
+    {
+        "security_id": AAPL_ID,
+        "date": date(2026, 12, d),
+        "open": o,
+        "high": o + 2,
+        "low": o - 2,
+        "close": c,
+        "volume": 1000.0,
+        "source": "Test feed",
+    }
+    for d, o, c in [(11, 100.0, 101.0), (14, 101.0, 100.0), (15, 100.0, 105.0)]
+]
+
+
 @pytest.fixture()
 def client(tmp_path: Path) -> Iterator[TestClient]:
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'api.db').as_posix()}")
@@ -62,6 +79,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         await init_db(engine)
         async with engine.begin() as conn:
             await upsert(conn, securities, SEED)
+            await upsert(conn, bars_1d, BARS)
 
     asyncio.run(seed())
     with TestClient(create_app(engine), raise_server_exceptions=False) as c:

@@ -21,6 +21,7 @@ python -m venv .venv && source .venv/Scripts/activate   # macOS/Linux: .venv/bin
 pip install -e "py/kuber_core[dev]" -e "services/api[dev]" -e "services/ingest[dev]"
 pytest py services
 python -m kuber_ingest master                          # load ~10k US + India securities into var/kuber.db
+python -m kuber_ingest prices --days 365               # daily bars: crypto, FX, UST yields, NSE stocks + indices
 uvicorn kuber_api.main:app --reload --port 8000           # http://localhost:8000/docs
 
 # Local infra (optional, needs Docker)

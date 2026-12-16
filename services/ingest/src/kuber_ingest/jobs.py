@@ -1,15 +1,16 @@
 """Job runner: executes a job and records it in ingest_runs."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
-from kuber_core.db import ingest_runs, init_db, make_engine, securities, upsert
+from kuber_core.db import bars_1d, ingest_runs, init_db, make_engine, securities, upsert
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from kuber_ingest.providers import nse, reference, sec
+from kuber_ingest.providers import binance, ecb, nse, nse_prices, reference, sec, treasury
 from kuber_ingest.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -75,3 +76,58 @@ async def _fetch_save(
     save: Callable[[list[dict[str, object]]], Awaitable[int]],
 ) -> int:
     return await save(await fetch)
+
+
+PRICE_SOURCES = ("crypto", "fx", "rates", "nse")
+
+
+def valid_bar(row: dict[str, Any]) -> bool:
+    """Drop rows that violate OHLC consistency (docs/06 §4)."""
+    o, h, lo, c = (float(row[k]) for k in ("open", "high", "low", "close"))
+    return 0 < lo <= min(o, c) and h >= max(o, c)
+
+
+async def load_prices(
+    days: int = 365,
+    sources: tuple[str, ...] = PRICE_SOURCES,
+    engine: AsyncEngine | None = None,
+) -> dict[str, int]:
+    """Load daily bars from keyless providers. Idempotent (upsert by security_id + date)."""
+    settings = get_settings()
+    engine = engine or make_engine(settings.database_url)
+    await init_db(engine)
+    results: dict[str, int] = {}
+
+    async def save(rows: list[dict[str, Any]]) -> int:
+        good = [r for r in rows if valid_bar(r)]
+        if dropped := len(rows) - len(good):
+            log.warning("dropped %d invalid bars", dropped)
+        async with engine.begin() as conn:
+            return await upsert(conn, bars_1d, good)
+
+    async with httpx.AsyncClient(timeout=settings.http_timeout, follow_redirects=True) as client:
+        fx_pairs = [p for p in reference.FX_PAIRS]
+        jobs: dict[str, Callable[[], Awaitable[int]]] = {
+            "crypto": lambda: _fetch_save(binance.fetch(client, days), save),
+            "fx": lambda: _fetch_save(ecb.fetch(client, fx_pairs, days), save),
+            "rates": lambda: _fetch_save(treasury.fetch(client, days), save),
+            "nse": lambda: _stream_save(nse_prices.iter_days(client, days), save),
+        }
+        for name in sources:
+            try:
+                results[name] = await record_run(engine, "prices_1d", name, jobs[name])
+            except Exception:
+                log.exception("prices_1d/%s failed", name)
+                results[name] = -1
+    return results
+
+
+async def _stream_save(
+    chunks: AsyncIterator[list[dict[str, Any]]],
+    save: Callable[[list[dict[str, Any]]], Awaitable[int]],
+) -> int:
+    """Persist each chunk as it arrives: bounded memory, progress kept on interruption."""
+    total = 0
+    async for rows in chunks:
+        total += await save(rows)
+    return total

@@ -5,13 +5,18 @@ import asyncio
 import logging
 import sys
 
-from kuber_ingest.jobs import load_security_master
+from kuber_ingest.jobs import PRICE_SOURCES, load_prices, load_security_master
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kuber-ingest", description="KUBER data ingestion")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("master", help="Refresh the security master (SEC, NSE, reference)")
+    prices = sub.add_parser("prices", help="Load daily bars from keyless providers")
+    prices.add_argument("--days", type=int, default=365, help="Lookback window (default 365)")
+    prices.add_argument(
+        "--source", choices=[*PRICE_SOURCES, "all"], default="all", help="Provider group"
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -19,10 +24,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.command == "master":
         results = asyncio.run(load_security_master())
-        for source, count in results.items():
-            print(f"{source:<10} {'FAILED' if count < 0 else f'{count:>6} rows'}")
-        return 1 if any(c < 0 for c in results.values()) else 0
-    return 2
+    elif args.command == "prices":
+        sources = PRICE_SOURCES if args.source == "all" else (args.source,)
+        results = asyncio.run(load_prices(args.days, sources))
+    else:
+        return 2
+    for source, count in results.items():
+        print(f"{source:<10} {'FAILED' if count < 0 else f'{count:>7} rows'}")
+    return 1 if any(c < 0 for c in results.values()) else 0
 
 
 if __name__ == "__main__":
