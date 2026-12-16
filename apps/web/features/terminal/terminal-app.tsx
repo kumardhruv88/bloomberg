@@ -10,6 +10,8 @@ import { TickerTape } from './shell/ticker-tape';
 import { useHotkeys } from './shell/use-hotkeys';
 import { UI_SCALES, useTerminal } from './store';
 
+const RECHECK_MS = 30_000;
+
 export default function TerminalApp() {
   const [queryClient] = useState(
     () =>
@@ -20,8 +22,22 @@ export default function TerminalApp() {
       }),
   );
 
+  // Check the API on load, then keep checking while it is unreachable, so starting the API after
+  // opening the terminal switches it from sample data to live without a reload.
   useEffect(() => {
+    const recheck = () => {
+      const { preference, reachable } = useDataMode.getState();
+      if (preference !== 'sample' && reachable === false) void useDataMode.getState().detect();
+    };
     void useDataMode.getState().detect();
+    const timer = window.setInterval(recheck, RECHECK_MS);
+    window.addEventListener('focus', recheck);
+    window.addEventListener('online', recheck);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', recheck);
+      window.removeEventListener('online', recheck);
+    };
   }, []);
 
   return (

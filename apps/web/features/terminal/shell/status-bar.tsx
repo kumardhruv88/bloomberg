@@ -5,12 +5,23 @@ import { useDataMode } from '../data/mode';
 function ModeBadge() {
   const mode = useDataMode((s) => s.mode);
   const apiVersion = useDataMode((s) => s.apiVersion);
+  const reachable = useDataMode((s) => s.reachable);
 
   if (mode === null) {
     return (
       <span className="flex items-center gap-1.5 font-semibold text-text-3">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-3" aria-hidden /> CONNECTING
       </span>
+    );
+  }
+  if (mode === 'live' && reachable === false) {
+    return (
+      <>
+        <span className="flex items-center gap-1.5 font-semibold text-down">
+          <span className="h-1.5 w-1.5 rounded-full bg-down" aria-hidden /> API OFFLINE
+        </span>
+        <span>Live API is selected but not responding · checking again every 30 s</span>
+      </>
     );
   }
   if (mode === 'live') {
@@ -28,7 +39,11 @@ function ModeBadge() {
       <span className="flex items-center gap-1.5 font-semibold text-warn">
         <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /> SAMPLE DATA
       </span>
-      <span>API offline · showing the built-in sample universe</span>
+      <span>
+        {reachable === false
+          ? 'API offline · showing the built-in sample universe · checking again every 30 s'
+          : 'Sample data selected in SET'}
+      </span>
     </>
   );
 }

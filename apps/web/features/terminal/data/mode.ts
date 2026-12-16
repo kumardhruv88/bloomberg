@@ -12,6 +12,8 @@ interface ModeState {
   mode: DataMode | null;
   preference: DataPreference;
   apiVersion: string | null;
+  /** Whether the last health check reached the API; null when not checked (sample preference). */
+  reachable: boolean | null;
   setPreference: (p: DataPreference) => void;
   detect: () => Promise<void>;
 }
@@ -22,6 +24,7 @@ export const useDataMode = create<ModeState>()(
       mode: null,
       preference: 'auto',
       apiVersion: null,
+      reachable: null,
       setPreference: (preference) => {
         set({ preference });
         void get().detect();
@@ -29,16 +32,20 @@ export const useDataMode = create<ModeState>()(
       detect: async () => {
         const { preference } = get();
         if (preference === 'sample') {
-          set({ mode: 'sample' });
+          set({ mode: 'sample', reachable: null });
           return;
         }
         try {
           const health = await api.health(AbortSignal.timeout(2500));
-          set({ mode: 'live', apiVersion: health.version });
+          set({ mode: 'live', apiVersion: health.version, reachable: true });
         } catch {
           // API unreachable: 'auto' falls back to the offline sample universe (clearly
           // labelled in the UI); an explicit 'live' preference stays live and surfaces errors.
-          set({ mode: preference === 'live' ? 'live' : 'sample', apiVersion: null });
+          set({
+            mode: preference === 'live' ? 'live' : 'sample',
+            apiVersion: null,
+            reachable: false,
+          });
         }
       },
     }),
