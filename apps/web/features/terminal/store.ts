@@ -38,6 +38,8 @@ interface TerminalState {
   setLayout: (layout: Layout) => void;
   setTheme: (theme: Theme) => void;
   reset: () => void;
+  /** Replace every panel with a saved workspace (LP). */
+  loadWorkspace: (ws: Workspace) => void;
 }
 
 export const useTerminal = create<TerminalState>()(
@@ -55,6 +57,7 @@ export const useTerminal = create<TerminalState>()(
       setLayout: (layout) => set((s) => ({ workspace: setLayout(s.workspace, layout) })),
       setTheme: (theme) => set({ theme }),
       reset: () => set({ workspace: createWorkspace() }),
+      loadWorkspace: (workspace) => set({ workspace }),
     }),
     {
       name: 'kuber.workspace.v1',

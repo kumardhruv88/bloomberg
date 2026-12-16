@@ -25,7 +25,13 @@ export function AppBar() {
       <Link href="/" className="font-display text-sm font-bold tracking-tight">
         KUBER<span className="text-amber-500">▲</span>
       </Link>
-      <span className="font-mono text-[0.6875rem] text-chrome-muted">Workspace · Default</span>
+      <button
+        onClick={() => run(focused, 'LP')}
+        title="Layouts: open a ready-made or saved workspace (LP)"
+        className="font-mono text-[0.6875rem] text-chrome-muted hover:text-chrome-text"
+      >
+        Layouts
+      </button>
 
       <button
         onClick={() => focusCommandInput(focused)}
