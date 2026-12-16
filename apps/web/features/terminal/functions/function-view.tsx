@@ -16,6 +16,7 @@ import { HelpView, SetView } from './info';
 import { CbnkView, EcoView, FredView } from './macro';
 import { MostView, WeiView, WView } from './markets';
 import { CnView, NiView, NView, TopView } from './news';
+import { PortView, PrtuView, RiskView } from './portfolio';
 import { ComingSoon } from './ui';
 
 /** Function module registry: mnemonic → view. Unregistered functions show their roadmap note. */
@@ -57,6 +58,9 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   LP: LpView,
   FRED: FredView,
   CBNK: CbnkView,
+  PORT: PortView,
+  PRTU: PrtuView,
+  RISK: RiskView,
 };
 
 const ROADMAP: Record<string, string> = {

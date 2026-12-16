@@ -40,4 +40,7 @@ export const AVAILABLE_FUNCTIONS: ReadonlySet<string> = new Set([
   'LP',
   'FRED',
   'CBNK',
+  'PORT',
+  'PRTU',
+  'RISK',
 ]);
