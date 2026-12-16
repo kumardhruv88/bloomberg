@@ -182,3 +182,52 @@ class FilingsOut(BaseModel):
 class FilingsEnvelope(BaseModel):
     data: FilingsOut
     meta: Meta
+
+
+# ── Analytics & status ────────────────────────────────────────────────────────
+
+
+class CloseSeries(BaseModel):
+    security_id: str
+    display: str
+    ticker: str
+    market: str | None
+    asset_class: str
+    name: str
+    currency: str
+    dates: list[date]
+    closes: list[float]
+
+
+class ClosesEnvelope(BaseModel):
+    data: list[CloseSeries]
+    meta: Meta
+
+
+class IngestRunOut(BaseModel):
+    job: str
+    provider: str
+    status: str
+    rows: int
+    started_at: datetime
+    finished_at: datetime | None
+    error: str | None
+
+
+class SourceCoverage(BaseModel):
+    source: str
+    bars: int
+    securities: int
+    first: date
+    last: date
+
+
+class StatusOut(BaseModel):
+    runs: list[IngestRunOut]
+    coverage: list[SourceCoverage]
+    securities_by_class: dict[str, int]
+
+
+class StatusEnvelope(BaseModel):
+    data: StatusOut
+    meta: Meta

@@ -26,13 +26,17 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/securities/{id}/corporate-actions` | |
 | GET | `/monitor?symbols=RELIANCE IN,NIFTY,BTCUSD` | Monitor rows by terminal symbol (≤ 100): last, change, 52W range, 30-day spark; null prices when none loaded. W, WEI, ticker tape |
 | GET | `/movers?market=IN&sort=gainers\|losers\|active&limit=25&min_value=` | Equity movers between the market's last two sessions; `min_value` = traded-value floor. MOST |
+| GET | `/closes?symbols=&days=365` | Daily closes per symbol (≤ 20), each on its own calendar. COMP, CORR, YC |
+| GET | `/status` | Latest ingest run per job/provider, price coverage per source, securities by class. STAT |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
 | GET | `/securities/{id}/options?expiry=` | OMON (P2) |
 
 ### Fundamentals
-| GET | `/securities/{id}/financials?statement=is&period=annual&years=10` |
-| GET | `/securities/{id}/ratios` · `/peers` · `/holders` · `/insiders` · `/earnings` · `/filings?form=` |
+| GET | `/securities/{id}/profile` | SEC company profile, shares outstanding, public float. DES |
+| GET | `/securities/{id}/financials?period=annual\|quarterly&limit=10` | Income, balance, cash flow, ratios from XBRL. FA |
+| GET | `/securities/{id}/filings?group=&form=&limit=` | SEC filing index with document links. CF |
+| GET | Planned: `/securities/{id}/peers` · `/holders` · `/insiders` · `/earnings` |
 | GET | `/filings/{accession}` · `/filings/{accession}/sections/{item}` |
 
 ### Macro & news

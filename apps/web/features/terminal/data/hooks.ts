@@ -130,3 +130,27 @@ export function useFilings(info: SecurityInfo | null | undefined) {
     staleTime: 30 * 60_000,
   });
 }
+
+// ── Analytics (live API) ──────────────────────────────────────────────────────
+
+/** Daily closes for up to 20 symbols over `days` calendar days (live mode only). */
+export function useCloses(symbols: readonly string[], days: number) {
+  const mode = useDataMode((s) => s.mode);
+  return useQuery({
+    queryKey: ['closes', symbols.join(','), days],
+    queryFn: () => api.closes([...symbols], days),
+    enabled: mode === 'live' && symbols.length > 0,
+    staleTime: 5 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useStatus() {
+  const mode = useDataMode((s) => s.mode);
+  return useQuery({
+    queryKey: ['status'],
+    queryFn: () => api.status(),
+    enabled: mode === 'live',
+    refetchInterval: 60_000,
+  });
+}

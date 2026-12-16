@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_api import __version__
 from kuber_api.errors import install_error_handlers
-from kuber_api.routers import fundamentals, health, markets, prices, securities
+from kuber_api.routers import analytics, fundamentals, health, markets, prices, securities
 from kuber_api.settings import get_settings
 
 
@@ -53,6 +53,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(prices.router, prefix="/v1")
     app.include_router(markets.router, prefix="/v1")
     app.include_router(fundamentals.router, prefix="/v1")
+    app.include_router(analytics.router, prefix="/v1")
     return app
 
 

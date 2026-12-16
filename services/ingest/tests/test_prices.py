@@ -56,7 +56,7 @@ def test_ecb_derives_crosses_and_skips_missing() -> None:
 
 def test_treasury_tenors() -> None:
     rows = treasury.parse(TREASURY)
-    assert {r["close"] for r in rows} == {4.67, 4.66, 4.84, 5.24}
+    assert {r["close"] for r in rows} == {4.30, 4.67, 4.66, 4.84, 5.24}
 
 
 def test_binance_skips_forming_candle() -> None:

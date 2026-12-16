@@ -61,9 +61,16 @@ CRYPTO = [
 ]
 
 GOVT = [
+    ("US1M", "US Treasury 1M Yield"),
+    ("US3M", "US Treasury 3M Yield"),
+    ("US6M", "US Treasury 6M Yield"),
+    ("US1Y", "US Treasury 1Y Yield"),
     ("US2Y", "US Treasury 2Y Yield"),
+    ("US3Y", "US Treasury 3Y Yield"),
     ("US5Y", "US Treasury 5Y Yield"),
+    ("US7Y", "US Treasury 7Y Yield"),
     ("US10Y", "US Treasury 10Y Yield"),
+    ("US20Y", "US Treasury 20Y Yield"),
     ("US30Y", "US Treasury 30Y Yield"),
 ]
 

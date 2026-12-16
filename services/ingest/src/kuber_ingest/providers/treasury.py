@@ -1,4 +1,4 @@
-"""US Treasury daily par yield curve (CMT) → yield 'bars' for US2Y/5Y/10Y/30Y. Values in percent."""
+"""US Treasury daily par yield curve (CMT) → yield 'bars' for every tenor, 1M-30Y (percent)."""
 
 import csv
 import io
@@ -17,7 +17,19 @@ URL = (
     "&field_tdr_date_value={year}&page&_format=csv"
 )
 SOURCE = "US Treasury"
-TENORS = {"US2Y": "2 Yr", "US5Y": "5 Yr", "US10Y": "10 Yr", "US30Y": "30 Yr"}
+TENORS = {
+    "US1M": "1 Mo",
+    "US3M": "3 Mo",
+    "US6M": "6 Mo",
+    "US1Y": "1 Yr",
+    "US2Y": "2 Yr",
+    "US3Y": "3 Yr",
+    "US5Y": "5 Yr",
+    "US7Y": "7 Yr",
+    "US10Y": "10 Yr",
+    "US20Y": "20 Yr",
+    "US30Y": "30 Yr",
+}
 
 
 def parse(text: str) -> list[dict[str, Any]]:

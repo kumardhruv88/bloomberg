@@ -2,6 +2,7 @@
 
 import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
+import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
 import { CfView, FaView } from './fundamentals';
 import { GpView } from './gp';
@@ -16,6 +17,12 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   GP: GpView,
   HP: HpView,
   FA: FaView,
+  COMP: CompView,
+  TECH: TechView,
+  CORR: CorrView,
+  YC: YcView,
+  WCRS: WcrsView,
+  STAT: StatView,
   CF: CfView,
   W: WView,
   WEI: WeiView,

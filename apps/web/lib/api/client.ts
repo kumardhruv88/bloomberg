@@ -138,6 +138,32 @@ export interface ApiFilings {
   filings: ApiFiling[];
 }
 
+export interface ApiCloseSeries {
+  security_id: string;
+  display: string;
+  ticker: string;
+  market: string | null;
+  asset_class: string;
+  name: string;
+  currency: string;
+  dates: string[];
+  closes: number[];
+}
+
+export interface ApiStatus {
+  runs: {
+    job: string;
+    provider: string;
+    status: string;
+    rows: number;
+    started_at: string;
+    finished_at: string | null;
+    error: string | null;
+  }[];
+  coverage: { source: string; bars: number; securities: number; first: string; last: string }[];
+  securities_by_class: Record<string, number>;
+}
+
 export type MoverSort = 'gainers' | 'losers' | 'active';
 
 export class ApiError extends Error {
@@ -205,6 +231,11 @@ export const api = {
 
   filings: (id: string, limit = 1000, signal?: AbortSignal) =>
     get<Envelope<ApiFilings>>(`/securities/${encodeURIComponent(id)}/filings`, { limit }, signal),
+
+  closes: (symbols: string[], days: number, signal?: AbortSignal) =>
+    get<Envelope<ApiCloseSeries[]>>('/closes', { symbols: symbols.join(','), days }, signal),
+
+  status: (signal?: AbortSignal) => get<Envelope<ApiStatus>>('/status', {}, signal),
 
   movers: (
     params: { market: string; sort: MoverSort; limit?: number; minValue?: number },
