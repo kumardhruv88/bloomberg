@@ -2,19 +2,14 @@
 
 import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
-import { Flag, Segmented, Skeleton, SourceNote, Unavailable } from '@/features/site/ui';
-import type { ApiCountryLive, ApiOutlookSeries, ApiTradeFlow } from '@/lib/api/site';
-import { formatIndicator, indicator } from './catalog';
+import { Segmented, Skeleton, SourceNote, Unavailable } from '@/features/site/ui';
+import type { ApiCountryLive, ApiOutlookSeries } from '@/lib/api/site';
+import { formatIndicator } from './catalog';
 import { SERIES_COLORS, SiteLineChart } from './chart';
-import {
-  isNotFound,
-  useCountryHousing,
-  useCountryOutlook,
-  useCountryTrade,
-  useUsMortgage,
-} from './data';
-import { hhiWords, rebase, restShare, shiftWords, summariseOutlook, tail } from './pillars-math';
+import { isNotFound, useCountryHousing, useCountryOutlook, useUsMortgage } from './data';
+import { rebase, shiftWords, summariseOutlook, tail } from './pillars-math';
 import { LoanCalculator } from '@/features/loans/loan-calculator';
+import { TradeBreakdown } from '@/features/trade/breakdown';
 import { niceAmount } from '@/features/loans/math';
 import { latestOf, type ProfileCtx, Section } from './profile-sections';
 import { cx, Quiet } from './ui';
@@ -25,8 +20,6 @@ const signedPct = (v: number | null | undefined, d = 1) =>
   v == null || !Number.isFinite(v)
     ? '—'
     : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}%`;
-const share = (f: number | null | undefined) =>
-  f == null ? '—' : `${(f * 100).toFixed(f < 0.1 ? 1 : 0)}%`;
 const toneClass = (t: 'good' | 'bad' | 'neutral') =>
   t === 'good' ? 'text-site-leaf' : t === 'bad' ? 'text-site-coral' : 'text-site-ink-muted';
 const signTone = (v: number | null | undefined) =>
@@ -586,190 +579,16 @@ const dayName = (iso: string) =>
 
 // ── trade (UN Comtrade) ───────────────────────────────────────────────────────
 
-const FLOWS = [
-  { key: 'exports', label: 'Exports' },
-  { key: 'imports', label: 'Imports' },
-] as const;
-
 export function TradePartnersSection({ ctx }: { ctx: ProfileCtx }) {
-  const q = useCountryTrade(ctx.detail.iso3);
-  const t = q.data?.data;
-  const [flow, setFlow] = useState<'exports' | 'imports'>('exports');
   const iso2 = useMemo(() => new Map(ctx.countries.map((c) => [c.iso3, c.iso2])), [ctx.countries]);
-  const f: ApiTradeFlow | undefined = t?.[flow];
-  const name = ctx.detail.name;
   return (
     <Section
       id="trade"
       eyebrow="Trade"
       title="Who it trades with, and in what"
-      lead={`Goods ${name} sells and buys, by partner and by product group, from customs records reported to the UN. It shows how dependent the economy is on a few buyers or a few products.`}
+      lead={`Goods ${ctx.detail.name} sells and buys, by partner and by product group, from customs records reported to the UN. It shows how dependent the economy is on a few buyers or a few products.`}
     >
-      {q.isLoading ? (
-        <div className="grid gap-5">
-          <Skeleton className="h-[120px] rounded-card" />
-          <Skeleton className="h-[380px] rounded-card" />
-          <p className="text-[13px] text-site-ink-faint">
-            Fetching customs data from UN Comtrade; the first load can take up to half a minute.
-          </p>
-        </div>
-      ) : q.isError && isNotFound(q.error) ? (
-        <Quiet>UN Comtrade has no recent goods-trade data reported by {name}.</Quiet>
-      ) : q.isError || !t || !f ? (
-        <Unavailable what="Trade partner data" onRetry={() => void q.refetch()} />
-      ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <HouseStat
-              label={`Goods exports, ${t.year}`}
-              value={formatIndicator(t.exports.total, 'usd')}
-              tone="text-site-ink"
-              sub={`${hhiWords(t.exports.partner_hhi).toLowerCase()} buyers`}
-            />
-            <HouseStat
-              label={`Goods imports, ${t.year}`}
-              value={formatIndicator(t.imports.total, 'usd')}
-              tone="text-site-ink"
-              sub={`${hhiWords(t.imports.partner_hhi).toLowerCase()} suppliers`}
-            />
-            <HouseStat
-              label="Trade balance"
-              value={`${t.balance >= 0 ? '+' : '−'}${formatIndicator(Math.abs(t.balance), 'usd')}`}
-              tone={t.balance >= 0 ? 'text-site-leaf' : 'text-site-coral'}
-              sub={
-                t.balance >= 0 ? 'Sells more goods than it buys' : 'Buys more goods than it sells'
-              }
-            />
-            <div className="rounded-panel border border-site-hairline bg-white p-5">
-              <p className="text-[13px] text-site-ink-muted">Share of {flow} with</p>
-              <dl className="mt-2 grid grid-cols-3 gap-2">
-                {[
-                  ['China', f.share_china],
-                  ['US', f.share_us],
-                  ['EU-27', f.share_eu27],
-                ].map(([k, v]) => (
-                  <div key={k as string}>
-                    <dt className="text-[12px] text-site-ink-faint">{k}</dt>
-                    <dd className="tabular font-serif text-[22px] leading-tight text-site-ink">
-                      {share(v as number | null)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-
-          <div className={cx(CARD, 'mt-5 p-5 sm:p-7')}>
-            <Segmented label="Flow" size="sm" value={flow} onChange={setFlow} options={FLOWS} />
-            <div className="mt-6 grid gap-8 lg:grid-cols-2">
-              <ShareList
-                title={flow === 'exports' ? 'Top buyers' : 'Top suppliers'}
-                rows={f.partners.slice(0, 10).map((p) => ({
-                  key: String(p.code),
-                  label: p.name,
-                  value: p.value,
-                  share: p.share,
-                  iso2: p.iso3 ? (iso2.get(p.iso3) ?? null) : null,
-                  href: p.iso3 && iso2.has(p.iso3) ? `/countries/${p.iso3}` : undefined,
-                }))}
-                rest={restShare(f.partners.slice(0, 10).map((p) => p.share))}
-              />
-              <ShareList
-                title={flow === 'exports' ? 'Top products sold' : 'Top products bought'}
-                rows={f.products.slice(0, 10).map((p) => ({
-                  key: p.code,
-                  label: p.name,
-                  value: p.value,
-                  share: p.share,
-                  code: p.code,
-                }))}
-                rest={restShare(f.products.slice(0, 10).map((p) => p.share))}
-              />
-            </div>
-          </div>
-          <SourceNote
-            className="mt-5"
-            source="UN Comtrade"
-            href="https://comtradeplus.un.org"
-            asOf={String(t.year)}
-            note="Goods only, as reported by this country. Products are HS chapters; partner concentration uses the Herfindahl index"
-          />
-        </>
-      )}
+      <TradeBreakdown iso3={ctx.detail.iso3} name={ctx.detail.name} iso2ByIso3={iso2} />
     </Section>
-  );
-}
-
-function ShareList({
-  title,
-  rows,
-  rest,
-}: {
-  title: string;
-  rows: {
-    key: string;
-    label: string;
-    value: number;
-    share: number;
-    iso2?: string | null;
-    href?: string;
-    code?: string;
-  }[];
-  rest: number;
-}) {
-  const max = Math.max(...rows.map((r) => r.share), 0.0001);
-  return (
-    <div>
-      <h3 className="text-[15px] font-semibold text-site-ink">{title}</h3>
-      <ol className="mt-3 space-y-2.5">
-        {rows.map((r) => {
-          const label = (
-            <span className="flex min-w-0 items-center gap-2">
-              {r.iso2 !== undefined &&
-                (r.iso2 ? (
-                  <Flag iso2={r.iso2} name={r.label} size={20} />
-                ) : (
-                  <span className="h-[14px] w-5 rounded-[3px] bg-site-tint" aria-hidden />
-                ))}
-              {r.code && (
-                <span className="tabular w-6 shrink-0 text-[12px] text-site-ink-faint">
-                  {r.code}
-                </span>
-              )}
-              <span className="truncate">{r.label}</span>
-            </span>
-          );
-          return (
-            <li key={r.key} className="text-[14px]">
-              <div className="flex items-baseline justify-between gap-3">
-                {r.href ? (
-                  <Link
-                    href={r.href}
-                    className="min-w-0 text-site-ink hover:underline hover:underline-offset-4"
-                  >
-                    {label}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 text-site-ink">{label}</span>
-                )}
-                <span className="tabular shrink-0 text-site-ink-muted">
-                  {formatIndicator(r.value, 'usd')}{' '}
-                  <span className="font-semibold text-site-ink">{share(r.share)}</span>
-                </span>
-              </div>
-              <div className="mt-1 h-1.5 rounded-full bg-site-tint">
-                <div
-                  className="h-full rounded-full bg-site-leaf/80"
-                  style={{ width: `${(r.share / max) * 100}%` }}
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {rest > 0.001 && (
-        <p className="mt-3 text-[12.5px] text-site-ink-faint">All others: {share(rest)}</p>
-      )}
-    </div>
   );
 }

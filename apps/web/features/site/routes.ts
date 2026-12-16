@@ -89,7 +89,7 @@ export const ROUTES = {
     title: 'Who trades with whom, and in what',
     summary:
       'Exports, imports, top partners and products, and how exposed each country is to China, the US and the EU.',
-    live: false,
+    live: true,
     step: 6,
     planned: [
       'Exports, imports and the trade balance over time',
