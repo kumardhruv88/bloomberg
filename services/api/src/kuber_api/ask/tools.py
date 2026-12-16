@@ -460,12 +460,20 @@ async def _calculate(_api: InternalApi, a: dict[str, Any]) -> ToolResult:
 
 
 COMMAND_RE = re.compile(r"^[A-Z0-9][A-Z0-9 .&_,=\-]{0,59}$")
+# A security with no function ("TCS IN") only loads it; the button should open a view.
+BARE_SECURITY_RE = re.compile(r"^[A-Z0-9.&\-]{1,12} (?:US|IN|LN|JP)$")
 
 
 async def _open_function(_api: InternalApi, a: dict[str, Any]) -> ToolResult:
     command = re.sub(r"\s+", " ", str(a.get("command", "")).strip().upper())
     if not COMMAND_RE.match(command):
         raise ToolError("Not a valid terminal command")
+    if BARE_SECURITY_RE.match(command):
+        raise ToolError(
+            f"'{command}' has no function. Add one, e.g. '{command} GP' for the price chart, "
+            f"'{command} FA' for financials, '{command} CN' for news, '{command} DES' for the "
+            "company description."
+        )
     label = str(a.get("label") or command)[:60]
     return ToolResult(
         {"offered": command},
@@ -706,8 +714,13 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         "open_function",
-        "Offer the user a KUBER terminal view as a button, e.g. 'TCS IN FA', "
-        "'ECST country=VNM', 'WEI'. Use at most two per answer.",
+        "Offer the user a KUBER terminal view as a button. A command is a security then a "
+        "function, or a function alone. Security functions: DES description, Q quote, GP price "
+        "chart, GIP intraday chart, FA financials, CF filings, CN news, ERN earnings, DVD "
+        "dividends, ANR analysts, RV peers, TECH technicals. Market functions: WEI world indices, "
+        "MOST movers, SECT sectors, CRYP crypto, ECST country=ISO3 economy, ECO calendar, YC "
+        "yield curve, CBNK central banks, FRED series, N news. Examples: 'TCS IN GP', "
+        "'AAPL US FA', 'ECST country=VNM', 'YC'. Use at most two per answer.",
         _obj(
             {
                 "command": {"type": "string"},

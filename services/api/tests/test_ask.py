@@ -270,3 +270,15 @@ def test_personal_details_are_redacted_before_the_model(client: TestClient) -> N
     sent = llm.requests[0][-1]["content"]
     assert "me@example.com" not in sent and "[email removed]" in sent
     assert any("email" in n for n in res.json()["data"]["notes"])
+
+
+async def test_open_function_needs_a_view_not_just_a_security() -> None:
+    from kuber_api.ask.tools import BY_NAME
+
+    tool = BY_NAME["open_function"]
+    with pytest.raises(ToolError, match="'TCS IN GP'"):
+        await tool.run(None, {"command": "tcs in"})  # type: ignore[arg-type]
+    ok = await tool.run(None, {"command": "TCS IN GP", "label": "TCS chart"})  # type: ignore[arg-type]
+    assert ok.action == {"command": "TCS IN GP", "label": "TCS chart"}
+    yc = await tool.run(None, {"command": "YC"})  # type: ignore[arg-type]
+    assert yc.action is not None and yc.action["command"] == "YC"

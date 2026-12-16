@@ -115,6 +115,11 @@ _ABUSE_PHRASES = (
     re.compile(r"\bkill (?:your|ur)self\b"),
     re.compile(r"\bgo (?:and )?die\b"),
     re.compile(r"\bteri maa\b"),
+    # Insults aimed at the assistant. Alone these words can be fine ("the idiot index").
+    re.compile(
+        r"\b(?:you|u|ur|you're|youre|you are)\b(?:\s+\w+){0,3}?\s+"
+        r"(?:idiot|idiots|stupid|moron|morons|dumb|imbecile)\b"
+    ),
 )
 # Words that begin with a stem but are fine.
 _ABUSE_ALLOW = {"shitake", "shiitake"}
@@ -245,7 +250,8 @@ _SYMBOL_LIKE = re.compile(r"\b[A-Z]{2,6}\s+(?:US|IN|LN|JP)\b|\b[A-Z]{3,5}USD?T?\
 # finance term does: a keyword allow-list alone would refuse "How fast is India growing?".
 _OFF_TOPIC = re.compile(
     r"\b(poem|poetry|song|lyrics|story|joke|riddle|recipe|cook|biryani|movie|film|series|anime|"
-    r"celebrity|actor|actress|cricket score|football|match score|weather|horoscope|astrology|"
+    r"celebrity|actor|actress|cricket|ipl|wicket|football|soccer|tennis|basketball|nba|fifa|"
+    r"olympics?|match score|weather|horoscope|astrology|"
     r"girlfriend|boyfriend|dating|love letter|essay|homework|assignment|write (?:me )?(?:a|an) "
     r"(?:code|program|script)|python code|javascript|html|game|minecraft|medical|disease|"
     r"symptom|medicine|diet|workout|religion|politic\w*|election|vote for)\b",
