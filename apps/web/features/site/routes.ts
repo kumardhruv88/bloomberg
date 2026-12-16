@@ -223,6 +223,16 @@ export const ROUTES = {
     ],
     keywords: ['calculator', 'emi', 'loan', 'converter', 'salary'],
   },
+  ask: {
+    href: '/ask',
+    label: 'Ask',
+    title: 'Ask KUBER',
+    summary:
+      'Ask about any economy, market or company and get an answer from KUBER’s data, with every figure sourced.',
+    live: true,
+    step: 13,
+    keywords: ['ai', 'assistant', 'question', 'chat', 'explain'],
+  },
   methodology: {
     href: '/methodology',
     label: 'Methodology',
@@ -292,6 +302,7 @@ export const NAV: readonly NavItem[] = [
   { kind: 'link', key: 'markets' },
   { kind: 'link', key: 'news' },
   { kind: 'link', key: 'tools' },
+  { kind: 'link', key: 'ask' },
 ];
 
 /** Is `href` the current page or a parent of it? /countries is not active on /countries/compare. */
