@@ -1,9 +1,10 @@
 'use client';
 
 import { formatSecurity, getFunction, type LinkColor, type PanelId } from '@kuber/core';
-import { FunctionView } from '../functions/function-view';
+import { FunctionView, viewKey } from '../functions/function-view';
 import { useTerminal } from '../store';
 import { CommandInput } from './command-input';
+import { PanelBoundary } from './panel-boundary';
 
 const LINK_BG: Record<LinkColor, string> = {
   amber: 'bg-amber-500',
@@ -69,7 +70,14 @@ export function Panel({ id }: { id: PanelId }) {
       )}
 
       <div className="min-h-0 flex-1 overflow-auto">
-        <FunctionView panel={panel} />
+        <PanelBoundary
+          key={viewKey(panel)}
+          title={title}
+          canGoBack={panel.history.length > 0}
+          onBack={() => back(id)}
+        >
+          <FunctionView panel={panel} />
+        </PanelBoundary>
       </div>
     </section>
   );

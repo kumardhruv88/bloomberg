@@ -53,7 +53,8 @@ const ROADMAP: Record<string, string> = {
   ASK: 'Ask KUBER, the AI analyst that answers with cited sources, is being built next.',
 };
 
-function viewKey(panel: PanelState): string {
+/** Identity of a panel's command (function, security, args; not menu picks). */
+export function viewKey(panel: PanelState): string {
   const { menu: _menu, ...args } = panel.args;
   const sec = panel.security;
   const secKey = sec ? [sec.ticker, sec.market ?? '', sec.assetClass ?? ''].join(':') : '';
