@@ -128,7 +128,7 @@ function SummaryStrip({
     {
       label: 'Cut rates in the last year',
       value: of(s.cutting),
-      sub: loading ? '' : `of ${s.count - s.stale} central banks with a recent reading`,
+      sub: loading ? '' : `of ${s.count - s.stale} up-to-date central banks`,
       tone: 'text-site-leaf',
     },
     {
