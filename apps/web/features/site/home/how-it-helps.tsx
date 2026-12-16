@@ -7,13 +7,13 @@ import { toRecord } from '@/features/countries/data';
 import type { ApiCountry } from '@/lib/api/client';
 import { pct, usdCompact } from '../format';
 import { useCountriesAll } from '../hooks';
-import { CONTAINER, cx, Flag, Skeleton } from '../ui';
+import { CONTAINER, cx, Flag, Skeleton, Unavailable } from '../ui';
 
 const STEPS = [
   {
     n: '01',
     title: 'Explore a country',
-    body: 'Open any of 217 economies. See how big it is, how fast it grows, what things cost, and how it ranks against the world, with 20 years of history behind every figure.',
+    body: 'Open any of 217 economies. See how big it is, how fast it grows, what things cost, and how it ranks against the world, with 25 years of history behind every figure.',
     href: '/countries/IND',
     cta: 'See India’s profile',
   },
@@ -161,10 +161,11 @@ function CompareVisual({ all }: { all: ApiCountry[] }) {
   );
 }
 
+/** What each command opens. Descriptions only: no invented results. */
 const LINES: { cmd: string; out: string[] }[] = [
-  { cmd: 'INDA US GP', out: ['iShares MSCI India ETF · 1Y price chart'] },
-  { cmd: 'ECST IND', out: ['India · 37 indicators · 20 years · World Bank'] },
-  { cmd: 'EQS', out: ['Screener · NSE 500 · P/E < 20 · ROE > 15%', '42 matches'] },
+  { cmd: 'INDA US GP', out: ['iShares MSCI India ETF · daily price chart'] },
+  { cmd: 'ECST country=IND', out: ['India · World Bank indicators since 2000'] },
+  { cmd: 'EQS', out: ['Equity screener · NSE · filter on returns, size and sector'] },
 ];
 
 function TerminalVisual({ active }: { active: boolean }) {
@@ -231,8 +232,12 @@ export function HowItHelps() {
     return () => io.disconnect();
   }, []);
 
+  // When the country data fails to load, say so rather than shimmer forever.
+  const failed = q.isError || (!q.isLoading && all.length === 0);
   const visual = (i: number) =>
-    i === 0 ? (
+    failed && i < 2 ? (
+      <Unavailable what="Country data" />
+    ) : i === 0 ? (
       <ExploreVisual c={india} />
     ) : i === 1 ? (
       <CompareVisual all={all} />
@@ -251,57 +256,64 @@ export function HowItHelps() {
             <ol className="mt-10 hidden space-y-2 lg:block">
               {STEPS.map((s, i) => {
                 const on = active === i;
+                // The step header is the button (it scrolls its visual into view); the body and
+                // link sit beside it, not inside it, so the markup stays valid and the link is
+                // reachable by keyboard only while its step is open.
                 return (
-                  <li key={s.n}>
+                  <li
+                    key={s.n}
+                    aria-current={on ? 'step' : undefined}
+                    className={cx(
+                      'rounded-[22px] px-5 py-4 transition-all duration-500 ease-out-expo',
+                      on ? 'bg-white shadow-soft-lg' : 'hover:bg-white/60',
+                    )}
+                  >
                     <button
                       type="button"
                       onClick={() =>
                         panels.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                       }
-                      className={cx(
-                        'w-full rounded-[22px] px-5 py-4 text-left transition-all duration-500 ease-out-expo',
-                        on ? 'bg-white shadow-soft-lg' : 'hover:bg-white/60',
-                      )}
-                      aria-current={on ? 'step' : undefined}
+                      aria-expanded={on}
+                      aria-controls={`how-step-${i}`}
+                      className="flex w-full items-baseline gap-4 text-left"
                     >
-                      <span className="flex items-baseline gap-4">
-                        <span
-                          className={cx(
-                            'font-mono text-[12px] transition-colors',
-                            on ? 'text-site-leaf' : 'text-site-ink-faint',
-                          )}
-                        >
-                          {s.n}
-                        </span>
-                        <span
-                          className={cx(
-                            'font-serif text-[22px] transition-colors',
-                            on ? 'text-site-ink' : 'text-site-ink-muted',
-                          )}
-                        >
-                          {s.title}
-                        </span>
+                      <span
+                        className={cx(
+                          'font-mono text-[12px] transition-colors',
+                          on ? 'text-site-leaf' : 'text-site-ink-faint',
+                        )}
+                      >
+                        {s.n}
                       </span>
                       <span
                         className={cx(
-                          'grid pl-9 transition-[grid-template-rows,opacity] duration-500 ease-out-expo',
-                          on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                          'font-serif text-[22px] transition-colors',
+                          on ? 'text-site-ink' : 'text-site-ink-muted',
                         )}
                       >
-                        <span className="overflow-hidden">
-                          <span className="block pt-2 text-[15px] leading-[1.7] text-site-ink-muted">
-                            {s.body}
-                          </span>
-                          <Link
-                            href={s.href}
-                            className="mt-3 inline-block text-[14px] font-semibold text-site-leaf hover:underline"
-                            tabIndex={on ? 0 : -1}
-                          >
-                            {s.cta}
-                          </Link>
-                        </span>
+                        {s.title}
                       </span>
                     </button>
+                    <div
+                      id={`how-step-${i}`}
+                      className={cx(
+                        'grid pl-9 transition-[grid-template-rows,opacity] duration-500 ease-out-expo',
+                        on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                      )}
+                      inert={!on}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pt-2 text-[15px] leading-[1.7] text-site-ink-muted">
+                          {s.body}
+                        </p>
+                        <Link
+                          href={s.href}
+                          className="link-slide mt-3 inline-block text-[14px] font-semibold text-site-leaf"
+                        >
+                          {s.cta}
+                        </Link>
+                      </div>
+                    </div>
                   </li>
                 );
               })}
@@ -331,9 +343,11 @@ export function HowItHelps() {
                     </Link>
                   </div>
                   <div className="relative">
+                    {/* Backdrop tray: inset less than the page gutter on phones so it never
+                        pushes past the viewport edge. */}
                     <div
                       aria-hidden
-                      className="absolute -inset-6 -z-10 rounded-[36px] bg-site-sage-soft/70"
+                      className="absolute -inset-3 -z-10 rounded-[30px] bg-site-sage-soft/70 sm:-inset-6 sm:rounded-[36px]"
                     />
                     {visual(i)}
                   </div>

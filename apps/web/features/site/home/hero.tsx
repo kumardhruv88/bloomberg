@@ -119,24 +119,33 @@ function RotatingCountry() {
           strokeWidth="3.2"
           strokeLinecap="round"
           pathLength={1}
-          className="[stroke-dasharray:1] [stroke-dashoffset:1] animate-[hero-stroke_900ms_200ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
+          className="[stroke-dasharray:1] [stroke-dashoffset:1] animate-[draw_900ms_200ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
         />
       </svg>
     </Link>
   );
 }
 
+/**
+ * Splits a line into words that rise in one after another (§1.3). Words are separated by
+ * ordinary spaces *between* the masks, so lines still wrap and centre correctly; no trailing
+ * space after the last word.
+ */
 function Words({ text, start }: { text: string; start: number }) {
+  const words = text.split(' ');
   return (
     <>
-      {text.split(' ').map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-          <span
-            className="animate-rise inline-block"
-            style={{ animationDelay: `${start + i * 70}ms` }}
-          >
-            {w}&nbsp;
+      {words.map((w, i) => (
+        <span key={i}>
+          <span className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+            <span
+              className="animate-rise inline-block"
+              style={{ animationDelay: `${start + i * 70}ms` }}
+            >
+              {w}
+            </span>
           </span>
+          {i < words.length - 1 ? ' ' : null}
         </span>
       ))}
     </>
@@ -192,7 +201,7 @@ export function Hero() {
         </svg>
       </div>
 
-      <div className="relative mx-auto max-w-[1200px] px-5 pt-14 text-center sm:px-8 sm:pt-20">
+      <div className="relative mx-auto max-w-[1200px] px-5 pt-[calc(var(--site-header-space)+20px)] text-center sm:px-8 sm:pt-[calc(var(--site-header-space)+16px)]">
         <p className="glass animate-rise mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-site-ink-muted shadow-soft-sm">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-site-leaf-bright opacity-60" />
@@ -449,6 +458,11 @@ function PulseMarkets() {
           </>
         )}
       </Group>
+      <p className="mt-3 text-[11px] leading-[1.6] text-site-ink-faint">
+        Markets: {q.data?.meta.source ?? 'US-listed country ETFs'}
+        {q.data?.meta.as_of ? `, last close ${q.data.meta.as_of}` : ''}. Gold and silver:{' '}
+        {metals.data?.meta.source ?? 'unavailable'}.
+      </p>
     </PulseCard>
   );
 }
@@ -515,8 +529,8 @@ function PulseAssets() {
         )}
       </Group>
       <p className="mt-3 text-[11px] leading-[1.6] text-site-ink-faint">
-        CoinGecko, {fx.data?.meta.source ?? 'ECB'}, country ETFs and PAXG gold. Not investment
-        advice.
+        {crypto.data?.meta.source ?? 'CoinGecko'} and {fx.data?.meta.source ?? 'ECB'}. Not
+        investment advice.
       </p>
     </PulseCard>
   );

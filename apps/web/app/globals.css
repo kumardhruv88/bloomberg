@@ -740,3 +740,17 @@ html:has(.site) {
     animation: none;
   }
 }
+
+/* Home hero: the rotating country name rises in from a soft blur (docs/20 §1.3). */
+@keyframes hero-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}

@@ -100,7 +100,13 @@ export function SectionHead({
         )}
       </div>
       {action && (
-        <div data-reveal style={{ '--i': 2 } as CSSProperties} className="shrink-0">
+        // min-w-0 + max-w-full: a wide control (e.g. a many-option Segmented) scrolls inside
+        // the column instead of widening the page on phones.
+        <div
+          data-reveal
+          style={{ '--i': 2 } as CSSProperties}
+          className="max-w-full min-w-0 md:shrink-0"
+        >
           {action}
         </div>
       )}

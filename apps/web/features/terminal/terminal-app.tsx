@@ -36,6 +36,18 @@ function TerminalShell() {
   const uiScale = useTerminal((s) => s.uiScale);
   useHotkeys();
 
+  // Deep links from the website, e.g. /terminal?cmd=ECST%20country%3DIND: run the command once in the
+  // focused panel, then drop it from the URL so a reload does not run it again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const cmd = url.searchParams.get('cmd')?.trim();
+    if (!cmd) return;
+    const { workspace, run } = useTerminal.getState();
+    run(workspace.focused, cmd.slice(0, 120));
+    url.searchParams.delete('cmd');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     root.style.fontSize = `${UI_SCALES[uiScale]?.px ?? 18}px`;

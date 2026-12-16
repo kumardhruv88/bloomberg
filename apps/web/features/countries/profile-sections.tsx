@@ -650,7 +650,7 @@ export function MarketsSection({ ctx }: { ctx: ProfileCtx }) {
             </p>
           </div>
           <Link
-            href={`/terminal?cmd=${encodeURIComponent(`ECST ${iso3}`)}`}
+            href={`/terminal?cmd=${encodeURIComponent(`ECST country=${iso3}`)}`}
             className={cx(BTN_WHITE, 'group mt-8')}
           >
             Open {iso3} in the Terminal

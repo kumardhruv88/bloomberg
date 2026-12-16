@@ -1,11 +1,20 @@
 import type { CSSProperties } from 'react';
+import { Hero } from '@/features/site/home/hero';
+import { HowItHelps } from '@/features/site/home/how-it-helps';
+import {
+  CountryMarquee,
+  CryptoMetals,
+  EconomiesAtGlance,
+  Headlines,
+  LeadersLaggards,
+  SourcesStrip,
+  TerminalBand,
+  WorldConditions,
+} from '@/features/site/home/sections';
 import { ROUTES, type RouteKey } from '@/features/site/routes';
-import { ButtonLink, Card, Container, PageHeader } from '@/features/site/ui';
+import { Card, Section } from '@/features/site/ui';
 
-/**
- * Interim homepage. Step 1 of the build plan (docs/21 §5) replaces it with the full home: globe
- * hero, market tape, world map, movers and headlines. Until then it routes readers to what exists.
- */
+/** Home (docs/21 step 1, docs/20 §7.1): hero, live pulse, conditions map, movers, story, news. */
 
 const ENTRIES: RouteKey[] = [
   'countries',
@@ -18,47 +27,53 @@ const ENTRIES: RouteKey[] = [
   'tools',
 ];
 
+function EntryPoints() {
+  return (
+    <Section
+      id="explore"
+      eyebrow="Explore"
+      title="Start with a question"
+      lede="Every section joins official data per country, so you can go from a headline to the numbers behind it."
+      align="split"
+    >
+      <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {ENTRIES.map((k, i) => {
+          const r = ROUTES[k];
+          return (
+            <li key={k} data-reveal style={{ '--i': i % 4 } as CSSProperties}>
+              <Card href={r.href} interactive tilt className="flex h-full min-h-[200px] flex-col">
+                <span className="text-[13px] text-site-ink-faint">
+                  {r.live ? 'Open now' : 'Coming soon'}
+                </span>
+                <span className="mt-auto pt-8 font-serif text-[23px] leading-tight text-site-ink">
+                  {r.label}
+                </span>
+                <span className="mt-1.5 line-clamp-3 min-h-[4.2em] text-[14px] leading-[1.4] text-site-ink-muted">
+                  {r.summary}
+                </span>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
 export default function HomePage() {
   return (
     <>
-      <PageHeader
-        eyebrow="217 economies · official sources"
-        live={false}
-        title="Judge any country on the numbers."
-        lede="Growth, inflation, house prices, interest rates, trade, markets and news for every economy, joined up per country, with the source beside every number."
-        actions={
-          <>
-            <ButtonLink href="/countries" size="lg" arrow>
-              Explore countries
-            </ButtonLink>
-            <ButtonLink href="/terminal" size="lg" variant="white">
-              Open terminal
-            </ButtonLink>
-          </>
-        }
-      />
-      <Container size="content" className="pt-[clamp(32px,5vw,56px)]">
-        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {ENTRIES.map((k, i) => {
-            const r = ROUTES[k];
-            return (
-              <li key={k} data-reveal style={{ '--i': i % 4 } as CSSProperties}>
-                <Card href={r.href} interactive tilt className="flex h-full min-h-[200px] flex-col">
-                  <span className="text-[13px] text-site-ink-faint">
-                    {r.live ? 'Open now' : 'Coming soon'}
-                  </span>
-                  <span className="mt-auto pt-8 font-serif text-[23px] leading-tight text-site-ink">
-                    {r.label}
-                  </span>
-                  <span className="mt-1.5 line-clamp-3 min-h-[4.2em] text-[14px] leading-[1.4] text-site-ink-muted">
-                    {r.summary}
-                  </span>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      </Container>
+      <Hero />
+      <CountryMarquee />
+      <WorldConditions />
+      <LeadersLaggards />
+      <HowItHelps />
+      <Headlines />
+      <CryptoMetals />
+      <EconomiesAtGlance />
+      <EntryPoints />
+      <TerminalBand />
+      <SourcesStrip />
     </>
   );
 }

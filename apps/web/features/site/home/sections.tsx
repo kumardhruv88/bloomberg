@@ -23,6 +23,7 @@ import {
   SectionHeading,
   Segmented,
   Skeleton,
+  inSentence,
   SkeletonRows,
   SourceNote,
   Spark,
@@ -158,6 +159,7 @@ export function WorldConditions() {
     return def.better === 'lower' ? list.reverse() : list;
   }, [all, values, def.better]);
   const country = all.find((c) => c.iso3 === picked);
+  const failed = q.isError || (!q.isLoading && all.length === 0);
   const year = useMemo(() => {
     const ys = all.map((c) => c.latest[opt.use]?.year).filter((y): y is number => !!y);
     return ys.length ? Math.max(...ys) : null;
@@ -181,12 +183,12 @@ export function WorldConditions() {
             />
           }
         />
-        <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <div className="rounded-card border border-site-hairline bg-white p-4 shadow-soft-md sm:p-6">
-            {q.isLoading ? (
-              <Skeleton className="h-[420px] rounded-[20px]" />
-            ) : all.length === 0 ? (
+        <div className={cx('grid gap-5', !failed && 'lg:grid-cols-[1fr_340px]')}>
+          <div className="flex flex-col justify-center rounded-card border border-site-hairline bg-white p-4 shadow-soft-md sm:p-6">
+            {failed ? (
               <Unavailable what="Country data" />
+            ) : q.isLoading ? (
+              <Skeleton className="h-[420px] rounded-[20px]" />
             ) : (
               <WorldMap
                 values={values}
@@ -196,13 +198,15 @@ export function WorldConditions() {
                 height={440}
               />
             )}
-            <p className="mt-3 text-center text-[13px] text-site-ink-faint">
-              Click a country to see its numbers. Colours run from weaker (coral) to stronger
-              (green).
-            </p>
+            {!failed && (
+              <p className="mt-3 text-center text-[13px] text-site-ink-faint">
+                Click a country to see its numbers. Colours run from weaker (coral) to stronger
+                (green).
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className={cx('flex flex-col gap-5', failed && 'hidden')}>
             <div className="rounded-card border border-site-hairline bg-white p-6 shadow-soft-md">
               {country ? (
                 <>
@@ -254,7 +258,7 @@ export function WorldConditions() {
             </div>
             <div className="rounded-card border border-site-hairline bg-white p-6 shadow-soft-md">
               <p className="text-[13px] font-semibold text-site-ink">
-                Strongest on {def.label.toLowerCase()}
+                Strongest on {inSentence(def.label)}
               </p>
               <ol className="mt-3 space-y-2">
                 {ranked.slice(0, 5).map((c, i) => (
@@ -290,7 +294,7 @@ export function WorldConditions() {
 // ── (c) leaders and laggards ──────────────────────────────────────────────────
 
 const PERIODS = [
-  { key: 'change_pct', label: 'Today' },
+  { key: 'change_pct', label: '1 day' },
   { key: 'return_1m', label: '1 month' },
   { key: 'return_ytd', label: 'This year' },
   { key: 'return_1y', label: '1 year' },
@@ -432,6 +436,12 @@ export function Headlines() {
 
 // ── (e) crypto and metals ─────────────────────────────────────────────────────
 
+/** "Source: X (gold via A, silver via B)." with the per-metal price proxy the API reports. */
+function metalsSourceLine(source: string | undefined, gold?: string, silver?: string): string {
+  const via = [gold && `gold via ${gold}`, silver && `silver via ${silver}`].filter(Boolean);
+  return `Source: ${source ?? 'unavailable'}${via.length ? ` (${via.join(', ')})` : ''}.`;
+}
+
 export function CryptoMetals() {
   const crypto = useCrypto();
   const metals = useCommodities();
@@ -557,7 +567,7 @@ export function CryptoMetals() {
                       (gold.change_pct ?? 0) >= 0 ? 'text-site-leaf-line' : 'text-[#ff9d94]',
                     )}
                   >
-                    {signedPct(gold.change_pct)} today
+                    {signedPct(gold.change_pct)} on the day
                   </span>
                 </p>
                 <div className="mt-4 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 backdrop-blur-sm">
@@ -590,8 +600,9 @@ export function CryptoMetals() {
                   </div>
                 </div>
                 <p className="mt-4 text-[11.5px] leading-[1.6] text-white/50">
-                  Source: {metals.data?.meta.source ?? 'PAXG and XAG proxies'}. Rupee prices at
-                  USD/INR {num(m?.usdinr, 2)}, before Indian duties and GST. Not investment advice.
+                  {metalsSourceLine(metals.data?.meta.source, gold.proxy, silver?.proxy)} Rupee
+                  prices at USD/INR {num(m?.usdinr, 2)}, before Indian duties and GST. Not
+                  investment advice.
                 </p>
                 <Link
                   href="/markets#metals"
@@ -761,19 +772,20 @@ export function EconomiesAtGlance() {
 
 // ── (g) terminal band ─────────────────────────────────────────────────────────
 
+/** Function chips; each opens a working example (functions that need a security get one). */
 const FUNCTIONS = [
-  ['DES', 'Company description'],
-  ['FA', 'Financial statements'],
-  ['GP', 'Price chart'],
-  ['EQS', 'Equity screener'],
-  ['IMAP', 'Market heatmap'],
-  ['CRYP', 'Crypto monitor'],
-  ['ECST', 'Country statistics'],
-  ['YC', 'Yield curve'],
-  ['GLCO', 'Commodities'],
-  ['CF', 'Company filings'],
-  ['COMP', 'Compare returns'],
-  ['CORR', 'Correlations'],
+  ['DES', 'Company description', 'AAPL US DES'],
+  ['FA', 'Financial statements', 'AAPL US FA'],
+  ['GP', 'Price chart', 'INDA US GP'],
+  ['EQS', 'Equity screener', 'EQS'],
+  ['IMAP', 'Market heatmap', 'IMAP'],
+  ['CRYP', 'Crypto monitor', 'CRYP'],
+  ['ECST', 'Country statistics', 'ECST country=IND'],
+  ['YC', 'Yield curve', 'YC'],
+  ['GLCO', 'Commodities', 'GLCO'],
+  ['CF', 'Company filings', 'AAPL US CF'],
+  ['COMP', 'Compare returns', 'AAPL US COMP'],
+  ['CORR', 'Correlations', 'CORR'],
 ] as const;
 
 export function TerminalBand() {
@@ -807,18 +819,18 @@ export function TerminalBand() {
                   Open the Terminal
                 </Link>
                 <Link
-                  href="/terminal?cmd=ECST%20IND"
+                  href={`/terminal?cmd=${encodeURIComponent('ECST country=IND')}`}
                   className="inline-flex h-12 items-center rounded-full bg-white/10 px-6 text-[15px] font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/15"
                 >
-                  Try ECST IND
+                  Try India in the terminal
                 </Link>
               </div>
             </div>
             <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {FUNCTIONS.map(([code, name]) => (
+              {FUNCTIONS.map(([code, name, cmd]) => (
                 <li key={code}>
                   <Link
-                    href={`/terminal?cmd=${code}`}
+                    href={`/terminal?cmd=${encodeURIComponent(cmd)}`}
                     className="group block rounded-2xl bg-white/[0.07] px-4 py-3.5 ring-1 ring-white/10 backdrop-blur-sm transition-all duration-500 ease-out-expo hover:-translate-y-0.5 hover:bg-white/[0.12]"
                   >
                     <span className="font-mono text-[14px] font-semibold text-site-leaf-line">

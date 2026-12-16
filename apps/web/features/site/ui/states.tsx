@@ -171,6 +171,11 @@ export function ErrorState({
 }
 
 /** Quiet "data unavailable" note for one block, never an alarming error box. */
+/** "Country data" → "country data" mid-sentence; acronyms ("IMF data") are left alone. */
+export function inSentence(phrase: string): string {
+  return /^[A-Z][a-z]/.test(phrase) ? phrase.charAt(0).toLowerCase() + phrase.slice(1) : phrase;
+}
+
 export function Unavailable({
   what,
   children,
@@ -193,8 +198,8 @@ export function Unavailable({
       <span className="flex-1">
         {children ?? (
           <>
-            {what} isn’t available right now. The data service may be starting up; try again in a
-            minute.
+            We couldn’t load {inSentence(what)} just now. The data service may be starting up; try
+            again in a minute.
           </>
         )}
       </span>
