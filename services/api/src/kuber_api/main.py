@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from kuber_core.db import init_db, make_engine
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -19,6 +20,7 @@ from kuber_api.routers import (
     health,
     markets,
     prices,
+    screener,
     securities,
 )
 from kuber_api.settings import get_settings
@@ -55,6 +57,8 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
+    # Snapshot and crypto payloads are large JSON lists: compress them.
+    app.add_middleware(GZipMiddleware, minimum_size=2048)
     install_error_handlers(app)
     app.include_router(health.router, prefix="/v1")
     app.include_router(securities.search_router, prefix="/v1")
@@ -65,6 +69,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(analytics.router, prefix="/v1")
     app.include_router(crypto.router, prefix="/v1")
     app.include_router(countries.router, prefix="/v1")
+    app.include_router(screener.router, prefix="/v1")
     return app
 
 

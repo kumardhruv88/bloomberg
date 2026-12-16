@@ -250,6 +250,33 @@ export interface ApiCountryDetail extends Omit<ApiCountry, 'latest'> {
   securities_listed: number;
 }
 
+export interface ApiSnapshotRow {
+  security_id: string;
+  ticker: string;
+  name: string;
+  sector: string | null;
+  indices: string[];
+  last: number;
+  as_of: string;
+  chg_1d: number | null;
+  ret_1w: number | null;
+  ret_1m: number | null;
+  ret_3m: number | null;
+  ret_6m: number | null;
+  ret_1y: number | null;
+  ret_ytd: number | null;
+  high_52w: number;
+  low_52w: number;
+  from_high: number | null;
+  volume: number | null;
+  traded_value: number | null;
+  avg_value_20d: number | null;
+  sma50_gap: number | null;
+  sma200_gap: number | null;
+  rsi14: number | null;
+  bars: number;
+}
+
 export type MoverSort = 'gainers' | 'losers' | 'active';
 
 export class ApiError extends Error {
@@ -332,6 +359,13 @@ export const api = {
 
   country: (code: string, signal?: AbortSignal) =>
     get<Envelope<ApiCountryDetail>>(`/countries/${encodeURIComponent(code)}`, {}, signal),
+
+  snapshot: (market: string, signal?: AbortSignal) =>
+    get<Envelope<{ market: string; as_of: string | null; rows: ApiSnapshotRow[] }>>(
+      '/snapshot',
+      { market },
+      signal,
+    ),
 
   movers: (
     params: { market: string; sort: MoverSort; limit?: number; minValue?: number },

@@ -32,6 +32,7 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/commodities` | Gold and silver (metal-backed token proxies) with 1Y history, gold/silver ratio, ₹/10 g and ₹/kg. GLCO |
 | GET | `/countries?region=&income=&q=` | ~217 economies with latest key indicators (World Bank WDI/WGI). ECST |
 | GET | `/countries/{iso3\|iso2}` | Full annual history of 37 indicators by category, securities listed. ECST |
+| GET | `/snapshot?market=IN` | Per-security returns (1D-1Y, YTD), 52W range, RSI, SMA gaps, traded value, sector, index membership; cached per session. EQS, SECT, IMAP |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
 | GET | `/securities/{id}/options?expiry=` | OMON (P2) |

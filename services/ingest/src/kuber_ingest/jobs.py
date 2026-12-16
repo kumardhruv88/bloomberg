@@ -10,19 +10,21 @@ from kuber_core.db import (
     bars_1d,
     countries,
     country_indicators,
+    index_members,
     ingest_runs,
     init_db,
     make_engine,
     securities,
     upsert,
 )
-from sqlalchemy import select, update
+from sqlalchemy import bindparam, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_ingest.providers import (
     binance,
     ecb,
     nse,
+    nse_indices,
     nse_prices,
     reference,
     sec,
@@ -79,6 +81,7 @@ async def load_security_master(engine: AsyncEngine | None = None) -> dict[str, i
             ("reference", lambda: save(reference.rows())),
             ("sec", lambda: _fetch_save(sec.fetch(client, settings.sec_user_agent), save)),
             ("nse", lambda: _fetch_save(nse.fetch(client), save)),
+            ("nse_indices", lambda: _save_index_members(engine, client)),
         ]
         for name, fn in sources:
             try:
@@ -191,3 +194,32 @@ async def load_countries(
                 log.exception("countries/%s failed", name)
                 results[name] = -1
     return results
+
+
+async def _save_index_members(engine: AsyncEngine, client: httpx.AsyncClient) -> int:
+    """Replace index membership and set NSE industry as `sector` for known securities."""
+    lists = await nse_indices.fetch(client)
+    async with engine.begin() as conn:
+        known = set((await conn.execute(select(securities.c.security_id))).scalars())
+        total = 0
+        sectors: dict[str, str] = {}
+        for code, rows in lists.items():
+            members = [r for r in rows if r["security_id"] in known]
+            await conn.execute(delete(index_members).where(index_members.c.index_code == code))
+            await upsert(
+                conn,
+                index_members,
+                [{"index_code": code, "security_id": r["security_id"]} for r in members],
+            )
+            total += len(members)
+            for r in members:
+                if r["industry"]:
+                    sectors.setdefault(r["security_id"], r["industry"])
+        if sectors:
+            await conn.execute(
+                update(securities)
+                .where(securities.c.security_id == bindparam("sid"))
+                .values(sector=bindparam("sector")),
+                [{"sid": k, "sector": v} for k, v in sectors.items()],
+            )
+    return total

@@ -365,3 +365,44 @@ class CountryDetailOut(BaseModel):
 class CountryDetailEnvelope(BaseModel):
     data: CountryDetailOut
     meta: Meta
+
+
+# ── Screener snapshot ─────────────────────────────────────────────────────────
+
+
+class SnapshotRow(BaseModel):
+    security_id: str
+    ticker: str
+    name: str
+    sector: str | None
+    indices: list[str]
+    last: float
+    as_of: str
+    chg_1d: float | None
+    ret_1w: float | None
+    ret_1m: float | None
+    ret_3m: float | None
+    ret_6m: float | None
+    ret_1y: float | None
+    ret_ytd: float | None
+    high_52w: float
+    low_52w: float
+    from_high: float | None
+    volume: float | None
+    traded_value: float | None
+    avg_value_20d: float | None
+    sma50_gap: float | None
+    sma200_gap: float | None
+    rsi14: float | None
+    bars: int
+
+
+class SnapshotOut(BaseModel):
+    market: str
+    as_of: str | None
+    rows: list[SnapshotRow]
+
+
+class SnapshotEnvelope(BaseModel):
+    data: SnapshotOut
+    meta: Meta

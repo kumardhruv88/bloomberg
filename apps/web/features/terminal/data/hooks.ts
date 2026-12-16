@@ -202,3 +202,14 @@ export function useCountry(code: string | null) {
     staleTime: 60 * 60_000,
   });
 }
+
+/** Per-security screening snapshot for a market (one request feeds EQS, SECT and IMAP). */
+export function useSnapshot(market: string) {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['snapshot', market],
+    queryFn: () => api.snapshot(market),
+    enabled: live,
+    staleTime: 15 * 60_000,
+  });
+}

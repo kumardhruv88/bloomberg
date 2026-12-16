@@ -57,3 +57,16 @@ async def test_load_security_master_isolates_failures(tmp_path: Path) -> None:
     assert ("nse", "failed") in runs
     assert ("sec", "success") in runs
     await engine.dispose()
+
+
+def test_nse_index_constituents_parse() -> None:
+    from kuber_ingest.providers import nse_indices
+
+    text = (
+        "\ufeffCompany Name,Industry,Symbol,Series,ISIN Code\n"
+        "ABB India Ltd.,Capital Goods,ABB,EQ,INE117A01022\n"
+        ",,,,\n"
+    )
+    rows = nse_indices.parse(text, "NIFTY500")
+    assert len(rows) == 1
+    assert rows[0]["index_code"] == "NIFTY500" and rows[0]["industry"] == "Capital Goods"

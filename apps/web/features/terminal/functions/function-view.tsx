@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
 import { CfView, FaView } from './fundamentals';
+import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
 import { EcoView, HelpView, SetView, TopView } from './info';
@@ -27,6 +28,9 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   CRYP: CrypView,
   GLCO: GlcoView,
   ECST: EcstView,
+  EQS: EqsView,
+  SECT: SectView,
+  IMAP: ImapView,
   CF: CfView,
   W: WView,
   WEI: WeiView,

@@ -74,6 +74,14 @@ bars_1d = Table(
     Index("ix_bars_1d_date", "date"),
 )
 
+# Index membership (e.g. NIFTY50 → constituents); refreshed wholesale per index.
+index_members = Table(
+    "index_members",
+    metadata,
+    Column("index_code", String(20), primary_key=True),
+    Column("security_id", String(12), primary_key=True),
+)
+
 # Countries (World Bank) and their annual indicators (see kuber_core.indicators).
 countries = Table(
     "countries",
