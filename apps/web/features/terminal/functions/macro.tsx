@@ -4,8 +4,16 @@ import { ApiError } from '@/lib/api/client';
 import { macroApi, type ApiEconomicRelease, type FredUnits } from '@/lib/api/macro';
 import { siteApi, type ApiCountryRates } from '@/lib/api/site';
 import { formatNumber, type PanelState } from '@kuber/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import {
+  diffSeries,
+  lastYears,
+  percentileOf,
+  stressLevel,
+  valueAgo,
+  type DatedSeries,
+} from '../data/gauges';
 import { useDataMode } from '../data/mode';
 import { useTerminal } from '../store';
 import { SampleEco } from './info';
@@ -613,4 +621,338 @@ export function CbnkView({ panel }: { panel: PanelState }) {
       </table>
     </ViewShell>
   );
+}
+
+// ── SPRD and FEAR: boards of FRED gauges ─────────────────────────────────────
+
+interface Gauge {
+  key: string;
+  label: string;
+  /** One FRED id, or two for a spread (first minus second). */
+  ids: [string] | [string, string];
+  unit: 'pp' | 'index' | 'pct';
+  hint: string;
+  /** For FEAR: a higher reading means more stress (true) or less (false). */
+  stressUp?: boolean;
+}
+
+const SPRD_GAUGES: Gauge[] = [
+  {
+    key: '2s10s',
+    label: 'US 10-year minus 2-year',
+    ids: ['T10Y2Y'],
+    unit: 'pp',
+    hint: 'Below zero (inverted) has preceded most US recessions',
+  },
+  {
+    key: '3m10y',
+    label: 'US 10-year minus 3-month',
+    ids: ['T10Y3M'],
+    unit: 'pp',
+    hint: "The Fed's preferred recession signal",
+  },
+  {
+    key: 'inus',
+    label: 'India 10-year minus US 10-year',
+    ids: ['INDIRLTLT01STM', 'GS10'],
+    unit: 'pp',
+    hint: 'Monthly. A narrower gap makes Indian bonds less attractive to foreign money',
+  },
+  {
+    key: 'mortgage',
+    label: '30-year mortgage minus 10-year Treasury',
+    ids: ['MORTGAGE30US', 'DGS10'],
+    unit: 'pp',
+    hint: 'Weekly. Wide when lenders price in risk or rate volatility',
+  },
+  {
+    key: 'ig',
+    label: 'Investment-grade corporate spread',
+    ids: ['BAMLC0A0CM'],
+    unit: 'pp',
+    hint: 'Extra yield on high-quality company bonds over Treasuries',
+  },
+  {
+    key: 'breakeven',
+    label: '10-year breakeven inflation',
+    ids: ['T10YIE'],
+    unit: 'pct',
+    hint: 'Inflation the bond market expects over ten years',
+  },
+];
+
+const FEAR_GAUGES: Gauge[] = [
+  {
+    key: 'vix',
+    label: 'VIX (S&P 500 implied volatility)',
+    ids: ['VIXCLS'],
+    unit: 'index',
+    hint: 'Above 30 is fear, below 15 is calm',
+    stressUp: true,
+  },
+  {
+    key: 'hy',
+    label: 'High-yield credit spread',
+    ids: ['BAMLH0A0HYM2'],
+    unit: 'pp',
+    hint: 'Extra yield on junk bonds; widens when default fears rise',
+    stressUp: true,
+  },
+  {
+    key: 'stlfsi',
+    label: 'St. Louis Fed Financial Stress Index',
+    ids: ['STLFSI4'],
+    unit: 'index',
+    hint: 'Weekly. Zero is normal; above zero is more stress than usual',
+    stressUp: true,
+  },
+  {
+    key: 'nfci',
+    label: 'Chicago Fed Financial Conditions',
+    ids: ['NFCI'],
+    unit: 'index',
+    hint: 'Weekly. Above zero means tighter than average conditions',
+    stressUp: true,
+  },
+  {
+    key: 'usd',
+    label: 'Broad US dollar index',
+    ids: ['DTWEXBGS'],
+    unit: 'index',
+    hint: 'A fast-rising dollar tightens money for the rest of the world',
+    stressUp: true,
+  },
+];
+
+const BOARD_WINDOWS = [
+  { key: '1Y', years: 1 },
+  { key: '5Y', years: 5 },
+  { key: '10Y', years: 10 },
+] as const;
+type BoardWindow = (typeof BOARD_WINDOWS)[number]['key'];
+
+function gaugeValue(v: number | null, unit: Gauge['unit']): string {
+  if (v === null || !Number.isFinite(v)) return '—';
+  if (unit === 'index') return fmt(v, 2);
+  return `${fmt(v, 2)}${unit === 'pct' ? '%' : ' pp'}`;
+}
+
+function gaugeChange(v: number | null, unit: Gauge['unit']): React.ReactNode {
+  if (v === null || !Number.isFinite(v)) return <span className="text-text-3">—</span>;
+  const tone = v > 0 ? 'text-up' : v < 0 ? 'text-down' : 'text-text-2';
+  return (
+    <span className={tone}>
+      {v > 0 ? '+' : ''}
+      {fmt(v, 2)}
+      {unit === 'index' ? '' : unit === 'pct' ? ' pp' : ' pp'}
+    </span>
+  );
+}
+
+function GaugeBoard({
+  panel,
+  gauges,
+  title,
+  stress,
+}: {
+  panel: PanelState;
+  gauges: Gauge[];
+  title: string;
+  stress?: boolean;
+}) {
+  const live = useLive();
+  const run = useTerminal((s) => s.run);
+  const ids = useMemo(() => [...new Set(gauges.flatMap((g) => g.ids))], [gauges]);
+  const queries = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['fred', id, 'lin'],
+      queryFn: ({ signal }: { signal: AbortSignal }) => macroApi.fredSeries(id, 'lin', signal),
+      enabled: live,
+      staleTime: 30 * 60_000,
+      retry: false,
+    })),
+  });
+  const [selected, setSelected] = useState(gauges[0]!.key);
+  const [win, setWin] = useState<BoardWindow>('5Y');
+
+  const byId = new Map(ids.map((id, i) => [id, queries[i]?.data?.data]));
+  const loading = queries.some((q) => q.isLoading);
+  const rows = gauges.map((g) => {
+    const parts = g.ids.map((id) => byId.get(id));
+    let series: DatedSeries | null = null;
+    if (parts.every(Boolean)) {
+      const [a, b] = parts as { dates: string[]; values: number[] }[];
+      series = b ? diffSeries(a!, b) : { dates: a!.dates, values: a!.values };
+    }
+    const last = series?.values.at(-1) ?? null;
+    const ten = series ? lastYears(series, 10) : null;
+    const pct = last !== null && ten ? percentileOf(ten.values, last) : null;
+    return {
+      g,
+      series,
+      last,
+      date: series?.dates.at(-1) ?? null,
+      m1: series && last !== null ? last - (valueAgo(series, 30) ?? NaN) : null,
+      y1: series && last !== null ? last - (valueAgo(series, 365) ?? NaN) : null,
+      pct,
+      spark: series ? lastYears(series, 1).values : [],
+    };
+  });
+  const failed = gauges.filter((g) => g.ids.some((id) => queries[ids.indexOf(id)]?.error));
+
+  const chosen = rows.find((r) => r.g.key === selected) ?? rows[0]!;
+  const points = useMemo(() => {
+    if (!chosen.series) return [];
+    const years = BOARD_WINDOWS.find((w) => w.key === win)!.years;
+    const s = lastYears(chosen.series, years);
+    return s.dates.map((t, i) => ({ time: t, value: s.values[i]! }));
+  }, [chosen.series, win]);
+
+  if (!live) return <LiveOnly what={title} />;
+  if (loading && rows.every((r) => !r.series)) return <ViewLoading />;
+
+  const scored = rows.filter((r) => r.g.stressUp !== undefined && r.pct !== null);
+  const avg =
+    scored.length > 0
+      ? scored.reduce((s, r) => s + (r.g.stressUp ? r.pct! : 1 - r.pct!), 0) / scored.length
+      : null;
+  const asOf = rows
+    .map((r) => r.date)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+
+  return (
+    <ViewShell
+      footer={
+        <ViewFooter
+          source="FRED, Federal Reserve Bank of St. Louis"
+          {...(asOf ? { asOf } : {})}
+          note="Percentile: where today sits in up to 10 years of history · pp = percentage points"
+        />
+      }
+    >
+      {stress && avg !== null && (
+        <div className="flex items-baseline gap-3 border-b border-line px-3 py-2">
+          <span className="text-[0.6875rem] text-text-2">Market stress</span>
+          <span
+            className={`text-[1.0625rem] font-semibold ${
+              avg >= 0.85
+                ? 'text-down'
+                : avg >= 0.6
+                  ? 'text-warn'
+                  : avg < 0.25
+                    ? 'text-up'
+                    : 'text-text'
+            }`}
+          >
+            {stressLevel(avg)}
+          </span>
+          <span className="font-mono text-[0.6875rem] text-text-3">
+            average gauge at the {Math.round(avg * 100)}th percentile of its history (up to 10
+            years)
+          </span>
+        </div>
+      )}
+      <table className="w-full text-[0.75rem]">
+        <thead>
+          <tr className="h-6 border-b border-line text-right text-[0.625rem] uppercase tracking-[0.06em] text-text-3">
+            <th scope="col" className="px-3 text-left font-semibold">
+              Gauge
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Latest
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              1 month
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              1 year
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Percentile
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              <span className="sr-only">Past year</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr
+              key={r.g.key}
+              onClick={() => setSelected(r.g.key)}
+              aria-selected={r.g.key === chosen.g.key}
+              className={`h-7 cursor-pointer border-b border-line text-right hover:bg-surface-2 ${
+                r.g.key === chosen.g.key ? 'bg-surface-2' : ''
+              }`}
+            >
+              <td className="px-3 text-left">
+                <span className="font-semibold text-text">{r.g.label}</span>
+                <span className="block text-[0.6875rem] text-text-3">{r.g.hint}</span>
+              </td>
+              <td className="px-3 font-mono tabular">{gaugeValue(r.last, r.g.unit)}</td>
+              <td className="px-3 font-mono tabular">{gaugeChange(r.m1, r.g.unit)}</td>
+              <td className="px-3 font-mono tabular">{gaugeChange(r.y1, r.g.unit)}</td>
+              <td className="px-3 font-mono tabular">
+                {r.pct === null ? '—' : `${Math.round(r.pct * 100)}%`}
+              </td>
+              <td className="px-3">{r.spark.length > 1 && <Sparkline values={r.spark} />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {failed.length > 0 && (
+        <p className="px-3 py-1 text-[0.6875rem] text-warn">
+          Not available right now: {failed.map((g) => g.label).join(', ')}.
+        </p>
+      )}
+
+      <div className="flex items-center gap-3 px-3 pt-3">
+        <SectionLabel>{chosen.g.label}</SectionLabel>
+        <div className="ml-auto flex gap-0.5" role="radiogroup" aria-label="Window">
+          {BOARD_WINDOWS.map((w) => (
+            <button
+              key={w.key}
+              role="radio"
+              aria-checked={win === w.key}
+              onClick={() => setWin(w.key)}
+              className={`rounded-sm px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold ${
+                win === w.key ? 'bg-ink-900 text-white' : 'text-text-2 hover:bg-surface-2'
+              }`}
+            >
+              {w.key}
+            </button>
+          ))}
+        </div>
+        {chosen.g.ids.length === 1 && (
+          <button
+            onClick={() => run(panel.id, `FRED id=${chosen.g.ids[0]}`)}
+            className="text-[0.6875rem] text-blue-600 hover:underline"
+          >
+            Open in FRED
+          </button>
+        )}
+      </div>
+      {points.length > 1 ? (
+        <LineChart
+          lines={[{ name: chosen.g.label, color: 'var(--series-1)', points }]}
+          height={220}
+          zeroLine={chosen.g.unit === 'pp' || chosen.g.key === 'stlfsi' || chosen.g.key === 'nfci'}
+        />
+      ) : (
+        <p className="px-3 pb-3 text-[0.6875rem] text-text-2">No data for this gauge.</p>
+      )}
+    </ViewShell>
+  );
+}
+
+/** SPRD: yield-curve, credit and cross-country rate spreads, with history. */
+export function SprdView({ panel }: { panel: PanelState }) {
+  return <GaugeBoard panel={panel} gauges={SPRD_GAUGES} title="Rate spread data" />;
+}
+
+/** FEAR: risk gauges and a plain-language stress reading from where they sit historically. */
+export function FearView({ panel }: { panel: PanelState }) {
+  return <GaugeBoard panel={panel} gauges={FEAR_GAUGES} title="Risk gauge data" stress />;
 }

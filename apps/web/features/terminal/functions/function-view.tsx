@@ -6,16 +6,16 @@ import { AgntView, NoteView } from './agents';
 import { AlrtView } from './alerts';
 import { LpView } from './launchpad';
 import { AskView, SummView } from './ask';
-import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
+import { CompView, CorrView, StatView, TechView, VolaView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
-import { ErnView, HdsView, RvView } from './company-data';
+import { AnrView, ErnView, HdsView, IpoView, RvView } from './company-data';
 import { CfView, DvdView, FaView, MgmtView } from './fundamentals';
 import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
 import { HelpView, SetView } from './info';
 import { GipView } from './intraday';
-import { CbnkView, EcoView, FredView } from './macro';
+import { CbnkView, EcoView, FearView, FredView, SprdView } from './macro';
 import { MostView, WeiView, WView } from './markets';
 import { CnView, NiView, NView, TopView } from './news';
 import { PortView, PrtuView, RiskView } from './portfolio';
@@ -60,6 +60,11 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   LP: LpView,
   DVD: DvdView,
   MGMT: MgmtView,
+  ANR: AnrView,
+  IPO: IpoView,
+  VOLA: VolaView,
+  SPRD: SprdView,
+  FEAR: FearView,
   GIP: GipView,
   NOTE: NoteView,
   AGNT: AgntView,

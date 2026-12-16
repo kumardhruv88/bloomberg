@@ -22,6 +22,7 @@ import type { ApiCloseSeries } from '@/lib/api/client';
 import { useMemo, useState } from 'react';
 import { useCloses, useMonitor, useStatus } from '../data/hooks';
 import { useDataMode } from '../data/mode';
+import { CONE_WINDOWS, logReturns, rollingVol, volCone } from '../data/volatility';
 import { numberSystemFor, priceDecimalsFor, type Bar } from '../data/source';
 import { LineChart, type LineSpec } from './line-chart';
 import { useSecurityView } from './security-view';
@@ -1190,6 +1191,173 @@ export function StatView() {
           ))}
         </tbody>
       </table>
+    </ViewShell>
+  );
+}
+
+// ── VOLA: realised volatility ─────────────────────────────────────────────────
+
+const WINDOW_LABEL: Record<number, string> = {
+  10: '2 weeks',
+  21: '1 month',
+  63: '3 months',
+  126: '6 months',
+  252: '1 year',
+};
+const VOLA_DAYS = 3 * 366 + 14;
+
+/** Today's value against its range (min to max), with the middle half shaded. */
+function ConeBar({ row }: { row: ReturnType<typeof volCone>[number] }) {
+  const span = row.max - row.min || 1;
+  const at = (v: number) => `${((v - row.min) / span) * 100}%`;
+  return (
+    <span className="relative inline-block h-2 w-40 rounded-sm bg-line align-middle" aria-hidden>
+      <span
+        className="absolute top-0 h-full rounded-sm bg-blue-600/30"
+        style={{ left: at(row.p25), width: `${((row.p75 - row.p25) / span) * 100}%` }}
+      />
+      <span className="absolute -top-0.5 h-3 w-px bg-text-3" style={{ left: at(row.median) }} />
+      <span
+        className="absolute -top-1 h-4 w-1 rounded-sm bg-amber-500"
+        style={{ left: `calc(${at(row.current)} - 2px)` }}
+      />
+    </span>
+  );
+}
+
+/**
+ * VOLA: realised volatility over 2 weeks to a year, set against its own three-year range
+ * (a volatility cone), with the 1- and 3-month history. Implied volatility is not free.
+ */
+export function VolaView({ panel }: { panel: PanelState }) {
+  const mode = useDataMode((s) => s.mode);
+  const { info, fallback } = useSecurityView(panel);
+  const sym = panel.security
+    ? formatSecurity(panel.security).replace(/ (CRYPTO|FX|GOVT|INDEX)$/, '')
+    : '';
+  const symbols = useMemo(() => (sym ? [sym] : []), [sym]);
+  const res = useCloses(symbols, VOLA_DAYS);
+  const perYear = info?.assetClass === 'CRYPTO' ? 365 : 252;
+
+  const calc = useMemo(() => {
+    const s = res.data?.data[0];
+    if (!s || s.closes.length < 40) return null;
+    const r = logReturns(s.closes);
+    const dates = s.dates.slice(s.dates.length - r.length);
+    const line = (w: number, name: string, color: string): LineSpec => {
+      const v = rollingVol(r, w, perYear);
+      const d = dates.slice(dates.length - v.length);
+      return { name, color, points: v.map((x, i) => ({ time: d[i]!, value: x * 100 })) };
+    };
+    return {
+      series: s,
+      cone: volCone(r, CONE_WINDOWS, perYear),
+      lines: [line(21, '1M', SERIES_VARS[0]!), line(63, '3M', SERIES_VARS[1]!)].filter(
+        (l) => l.points.length > 0,
+      ),
+      years: r.length / perYear,
+    };
+  }, [res.data, perYear]);
+  const fmt = useMemo(() => (v: number) => `${v.toFixed(0)}%`, []);
+
+  if (fallback || !info) return fallback;
+  if (mode === 'sample') return <LiveOnly />;
+  if (res.isLoading) return <ViewLoading />;
+  if (res.error) return <ViewMessage tone="error">{errorText(res.error)}</ViewMessage>;
+  if (!calc || calc.cone.length === 0)
+    return (
+      <ViewMessage>Not enough daily prices for {info.display} to measure volatility.</ViewMessage>
+    );
+
+  const byWindow = new Map(calc.cone.map((c) => [c.window, c]));
+  const tile = (w: number) => {
+    const c = byWindow.get(w);
+    return (
+      <KpiTile
+        key={w}
+        label={`${WINDOW_LABEL[w]} volatility`}
+        value={c ? formatPercent(c.current, { decimals: 1, signed: false }) : '—'}
+        sub={
+          c ? (
+            <span className="text-text-3">
+              higher than {formatPercent(c.percentile, { decimals: 0, signed: false })} of the time
+            </span>
+          ) : undefined
+        }
+      />
+    );
+  };
+
+  return (
+    <ViewShell
+      footer={
+        <ViewFooter
+          source={res.data?.meta.source}
+          asOf={res.data?.meta.as_of}
+          note={`Close-to-close, annualised over ${perYear} days · ${calc.years.toFixed(1)} years of history`}
+        />
+      }
+    >
+      <div className="grid grid-cols-2 @lg:grid-cols-4">{[21, 63, 126, 252].map(tile)}</div>
+
+      <SectionLabel>Volatility cone</SectionLabel>
+      <table className="w-full font-mono text-[0.75rem] tabular">
+        <thead>
+          <tr className="h-6 border-b border-line text-right font-sans text-[0.625rem] uppercase tracking-[0.06em] text-text-3">
+            <th scope="col" className="px-3 text-left font-semibold">
+              Window
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Now
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Low
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              25%
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              Median
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              75%
+            </th>
+            <th scope="col" className="px-3 font-semibold">
+              High
+            </th>
+            <th scope="col" className="px-3 text-left font-semibold">
+              <span className="sr-only">Range</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {calc.cone.map((c) => {
+            const p = (v: number) => formatPercent(v, { decimals: 1, signed: false });
+            const tone = c.current > c.p75 ? 'text-down' : c.current < c.p25 ? 'text-up' : '';
+            return (
+              <tr key={c.window} className="h-6 border-b border-line text-right">
+                <td className="px-3 text-left font-sans">{WINDOW_LABEL[c.window]}</td>
+                <td className={`px-3 font-semibold ${tone}`}>{p(c.current)}</td>
+                <td className="px-3 text-text-2">{p(c.min)}</td>
+                <td className="px-3 text-text-2">{p(c.p25)}</td>
+                <td className="px-3">{p(c.median)}</td>
+                <td className="px-3 text-text-2">{p(c.p75)}</td>
+                <td className="px-3 text-text-2">{p(c.max)}</td>
+                <td className="px-3 text-left">
+                  <ConeBar row={c} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="px-3 py-1 text-[0.6875rem] text-text-3">
+        The marker is today. Shaded: the middle half of the past three years. Red when volatility is
+        in its top quarter, green when in its bottom quarter.
+      </p>
+
+      <SectionLabel>Rolling volatility</SectionLabel>
+      <LineChart lines={calc.lines} format={fmt} height={220} />
     </ViewShell>
   );
 }

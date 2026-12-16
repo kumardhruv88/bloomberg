@@ -87,6 +87,24 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     keywords: ['ceo', 'board', 'officers'],
   },
   {
+    mnemonic: 'ANR',
+    name: 'Analyst Recommendations',
+    description: 'Buy, hold and sell ratings by month, with the consensus',
+    category: 'company',
+    requiresSecurity: true,
+    phase: 'P2',
+    keywords: ['analyst', 'rating', 'consensus', 'recommendation'],
+  },
+  {
+    mnemonic: 'IPO',
+    name: 'IPO Calendar',
+    description: 'Upcoming, priced and withdrawn US IPOs',
+    category: 'company',
+    requiresSecurity: false,
+    phase: 'P2',
+    keywords: ['ipo', 'listing', 'spac'],
+  },
+  {
     mnemonic: 'HDS',
     name: 'Holders & Insiders',
     description: 'Insider transactions (Form 4) with net buying and selling; 13F holders later',
@@ -285,6 +303,24 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     requiresSecurity: false,
     phase: 'P2',
   },
+  {
+    mnemonic: 'SPRD',
+    name: 'Rate Spreads',
+    description: 'Yield-curve and cross-country spreads over time: 2s10s, 3m10y, US-India',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P2',
+    keywords: ['spread', '2s10s', 'inversion', 'curve'],
+  },
+  {
+    mnemonic: 'FEAR',
+    name: 'Risk Gauges',
+    description: 'VIX, high-yield spread, dollar index and gold-to-copper',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P2',
+    keywords: ['vix', 'fear', 'stress', 'risk'],
+  },
   // News
   {
     mnemonic: 'TOP',
@@ -330,6 +366,15 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     category: 'analytics',
     requiresSecurity: false,
     phase: 'P1',
+  },
+  {
+    mnemonic: 'VOLA',
+    name: 'Volatility',
+    description: 'Realised volatility over several windows, with a volatility cone',
+    category: 'analytics',
+    requiresSecurity: true,
+    phase: 'P2',
+    keywords: ['volatility', 'vol', 'cone', 'risk'],
   },
   // Portfolio
   {

@@ -12,6 +12,7 @@ import type { ApiMeta } from '@/lib/api/client';
 import type {
   ApiCalendarRow,
   ApiInsiderTxn,
+  ApiIpo,
   ApiMetricItem,
   ApiPeerRow,
   ApiRecommendation,
@@ -37,6 +38,7 @@ import {
   useEarnings,
   useEarningsCalendar,
   useInsiders,
+  useIpoCalendar,
   useMetrics,
   usePeers,
 } from '../data/company-hooks';
@@ -1349,5 +1351,271 @@ export function DesKeyMetrics({ info }: { info: SecurityInfo }) {
         Finnhub · TTM unless stated · as of {formatAsOf(metrics.data?.meta.as_of) ?? DASH}
       </p>
     </div>
+  );
+}
+
+// ── ANR: analyst recommendations ──────────────────────────────────────────────
+
+/** Net change in buy-side votes (strong buy + buy) and the score between two months. */
+export function recoShift(
+  now: ApiRecommendation,
+  before: ApiRecommendation | undefined,
+): { buys: number; score: number | null } | null {
+  if (!before) return null;
+  const buys = now.strong_buy + now.buy - (before.strong_buy + before.buy);
+  const score = now.score !== null && before.score !== null ? now.score - before.score : null;
+  return { buys, score };
+}
+
+/**
+ * ANR: Wall Street recommendation counts by month, the consensus, and how it has moved.
+ * US listings, from Finnhub's recommendation trends.
+ */
+export function AnrView({ panel }: { panel: PanelState }) {
+  const { info, data, res, fallback } = useCompanyGuard(panel, useAnalysts);
+  if (fallback || !info || !data) return fallback;
+  const a = data.data;
+  const latest = a.latest;
+  if (!latest)
+    return <ViewMessage>No analyst recommendations are published for {info.display}.</ViewMessage>;
+  const tone = consensusTone(latest.score);
+  const m1 = recoShift(latest, a.trends[1]);
+  const m3 = recoShift(latest, a.trends[3]);
+  const buyShare = (latest.strong_buy + latest.buy) / (latest.total || 1);
+  const sellShare = (latest.sell + latest.strong_sell) / (latest.total || 1);
+  const move = (s: { buys: number; score: number | null } | null) =>
+    s === null ? (
+      DASH
+    ) : (
+      <span className={s.buys > 0 ? 'text-up' : s.buys < 0 ? 'text-down' : 'text-text-2'}>
+        {s.buys > 0 ? '+' : ''}
+        {s.buys} buy{Math.abs(s.buys) === 1 ? '' : 's'}
+      </span>
+    );
+
+  return (
+    <ViewShell
+      footer={<Footer meta={res.data?.meta} note="Score: 1 = strong buy, 5 = strong sell" />}
+    >
+      <div className="grid grid-cols-2 border-l border-line @2xl:grid-cols-4">
+        <KpiTile
+          label="Consensus"
+          value={<span className={DIR_TEXT[tone]}>{a.consensus ?? DASH}</span>}
+          sub={<span className="text-text-3">{latest.score?.toFixed(2) ?? DASH} / 5</span>}
+        />
+        <KpiTile
+          label="Analysts"
+          value={String(latest.total)}
+          sub={<span className="text-text-3">{latest.period.slice(0, 7)}</span>}
+        />
+        <KpiTile
+          label="Buy / sell"
+          value={`${pct(buyShare, 0)} / ${pct(sellShare, 0)}`}
+          sub={<span className="text-text-3">{pct(1 - buyShare - sellShare, 0)} hold</span>}
+        />
+        <KpiTile
+          label="Change"
+          value={move(m1)}
+          sub={
+            <span className="text-text-3">
+              1 month · 3 months {m3 ? `${m3.buys > 0 ? '+' : ''}${m3.buys}` : DASH}
+            </span>
+          }
+        />
+      </div>
+
+      <SectionLabel>By month</SectionLabel>
+      <table className="w-full font-mono text-[0.75rem] tabular">
+        <thead>
+          <tr className="h-6 border-b border-line text-right font-sans text-[0.625rem] uppercase tracking-[0.06em] text-text-3">
+            <th scope="col" className="px-3 text-left font-semibold">
+              Month
+            </th>
+            <th scope="col" className="w-[40%] px-3 text-left font-semibold">
+              Mix
+            </th>
+            {RECO_SEGMENTS.map((s) => (
+              <th key={s.key} scope="col" className="px-2 font-semibold">
+                {s.label}
+              </th>
+            ))}
+            <th scope="col" className="px-3 font-semibold">
+              Score
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.trends.map((t) => (
+            <tr key={t.period} className="h-6 border-b border-line text-right">
+              <td className="px-3 text-left">{t.period.slice(0, 7)}</td>
+              <td className="px-3">
+                <RecoBar r={t} />
+              </td>
+              {RECO_SEGMENTS.map((s) => (
+                <td key={s.key} className="px-2">
+                  {t[s.key] as number}
+                </td>
+              ))}
+              <td className={`px-3 ${DIR_TEXT[consensusTone(t.score)]}`}>
+                {t.score?.toFixed(2) ?? DASH}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="px-3 py-1.5 text-[0.6875rem] text-text-3">
+        Counts of published ratings each month. Price targets are not available on the free data
+        plan.
+      </p>
+    </ViewShell>
+  );
+}
+
+// ── IPO: calendar ─────────────────────────────────────────────────────────────
+
+const IPO_STATUS: Record<ApiIpo['status'], { label: string; tone: string }> = {
+  expected: { label: 'Expected', tone: 'text-blue-600' },
+  priced: { label: 'Priced', tone: 'text-up' },
+  filed: { label: 'Filed', tone: 'text-text-2' },
+  withdrawn: { label: 'Withdrawn', tone: 'text-down' },
+};
+
+function ipoPrice(r: ApiIpo): string {
+  if (r.price_low === null) return DASH;
+  return r.price_high !== null && r.price_high !== r.price_low
+    ? `${num(r.price_low)}–${num(r.price_high)}`
+    : num(r.price_low);
+}
+
+function isoDay(offset: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+/** IPO: US IPOs over the last and next 30 days. "IPO spac=0" hides blank-cheque companies. */
+export function IpoView({ panel }: { panel: PanelState }) {
+  const mode = useDataMode((s) => s.mode);
+  const [from] = useState(() => isoDay(-30));
+  const [to] = useState(() => isoDay(30));
+  const res = useIpoCalendar(from, to);
+  const [showSpacs, setShowSpacs] = useState(panel.args.spac !== '0');
+  const [status, setStatus] = useState<'all' | ApiIpo['status']>('all');
+  const run = useTerminal((s) => s.run);
+
+  if (mode !== 'live')
+    return (
+      <ViewMessage>
+        The IPO calendar comes from Finnhub through the KUBER API, which is offline.
+      </ViewMessage>
+    );
+  if (res.isLoading) return <ViewLoading />;
+  if (res.error && !res.data) return <ViewMessage tone="error">{errorText(res.error)}</ViewMessage>;
+  const all = res.data?.data.rows ?? [];
+  const rows = all.filter(
+    (r) => (showSpacs || !r.spac) && (status === 'all' || r.status === status),
+  );
+  const today = isoDay(0);
+  const upcoming = rows.filter((r) => r.date >= today);
+  const past = rows.filter((r) => r.date < today);
+  const counts = (s: ApiIpo['status']) => all.filter((r) => r.status === s).length;
+
+  const table = (list: ApiIpo[]) => (
+    <table className="w-full font-mono text-[0.75rem] tabular">
+      <thead>
+        <tr className="h-6 border-b border-line text-right font-sans text-[0.625rem] uppercase tracking-[0.06em] text-text-3">
+          <th scope="col" className="px-3 text-left font-semibold">
+            Date
+          </th>
+          <th scope="col" className="px-3 text-left font-semibold">
+            Company
+          </th>
+          <th scope="col" className="px-3 text-left font-semibold">
+            Status
+          </th>
+          <th scope="col" className="px-3 font-semibold">
+            Price
+          </th>
+          <th scope="col" className="px-3 font-semibold">
+            Shares
+          </th>
+          <th scope="col" className="px-3 font-semibold">
+            Deal size
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r) => (
+          <tr key={`${r.date}-${r.name}`} className="h-6 border-b border-line text-right">
+            <td className="px-3 text-left whitespace-nowrap">{shortDate(r.date)}</td>
+            <td className="max-w-[20rem] truncate px-3 text-left font-sans">
+              {r.symbol && r.status === 'priced' ? (
+                <button
+                  onClick={() => run(panel.id, `${r.symbol} US DES`)}
+                  className="mr-1.5 font-mono font-semibold hover:text-blue-600"
+                >
+                  {r.symbol}
+                </button>
+              ) : (
+                r.symbol && <span className="mr-1.5 font-mono font-semibold">{r.symbol}</span>
+              )}
+              {r.name}
+              {r.spac && <span className="ml-1.5 text-[0.625rem] text-text-3">SPAC</span>}
+              {r.exchange && (
+                <span className="ml-1.5 text-[0.625rem] text-text-3">{r.exchange}</span>
+              )}
+            </td>
+            <td className={`px-3 text-left font-sans ${IPO_STATUS[r.status].tone}`}>
+              {IPO_STATUS[r.status].label}
+            </td>
+            <td className="px-3">{ipoPrice(r)}</td>
+            <td className="px-3">{shares(r.shares)}</td>
+            <td className="px-3">{r.value !== null ? money(r.value, 1) : DASH}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
+  return (
+    <ViewShell footer={<Footer meta={res.data?.meta} note={`${from} to ${to}`} />}>
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-1.5 text-[0.6875rem]">
+        <Tabs
+          label="IPO status"
+          items={(['all', 'expected', 'priced', 'filed', 'withdrawn'] as const).map((k) => ({
+            key: k,
+            label: `${k === 'all' ? 'All' : IPO_STATUS[k].label} ${k === 'all' ? all.length : counts(k)}`,
+          }))}
+          value={status}
+          onChange={setStatus}
+        />
+        <label className="ml-auto flex items-center gap-1.5 text-text-2">
+          <input
+            type="checkbox"
+            checked={showSpacs}
+            onChange={(e) => setShowSpacs(e.target.checked)}
+          />
+          Include SPACs
+        </label>
+      </div>
+      {rows.length === 0 ? (
+        <p className="p-4 text-[0.75rem] text-text-2">No IPOs match these filters.</p>
+      ) : (
+        <>
+          {upcoming.length > 0 && (
+            <>
+              <SectionLabel>Coming up ({upcoming.length})</SectionLabel>
+              {table([...upcoming].reverse())}
+            </>
+          )}
+          {past.length > 0 && (
+            <>
+              <SectionLabel>Last 30 days ({past.length})</SectionLabel>
+              {table(past)}
+            </>
+          )}
+        </>
+      )}
+    </ViewShell>
   );
 }

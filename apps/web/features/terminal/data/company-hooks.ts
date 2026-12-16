@@ -63,6 +63,17 @@ export function useEarningsCalendar(from: string, to: string, universe: Calendar
   });
 }
 
+export function useIpoCalendar(from: string, to: string) {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['ipo-calendar', from, to],
+    queryFn: ({ signal }) => terminalApi.ipoCalendar({ from, to }, signal),
+    enabled: live,
+    staleTime: 60 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
 export function useInsiders(info: SecurityInfo | null | undefined) {
   const { enabled } = useCompanyAvailability(info);
   return useQuery({

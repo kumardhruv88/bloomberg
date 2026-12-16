@@ -203,6 +203,26 @@ export interface ApiPeers {
   rows: ApiPeerRow[];
 }
 
+export interface ApiIpo {
+  date: string;
+  symbol: string | null;
+  name: string;
+  exchange: string | null;
+  status: 'expected' | 'priced' | 'filed' | 'withdrawn';
+  price_low: number | null;
+  price_high: number | null;
+  shares: number | null;
+  value: number | null;
+  spac: boolean;
+}
+
+export interface ApiIpoCalendar {
+  start: string;
+  end: string;
+  total: number;
+  rows: ApiIpo[];
+}
+
 const sec = (id: string) => `/securities/${encodeURIComponent(id)}`;
 
 export const terminalApi = {
@@ -224,6 +244,9 @@ export const terminalApi = {
     params: { from?: string; to?: string; universe?: CalendarUniverse },
     signal?: AbortSignal,
   ) => get<Envelope<ApiEarningsCalendar>>('/calendar/earnings', params, signal),
+
+  ipoCalendar: (params: { from?: string; to?: string }, signal?: AbortSignal) =>
+    get<Envelope<ApiIpoCalendar>>('/calendar/ipo', params, signal),
 
   insiders: (id: string, signal?: AbortSignal) =>
     get<Envelope<ApiInsiders>>(`${sec(id)}/insiders`, {}, signal),
