@@ -1,0 +1,3 @@
+# Reviewed false positive: a Finnhub metric name ("totalDebt/totalEquityQuarterly") in a config
+# object, not a credential. The field has since been renamed; this covers the original commit.
+0cf678002040e1aca46973b2318a42dfaeb201cf:apps/web/features/compare/price-tab.tsx:generic-api-key:410

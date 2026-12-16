@@ -358,3 +358,14 @@ def test_document_embeddings_stay_within_the_minute_budget(client: TestClient) -
     # Queries still get through: they use the headroom kept above the document budget.
     assert asyncio.run(emb.embed(["query"], "RETRIEVAL_QUERY")) is not None
     assert route.call_count == 3
+
+
+def test_first_news_sync_runs_on_a_freshly_booted_machine(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Monotonic time counts from boot, so on a new CI runner or container it is near zero.
+    rag = _rag(client, None)
+    monkeypatch.setattr("kuber_api.rag.service.time.monotonic", lambda: 5.0)
+    assert rag._news_synced == float("-inf")
+    asyncio.run(rag.sync_news())
+    assert rag._news_synced == 5.0

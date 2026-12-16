@@ -331,7 +331,7 @@ function StageBody({
           series={assets.map((a) => ({ name: a.symbol, color: a.color }))}
           rows={FUNDAMENTALS.map((f) => ({
             ...f,
-            values: metrics.map((m) => metricValue(m, f.key)),
+            values: metrics.map((m) => metricValue(m, f.metric)),
           }))}
         />
       );
@@ -378,41 +378,46 @@ function StageBody({
   }
 }
 
-const FUNDAMENTALS: (Omit<BarRow, 'values'> & { key: string })[] = [
-  { key: 'peTTM', label: 'Price / earnings', format: (v) => `${num(v, 1)}×`, better: 'lower' },
-  { key: 'psTTM', label: 'Price / sales', format: (v) => `${num(v, 1)}×`, better: 'lower' },
+const FUNDAMENTALS: (Omit<BarRow, 'values'> & { metric: string })[] = [
+  { metric: 'peTTM', label: 'Price / earnings', format: (v) => `${num(v, 1)}×`, better: 'lower' },
+  { metric: 'psTTM', label: 'Price / sales', format: (v) => `${num(v, 1)}×`, better: 'lower' },
   {
-    key: 'grossMarginTTM',
+    metric: 'grossMarginTTM',
     label: 'Gross margin',
     format: (v) => fractionPct(v, 1),
     better: 'higher',
   },
   {
-    key: 'netProfitMarginTTM',
+    metric: 'netProfitMarginTTM',
     label: 'Net margin',
     format: (v) => fractionPct(v, 1),
     better: 'higher',
   },
-  { key: 'roeTTM', label: 'Return on equity', format: (v) => fractionPct(v, 1), better: 'higher' },
   {
-    key: 'revenueGrowthTTMYoy',
+    metric: 'roeTTM',
+    label: 'Return on equity',
+    format: (v) => fractionPct(v, 1),
+    better: 'higher',
+  },
+  {
+    metric: 'revenueGrowthTTMYoy',
     label: 'Revenue growth',
     format: (v) => signedPct(v, 1),
     better: 'higher',
   },
   {
-    key: 'currentDividendYieldTTM',
+    metric: 'currentDividendYieldTTM',
     label: 'Dividend yield',
     format: (v) => fractionPct(v, 2),
     better: 'higher',
   },
   {
-    key: 'totalDebt/totalEquityQuarterly',
+    metric: 'totalDebt/totalEquityQuarterly',
     label: 'Debt / equity',
     format: (v) => `${num(v, 2)}×`,
     better: 'lower',
   },
-  { key: 'beta', label: 'Beta (market sensitivity)', format: (v) => num(v, 2) },
+  { metric: 'beta', label: 'Beta (market sensitivity)', format: (v) => num(v, 2) },
 ];
 
 export function metricValue(m: ApiMetrics | undefined, key: string): number | null {

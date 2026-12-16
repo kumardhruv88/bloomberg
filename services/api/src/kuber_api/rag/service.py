@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -149,7 +150,9 @@ class Rag:
         self._embedder = embedder
         self._backfill = backfill
         self._locks: dict[str, asyncio.Lock] = {}
-        self._news_synced = 0.0
+        # -inf, not 0: monotonic time starts near zero on a freshly booted machine, and the first
+        # sync must never be mistaken for one that just ran.
+        self._news_synced = -math.inf
 
     # ── indexing ─────────────────────────────────────────────────────────────
 
