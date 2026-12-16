@@ -16,10 +16,10 @@ data source or more work · **Out** = not feasible with free data.
 | Price charts           | Candles, indicators, overlays                     | `GP`, `HP`                            | **Live** (daily) · `GIP` intraday **Later**                            |
 | Financial analysis     | Income, balance, cash flow, ratios                | `FA`                                  | **Live** (SEC XBRL, US filers)                                         |
 | Filings                | 10-K, 10-Q, 8-K, proxies                          | `CF`                                  | **Live** (EDGAR)                                                       |
-| Company news           | Headlines per company                             | `CN`                                  | **Next** (Finnhub company news)                                        |
-| Earnings               | History, calendar, surprises                      | `ERN`                                 | **Next** (Finnhub calendar)                                            |
-| Holders and insiders   | 13F holders, Form 4 insiders                      | `HDS`                                 | **Next** (Finnhub / EDGAR Form 4)                                      |
-| Peers / relative value | Comparable companies table                        | `RV`                                  | **Next** (Finnhub peers + fundamentals)                                |
+| Company news           | Headlines per company                             | `CN`                                  | **Live** (Finnhub company news, news-flow chart)                                        |
+| Earnings               | History, calendar, surprises                      | `ERN`                                 | **Live** (Finnhub: history, surprises, next date, market calendar)                                            |
+| Holders and insiders   | 13F holders, Form 4 insiders                      | `HDS`                                 | **Live** insiders (Finnhub Form 4) · 13F holders **Later**                                      |
+| Peers / relative value | Comparable companies table                        | `RV`                                  | **Live** (Finnhub peers + metrics, sortable)                                |
 | Analyst view           | Recommendations, targets                          | in `DES`                              | **Next** (Finnhub recommendations)                                     |
 | Dividends and splits   | Corporate actions history                         | `DVD`                                 | **Later**                                                              |
 | Management             | Executives and board                              | `MGMT`                                | **Later** (LLM over proxy filings)                                     |
@@ -40,7 +40,7 @@ data source or more work · **Out** = not feasible with free data.
 | Central banks          | Policy rates                                      | `CBNK`                                | **Next** (FRED)                                                        |
 | Economic data          | Any macro series                                  | `FRED`, `ECST`                        | `ECST` **Live** (World Bank, 217 countries) · `FRED` **Next**          |
 | Economic calendar      | Upcoming releases                                 | `ECO`                                 | **Next** (FRED release dates)                                          |
-| News                   | Top stories, search, topics                       | `TOP`, `N`, `NI`                      | **Next** in terminal · **Live** on the website (NewsData, Finnhub)     |
+| News                   | Top stories, search, topics                       | `TOP`, `N`, `NI`                      | **Live** (NewsData, Finnhub; topic, country and keyword filters)     |
 | Correlation            | Cross-asset correlation                           | `CORR`                                | **Live**                                                               |
 | Portfolio              | Holdings, P&L, risk, optimiser                    | `PORT`, `PRTU`, `RISK`, `OPT`         | **Later**                                                              |
 | Backtesting            | Test a rule or screen                             | `BT`                                  | **Later**                                                              |

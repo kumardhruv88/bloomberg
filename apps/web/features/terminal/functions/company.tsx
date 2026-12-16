@@ -11,6 +11,7 @@ import {
   type SeriesResult,
 } from '../data/source';
 import { useTerminal } from '../store';
+import { DesAnalysts, DesKeyMetrics } from './company-data';
 import { DesFundamentals } from './fundamentals';
 import { useSecurityView } from './security-view';
 import {
@@ -84,6 +85,9 @@ const DES_MENU: { key: string; label: string; fn: string }[] = [
   { key: '4', label: 'Financial analysis', fn: 'FA' },
   { key: '5', label: 'Company filings', fn: 'CF' },
   { key: '6', label: 'Company news', fn: 'CN' },
+  { key: '7', label: 'Earnings', fn: 'ERN' },
+  { key: '8', label: 'Peer comparison', fn: 'RV' },
+  { key: '9', label: 'Insider activity', fn: 'HDS' },
 ];
 
 export function DesView({ panel }: { panel: PanelState }) {
@@ -170,25 +174,29 @@ export function DesView({ panel }: { panel: PanelState }) {
                 </div>
               ))}
           </dl>
+          <DesKeyMetrics info={info} />
           {info.assetClass === 'EQUITY' && <DesFundamentals info={info} quote={quote} />}
         </div>
-        <nav aria-label="Related functions">
-          <SectionLabel>Related functions</SectionLabel>
-          <ol className="px-3 font-mono text-[0.75rem]">
-            {DES_MENU.map((m) => (
-              <li key={m.key}>
-                <button
-                  onClick={() => run(panel.id, `${commandRef(info)} ${m.fn}`)}
-                  className="flex w-full gap-2 rounded-sm px-1 py-0.5 text-left hover:bg-amber-50"
-                >
-                  <span className="w-4 text-amber-text">{m.key})</span>
-                  <span className="flex-1">{m.label}</span>
-                  <span className="font-semibold text-blue-600">{m.fn}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <aside>
+          <nav aria-label="Related functions">
+            <SectionLabel>Related functions</SectionLabel>
+            <ol className="px-3 font-mono text-[0.75rem]">
+              {DES_MENU.map((m) => (
+                <li key={m.key}>
+                  <button
+                    onClick={() => run(panel.id, `${commandRef(info)} ${m.fn}`)}
+                    className="flex w-full gap-2 rounded-sm px-1 py-0.5 text-left hover:bg-amber-50"
+                  >
+                    <span className="w-4 text-amber-text">{m.key})</span>
+                    <span className="flex-1">{m.label}</span>
+                    <span className="font-semibold text-blue-600">{m.fn}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <DesAnalysts info={info} />
+        </aside>
       </div>
     </ViewShell>
   );

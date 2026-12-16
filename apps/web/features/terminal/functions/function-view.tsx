@@ -4,12 +4,14 @@ import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
 import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
+import { ErnView, HdsView, RvView } from './company-data';
 import { CfView, FaView } from './fundamentals';
 import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
-import { EcoView, HelpView, SetView, TopView } from './info';
+import { EcoView, HelpView, SetView } from './info';
 import { MostView, WeiView, WView } from './markets';
+import { CnView, NiView, NView, TopView } from './news';
 import { ComingSoon } from './ui';
 
 /** Function module registry: mnemonic → view. Unregistered functions show their roadmap note. */
@@ -36,8 +38,12 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   WEI: WeiView,
   MOST: MostView,
   TOP: TopView,
-  N: TopView,
-  CN: TopView,
+  N: NView,
+  NI: NiView,
+  CN: CnView,
+  ERN: ErnView,
+  HDS: HdsView,
+  RV: RvView,
   ECO: EcoView,
   HELP: HelpView,
   SET: SetView,

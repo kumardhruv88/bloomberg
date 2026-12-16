@@ -71,7 +71,7 @@ export function ViewShell({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="@container flex min-h-full flex-col">
       <div className="flex-1">{children}</div>
       {footer ?? <ViewFooter sample />}
     </div>

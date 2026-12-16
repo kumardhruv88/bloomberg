@@ -86,7 +86,7 @@ Standard envelope. Growth rates, yields and rates are **percent** (3.2 = 3.2%); 
 | GET | `/securities/{id}/profile` | SEC company profile, shares outstanding, public float. DES |
 | GET | `/securities/{id}/financials?period=annual\|quarterly&limit=10` | Income, balance, cash flow, ratios from XBRL. FA |
 | GET | `/securities/{id}/filings?group=&form=&limit=` | SEC filing index with document links. CF |
-| GET | Planned: `/securities/{id}/peers` · `/holders` · `/insiders` · `/earnings` |
+| GET | Built: `/securities/{id}/news` · `/earnings` · `/insiders` · `/peers` · `/analysts` · `/metrics`, see Company data below. Planned: `/holders` (13F) |
 | GET | `/filings/{accession}` · `/filings/{accession}/sections/{item}` |
 
 ### Macro & news

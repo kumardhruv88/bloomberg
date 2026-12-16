@@ -71,7 +71,7 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
   {
     mnemonic: 'CN',
     name: 'Company News',
-    description: 'News for the loaded security',
+    description: 'Headlines for the loaded security, with news-flow chart',
     category: 'news',
     requiresSecurity: true,
     phase: 'P0',
@@ -88,21 +88,23 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
   },
   {
     mnemonic: 'HDS',
-    name: 'Holders',
-    description: 'Institutional holders and insider transactions',
+    name: 'Holders & Insiders',
+    description: 'Insider transactions (Form 4) with net buying and selling; 13F holders later',
     category: 'company',
     requiresSecurity: true,
     phase: 'P1',
-    keywords: ['ownership', '13f', 'insiders'],
+    keywords: ['ownership', '13f', 'insiders', 'form 4', 'insider buying'],
   },
   {
     mnemonic: 'ERN',
     name: 'Earnings',
-    description: 'Earnings history, surprises and calendar',
+    description:
+      'Earnings history, EPS surprises and next report date; without a security, the earnings calendar',
     category: 'company',
-    requiresSecurity: true,
+    // Without a security ERN shows the market-wide earnings calendar.
+    requiresSecurity: false,
     phase: 'P1',
-    keywords: ['eps', 'results'],
+    keywords: ['eps', 'results', 'surprise', 'earnings calendar', 'reporting'],
   },
   {
     mnemonic: 'DVD',
@@ -116,11 +118,11 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
   {
     mnemonic: 'RV',
     name: 'Relative Value',
-    description: 'Peer comparison table',
+    description: 'Peer comparison: price, valuation multiples, margins and growth',
     category: 'company',
     requiresSecurity: true,
     phase: 'P1',
-    keywords: ['peers', 'comps', 'comparables'],
+    keywords: ['peers', 'comps', 'comparables', 'valuation', 'multiples'],
   },
   // Price & charts
   {
@@ -288,7 +290,7 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
   {
     mnemonic: 'N',
     name: 'News Search',
-    description: 'All news and search',
+    description: 'Search all news by keyword, topic and country',
     category: 'news',
     requiresSecurity: false,
     phase: 'P0',
@@ -301,6 +303,7 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     category: 'news',
     requiresSecurity: false,
     phase: 'P1',
+    keywords: ['topics', 'industry', 'sector news', 'crypto', 'm&a'],
   },
   // Analytics
   {
