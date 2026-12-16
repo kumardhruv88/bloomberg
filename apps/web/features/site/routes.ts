@@ -212,7 +212,7 @@ export const ROUTES = {
     title: 'Calculators',
     summary:
       'Loan and EMI, property affordability, salary equivalence, currency conversion and “what if I had invested”.',
-    live: false,
+    live: true,
     step: 11,
     planned: [
       'Loan and EMI calculator with each country’s own rates',
