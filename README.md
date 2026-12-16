@@ -306,11 +306,15 @@ npm run dev -w @kuber/web                            # terminal 2 → http://loc
 npx turbo run typecheck test build                    # web: types, 320+ unit tests, production build
 pytest py services                                    # Python: 280+ tests, models scripted
 ruff check . && ruff format --check . && mypy py/kuber_core/src services/api/src services/ingest/src
+python -m kuber_api.evals --base-url http://localhost:8000/v1   # grade the AI on 32 golden questions
 ```
 
-- **600+ automated tests** across the web app, the shared packages, the API (guardrails, gateway,
+- **650+ automated tests** across the web app, the shared packages, the API (guardrails, gateway,
   agents, advisor, RAG, voice) and ingestion. AI tests use scripted models, so they are
   deterministic and cost nothing.
+- **AI evals**: a golden set of 32 questions (numbers, documents, navigation, refusals, advice)
+  graded from each answer's trace, with gates per category, weekly in GitHub Actions
+  ([docs/24](docs/24-ai-architecture.md#evals-the-golden-question-set-evals)).
 - **Strict typing** in both languages; CI blocks on formatting, lint, types, tests, build and
   secret scanning.
 - **Accessibility and performance**: keyboard focus everywhere, reduced motion respected, 3D scenes

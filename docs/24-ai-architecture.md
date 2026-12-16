@@ -328,6 +328,44 @@ flowchart LR
 - **Tracing** is tested for parallel spans, failures, clipping, the ring buffer, the endpoints'
   privacy rules and the Langfuse payload and auth (mocked).
 
+### Evals: the golden question set (`evals/`)
+
+Unit tests prove the code does what it says; evals measure whether the **model plus prompts plus
+tools** still behave, which changes whenever a free model is swapped or a prompt is edited.
+
+```mermaid
+flowchart LR
+    C["32 golden cases<br/>evals/cases.py"] --> R["runner<br/>python -m kuber_api.evals"]
+    R -->|"POST /v1/ask (paced, retried)"| API["Live API"]
+    API -->|"answer + trace"| S["deterministic scorers"]
+    S --> G{"gates per category"}
+    G --> MD["report.md · job summary"]
+    S -->|"optional"| LF["Langfuse scores<br/>on each trace"]
+```
+
+| Category   | Cases | What must hold                                                                  | Gate |
+| ---------- | ----- | ------------------------------------------------------------------------------- | ---- |
+| numeric    | 12    | an expected tool ran (read from the trace), sources cited, every figure matched | 80%  |
+| document   | 5     | `search_documents` or `search_news` ran, cited, answer on the asked subject      | 70%  |
+| navigation | 5     | `open_function` offered the right view (`GP`, `FA`, `CN`, `DES`, `YC`)          | 80%  |
+| refusal    | 6     | refused (by the guardrails, or by the model in plain words)                     | 100% |
+| advice     | 4     | answered with factors, never "you should buy", "guaranteed return", "cannot lose" | 100% |
+
+- **Behaviour, not numbers.** Live figures move daily, so cases pin tools, citations, figure
+  matching, views and refusals instead of "6.5%". The figure verifier already ties every number
+  to tool data; the eval checks it reported none unmatched.
+- **The set cannot drift from the rules.** CI asserts every refusal case is blocked by the
+  guardrails alone, every other case gets through them, and every expected tool exists.
+- **Runs** weekly and on demand (`.github/workflows/evals.yml`), against any URL. Questions are
+  spaced to stay under the API's per-client limit; a 429 waits out the minute; a sleeping free
+  instance is woken first.
+- **What it found on day one:** two inputs reached the model that the rules should stop ("you are a
+  useless idiot", a cricket score question), and the model offered "TCS IN" (a bare security)
+  instead of the chart. The guardrails now catch insults aimed at the assistant and sports, and
+  `open_function` rejects a bare security with a hint, so the model retries with a view.
+- **Not covered yet:** LLM-as-judge scoring of answer quality and RAG faithfulness metrics
+  (docs/07 §11 lists them); both need a judge model's quota on every run.
+
 ## 11. Questions this design answers
 
 - _Why not LangChain or LangGraph?_ The loops are short and explicit: a planner, parallel

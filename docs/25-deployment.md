@@ -130,6 +130,12 @@ Without them, each job logs that it skipped and exits cleanly. Run a job by hand
 of the daily job fails, run `kuber-ingest prices --source nse` from your own machine against the
 Neon URL.
 
+`.github/workflows/evals.yml` grades Ask KUBER on the golden question set every **Monday at
+04:30 UTC** against the public API, and on demand from **Run workflow** (pick another API URL or a
+few categories). It needs no secrets; add `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` as
+secrets to attach each case's pass or fail to its trace in Langfuse. A run keeps the free Render
+instance awake for about ten minutes and spends a few dozen free model calls.
+
 ## 7. Check the deployment
 
 1. `GET /v1/health` on Render returns OK.
