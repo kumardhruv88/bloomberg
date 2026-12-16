@@ -28,6 +28,6 @@ def test_openapi_served() -> None:
 def test_cors_allows_local_web() -> None:
     res = client.options(
         "/v1/health",
-        headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET"},
+        headers={"Origin": "http://localhost:8732", "Access-Control-Request-Method": "GET"},
     )
-    assert res.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert res.headers.get("access-control-allow-origin") == "http://localhost:8732"

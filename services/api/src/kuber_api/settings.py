@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     env: str = Field(default="local", alias="KUBER_ENV")
     database_url: str = DEFAULT_DATABASE_URL
     redis_url: str = "redis://localhost:6379/0"
-    cors_origins: list[str] = Field(default=["http://localhost:3000"], alias="KUBER_CORS_ORIGINS")
+    cors_origins: list[str] = Field(default=["http://localhost:8732"], alias="KUBER_CORS_ORIGINS")
 
 
 @lru_cache
