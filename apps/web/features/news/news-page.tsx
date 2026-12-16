@@ -14,6 +14,8 @@ import {
   SecondarySkeleton,
   SecondaryStory,
 } from './article';
+import { Button } from '@/features/site/ui';
+import { CountryGlance } from './country-glance';
 import { CountryPicker } from './country-picker';
 import { flagUrl, isUnavailable, POPULAR_COUNTRIES, useCountryOptions, useNewsFeed } from './data';
 import {
@@ -97,6 +99,7 @@ export function NewsPage() {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-6" aria-label="More news">
+          {filters.country && <CountryGlance iso2={filters.country} />}
           <div data-reveal>
             <MarketsWire />
           </div>
@@ -481,17 +484,13 @@ function Feed({
         title="News is unavailable right now"
         body={
           isUnavailable(feed.error)
-            ? 'Our headline service is taking a short break. The markets wire may still be live, and fresh stories will be back here shortly.'
+            ? 'Our headline service is taking a short break. The markets wire may still be working, and fresh stories will be back here shortly.'
             : 'Headlines for this selection didn’t load. Try another topic or country, or try again in a few minutes.'
         }
         action={
-          <button
-            type="button"
-            onClick={() => feed.refetch()}
-            className="btn-sheen min-h-[46px] rounded-[10px] border border-black/[0.08] bg-[linear-gradient(180deg,#4fd672,#34c759)] px-[22px] text-[15px] font-medium text-white shadow-btn transition-[translate] duration-150 hover:-translate-y-px"
-          >
+          <Button variant="leaf" onClick={() => void feed.refetch()} loading={feed.isRefetching}>
             Try again
-          </button>
+          </Button>
         }
       />
     );
@@ -556,14 +555,14 @@ function Feed({
 
       <div className="mt-8 flex flex-col items-center gap-2">
         {feed.hasNextPage ? (
-          <button
-            type="button"
-            onClick={() => feed.fetchNextPage()}
-            disabled={feed.isFetchingNextPage}
-            className="btn-sheen group min-h-[46px] min-w-52 rounded-[10px] border border-black/[0.08] bg-[linear-gradient(180deg,#2b2f2d,#0b0d0c)] px-[22px] text-[15px] font-medium text-white shadow-btn transition-[translate] duration-150 hover:-translate-y-px disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0"
+          <Button
+            variant="ink"
+            className="min-w-52"
+            onClick={() => void feed.fetchNextPage()}
+            loading={feed.isFetchingNextPage}
           >
-            {feed.isFetchingNextPage ? 'Loading more stories…' : 'Load more stories'}
-          </button>
+            {feed.isFetchingNextPage ? 'Loading more stories' : 'Load more stories'}
+          </Button>
         ) : (
           <p className="text-[0.88rem] text-site-ink-faint">You’re all caught up.</p>
         )}

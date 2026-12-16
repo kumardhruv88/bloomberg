@@ -5,7 +5,7 @@ import { NewsPage, NewsPageFallback } from '@/features/news/news-page';
 export const metadata: Metadata = {
   title: 'News',
   description:
-    'Economic, business, technology and AI headlines from every country, filtered by topic, plus a live markets wire.',
+    'Economic, business, technology and AI headlines from every country, filtered by topic, plus a markets wire.',
 };
 
 export default function Page() {

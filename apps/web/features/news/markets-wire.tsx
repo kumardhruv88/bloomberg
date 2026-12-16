@@ -66,7 +66,7 @@ export function MarketsWire({ limit = 7 }: { limit?: number }) {
       aria-labelledby={`${id}-h`}
       className="bg-forest relative isolate overflow-hidden rounded-card p-5 shadow-card sm:p-6"
     >
-      {/* slow drifting light (§4.4 sage-dark live card) */}
+      {/* slow drifting light (§4.4 sage-dark card) */}
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-1/4 -z-10 bg-[radial-gradient(30%_30%_at_50%_50%,rgba(255,255,255,0.12),transparent_70%)] motion-safe:animate-[wire-drift_14s_ease-in-out_infinite_alternate]"
