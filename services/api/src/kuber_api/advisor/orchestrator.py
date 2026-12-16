@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field, ValidationError
 from kuber_api.advisor.tools import EXTRA_DATA_TOOLS, PLANNING_TOOLS, Session, portfolio_tool
 from kuber_api.ai.gateway import Gateway, GatewayLlm, model_names
 from kuber_api.ai.guardrails import POLICY, check_input, check_output
+from kuber_api.ai.tracing import span
 from kuber_api.ask.agent import Agent, Ledger
 from kuber_api.ask.llm import LlmUnavailable
 from kuber_api.ask.tools import TOOLS, InternalApi, Tool
@@ -395,7 +396,9 @@ class Advisor:
 
         question = verdict.text
         context = f"Today is {self._today.isoformat()}. {profile_line(inp.profile, inp.holdings)}."
-        plan = await self._plan(question, context, bool(inp.holdings))
+        with span("step", "planner") as planning:
+            plan = await self._plan(question, context, bool(inp.holdings))
+            planning.set(intent=plan.intent, source=plan.source, team=len(plan.specialists))
         await emit(
             "plan",
             {
@@ -439,7 +442,8 @@ class Advisor:
             )
             return
 
-        report = await self._lead_report(question, context, usable, ledger, inp)
+        with span("step", "lead report", sources=len(ledger.citations)):
+            report = await self._lead_report(question, context, usable, ledger, inp)
         known = {c.id: c for c in ledger.citations}
         used = cited_ids(
             " ".join(report_strings(report)) + " " + " ".join(c.cite for c in report.cards)
@@ -497,7 +501,8 @@ class Advisor:
 
         try:
             # Rotate the starting model so parallel specialists spread across free quotas.
-            text = await self._gw.run(job, tokens=3500, max_tokens=700, skip=index)
+            with span("agent", role, tools=len(tools)):
+                text = await self._gw.run(job, tokens=3500, max_tokens=700, skip=index)
         except LlmUnavailable as exc:
             log.warning("Advisor specialist %s failed: %s", role, exc)
             await emit("agent", {"role": role, "status": "failed"})

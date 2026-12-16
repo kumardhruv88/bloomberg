@@ -98,7 +98,13 @@ def test_full_run_streams_plan_agents_tools_and_a_checked_report(client: TestCli
     assert res.headers["content-type"].startswith("text/event-stream")
     events = _events(res.text)
     names = [e for e, _ in events]
-    assert names[0] == "plan" and names[-1] == "done"
+    assert names[0] == "plan" and names[-2:] == ["trace", "done"]
+    trace = next(d for e, d in events if e == "trace")
+    assert trace["name"] == "advisor" and trace["status"] == "ok"
+    steps = [(s["kind"], s["name"]) for s in trace["spans"]]
+    assert ("step", "planner") in steps and ("step", "lead report") in steps
+    assert ("agent", "market") in steps and ("tool", "calculate") in steps
+    assert "input" not in trace
     assert ("agent", {"role": "market", "status": "running", "brief": "Compute 2*21"}) in events
     assert any(e == "tool" and d["tool"] == "calculate" for e, d in events)
     report = next(d for e, d in events if e == "report")
@@ -134,6 +140,7 @@ def test_off_topic_plan_is_refused(client: TestClient) -> None:
     _use(client, model)
     events = _events(client.post("/v1/advisor", json={"question": "Tell me about the moon"}).text)
     assert next(d for e, d in events if e == "report")["refused"] is True
+    assert next(d for e, d in events if e == "trace")["status"] == "refused"
     assert "specialist" not in model.calls
 
 
@@ -166,6 +173,7 @@ def test_failed_models_give_a_clear_error(client: TestClient) -> None:
     _use(client, Down("m1"))
     events = _events(client.post("/v1/advisor", json={"question": "How are markets doing?"}).text)
     assert ("error" in [e for e, _ in events]) and events[-1][0] == "done"
+    assert next(d for e, d in events if e == "trace")["status"] == "error"
 
 
 def test_validation_and_rate_limit(client: TestClient) -> None:

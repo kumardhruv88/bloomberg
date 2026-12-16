@@ -17,7 +17,8 @@ What it does, in the order a call meets it:
    minutes (a semantic-free, exact-match cache; the provider's own prefix cache is the other
    layer, see docs/24).
 7. **Accounting.** Calls, failures, prompt/completion/cached tokens and latency per model, served
-   by ``GET /v1/ai/status``.
+   by ``GET /v1/ai/status``; each call is also a "generation" span in the request's trace
+   (``kuber_api.ai.tracing``).
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from typing import Any, TypeVar
 
 import httpx
 
+from kuber_api.ai.tracing import span
 from kuber_api.ask.llm import LlmUnavailable, Provider, ProviderClient, Reply, parse_model_list
 from kuber_api.settings import Settings
 
@@ -135,16 +137,26 @@ class Usage:
 
     def record(self, usage: dict[str, Any], latency_ms: float) -> int:
         """Add one reply's usage; returns the tokens it spent."""
-        prompt = _int(usage.get("prompt_tokens"))
-        completion = _int(usage.get("completion_tokens"))
-        details = usage.get("prompt_tokens_details")
-        cached = _int(details.get("cached_tokens")) if isinstance(details, dict) else 0
+        counts = token_counts(usage)
+        prompt = counts["prompt_tokens"]
+        completion = counts["completion_tokens"]
+        cached = counts["cached_tokens"]
         self.calls += 1
         self.prompt_tokens += prompt
         self.completion_tokens += completion
         self.cached_tokens += cached
         self.latency_ms += latency_ms
         return prompt + completion
+
+
+def token_counts(usage: dict[str, Any]) -> dict[str, int]:
+    """Prompt, completion and cached tokens from a provider's usage block."""
+    details = usage.get("prompt_tokens_details")
+    return {
+        "prompt_tokens": _int(usage.get("prompt_tokens")),
+        "completion_tokens": _int(usage.get("completion_tokens")),
+        "cached_tokens": _int(details.get("cached_tokens")) if isinstance(details, dict) else 0,
+    }
 
 
 def _int(value: Any) -> int:
@@ -266,22 +278,32 @@ class Gateway:
         if route.breaker.is_open(now):
             raise LlmUnavailable(f"{route.provider} {route.model}: circuit open", configured=True)
         estimate = estimate_tokens(messages, tools) + max_tokens
-        async with route.gate:
-            route.in_flight += 1
-            started = time.perf_counter()
-            try:
-                reply = await route.client.complete(
-                    messages, tools, max_tokens=max_tokens, json_mode=json_mode
-                )
-            except LlmUnavailable as exc:
-                route.usage.failures += 1
-                route.usage.last_error = str(exc)
-                route.breaker.failure(self._clock(), exc.status)
-                # A failed call still counted against the provider's window.
-                route.budget.spend(estimate // 2, self._clock())
-                raise
-            finally:
-                route.in_flight -= 1
+        with span(
+            "generation",
+            route.model,
+            model=route.model,
+            provider=route.provider,
+            tools=len(tools or []),
+            messages=len(messages),
+        ) as s:
+            async with route.gate:
+                route.in_flight += 1
+                started = time.perf_counter()
+                try:
+                    reply = await route.client.complete(
+                        messages, tools, max_tokens=max_tokens, json_mode=json_mode
+                    )
+                except LlmUnavailable as exc:
+                    route.usage.failures += 1
+                    route.usage.last_error = str(exc)
+                    route.breaker.failure(self._clock(), exc.status)
+                    # A failed call still counted against the provider's window.
+                    route.budget.spend(estimate // 2, self._clock())
+                    s.set(http_status=exc.status)
+                    raise
+                finally:
+                    route.in_flight -= 1
+            s.set(**token_counts(reply.usage), tool_calls=len(reply.tool_calls))
         spent = route.usage.record(reply.usage, (time.perf_counter() - started) * 1000)
         route.budget.spend(spent or estimate, self._clock())
         route.breaker.success()
@@ -301,7 +323,8 @@ class Gateway:
         if use_cache:
             hit = self.cache.get(key, self._clock())
             if hit is not None:
-                return hit
+                with span("cache", "response cache hit", model=hit.model):
+                    return hit
         reply = await self.run(
             lambda llm: llm.complete(messages, None),
             tokens=estimate_tokens(messages, None) + max_tokens,

@@ -148,7 +148,8 @@ def test_status_endpoint_lists_models() -> None:
         res = client.get("/v1/ai/status")
     assert res.status_code == 200
     body = res.json()["data"]
-    assert set(body) == {"models", "cache"}
+    assert set(body) == {"models", "cache", "tracing"}
+    assert body["tracing"]["finished"] >= 0
     for m in body["models"]:
         assert m["breaker"] in ("closed", "open", "half-open")
 

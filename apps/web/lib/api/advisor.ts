@@ -2,11 +2,12 @@
  * KUBER advisor: POST /v1/advisor (services/api/src/kuber_api/routers/advisor.py).
  *
  * The response is a server-sent event stream: note? -> plan -> (agent | tool)* -> report | error
- * -> done. EventSource cannot POST, so the stream is read from fetch and parsed here.
+ * -> trace -> done. EventSource cannot POST, so the stream is read from fetch and parsed here.
  */
 
 import type { AskCitation } from './ask';
 import { API_BASE, ApiError } from './client';
+import type { AiTrace } from './trace';
 
 export type Risk = 'conservative' | 'moderate' | 'growth' | 'aggressive';
 export type Role = 'market' | 'fundamentals' | 'macro' | 'news' | 'portfolio' | 'planner';
@@ -80,9 +81,10 @@ export type AdvisorEvent =
   | { event: 'tool'; data: { tool: string; label: string } }
   | { event: 'report'; data: AdvisorResult }
   | { event: 'error'; data: { message: string } }
+  | { event: 'trace'; data: AiTrace }
   | { event: 'done'; data: Record<string, never> };
 
-const EVENTS = new Set(['note', 'plan', 'agent', 'tool', 'report', 'error', 'done']);
+const EVENTS = new Set(['note', 'plan', 'agent', 'tool', 'report', 'error', 'trace', 'done']);
 
 /**
  * Splits buffered stream text into complete events. Returns the events and the unfinished tail,

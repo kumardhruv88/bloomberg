@@ -6,6 +6,7 @@ import type { AdvisorHolding, Risk } from '@/lib/api/advisor';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Desk, ToolFeed } from './desk';
+import { TraceView } from '../ask/trace-view';
 import { AdvisorReportView } from './report';
 import { restoreAdvisor, useAdvisor, type SavedReport } from './store';
 
@@ -150,6 +151,12 @@ export function AdvisorPanel({ initialQuestion }: { initialQuestion?: string }) 
         {run?.status === 'done' && run.result && (
           <div className="mt-10">
             <AdvisorReportView question={run.question} result={run.result} onFollowUp={ask} />
+            {run.trace && (
+              <TraceView
+                trace={run.trace}
+                className="mt-6 rounded-[22px] bg-white/80 p-4 ring-1 ring-site-hairline backdrop-blur sm:px-6"
+              />
+            )}
             <div className="mt-8 flex justify-center">
               <Button
                 variant="ghost"

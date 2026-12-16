@@ -91,6 +91,8 @@ then takes about a minute while the API wakes.
    | `KUBER_CORS_ORIGIN_REGEX` | Optional: `https://YOUR-PROJECT-[a-z0-9-]+\.vercel\.app`       |
    | `SEC_USER_AGENT`          | `KUBER/0.1 your-email@example.com` (SEC requires a contact)   |
    | `GROQ_API_KEY`, `GEMINI_API_KEY`, `FRED_API_KEY`, `FINNHUB_API_KEY`, `NEWSDATA_API_KEY`, `TWELVEDATA_API_KEY` | From `.env` |
+   | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Optional: AI traces in Langfuse (free project at cloud.langfuse.com → Settings → API keys) |
+   | `KUBER_ADMIN_TOKEN`       | Optional: a long random string; unlocks question text in `/v1/ai/traces` |
 
 4. Wait for the first deploy, then open `https://<your-service>.onrender.com/v1/health` (ours is
    `kuber-api-eyk6`). It should return JSON with `"status": "ok"`. Interactive API docs are at

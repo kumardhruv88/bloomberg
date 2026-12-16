@@ -269,7 +269,41 @@ sequenceDiagram
 - **The UI** draws a radial waveform (outer ring the user's voice, inner ring KUBER's), a live
   transcript and a card for every data lookup as it happens.
 
-## 8. Security summary
+## 8. Tracing and observability (`ai/tracing.py`, `routers/ai.py`)
+
+Every Ask question and advisor run is one **trace**; each step inside it is a **span**.
+
+```mermaid
+flowchart LR
+    R["/v1/ask · /v1/advisor"] -->|start_trace| CV[("ContextVar<br/>current trace")]
+    G["guardrails"] & GW["gateway.call<br/>(generation)"] & T["agent tool calls"] & V["figure verifier"] & A["advisor stages"] -->|span| CV
+    CV -->|finished| RB["Ring buffer<br/>last 50"]
+    CV -->|if keys set| LF["Langfuse<br/>batch ingestion"]
+    RB --> API["GET /v1/ai/traces"]
+    CV --> UI["'How this answer was made'<br/>waterfall in Ask"]
+```
+
+- **No plumbing.** The trace lives in a `ContextVar`. The gateway, the agent loop and the advisor
+  record spans with `with span(...)`, and children started by `asyncio.gather` (parallel tools,
+  parallel specialists) land in the same trace, because tasks copy the context.
+- **What a span holds.** Kind (`guardrail`, `generation`, `tool`, `verify`, `agent`, `step`,
+  `cache`), start offset, duration, status and error, and small attributes: model, provider,
+  prompt, completion and cached tokens, HTTP status of a failure, tool label and source, and the
+  number of unmatched figures. Strings are clipped to 300 characters and a trace keeps at most
+  200 spans.
+- **Privacy.** A trace stores the guardrail-redacted question, never the raw one. The answer's
+  `trace` field and `GET /v1/ai/traces` carry no question or answer text; only a request with
+  `Authorization: Bearer $KUBER_ADMIN_TOKEN` sees them (constant-time compare).
+- **Langfuse.** With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each finished trace is
+  posted to `/api/public/ingestion` as `trace-create`, `generation-create` (with token usage, so
+  Langfuse charts cost and latency per model) and `span-create` events. Export runs in a
+  background task: a Langfuse outage is counted in `/v1/ai/status` and never touches the request.
+- **In the product.** Each Ask answer and advisor report has a closed "How this answer was made"
+  disclosure: a waterfall of the steps on the request's own timeline, so a parallel fan-out, a
+  429 and its fallback, or a figure-check repair are visible at a glance. The terminal's `ASK`
+  shows the one-line summary.
+
+## 9. Security summary
 
 | Threat                         | Defence                                                                                  |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -282,7 +316,7 @@ sequenceDiagram
 | Quota exhaustion / abuse       | Per-client rate limits on ask, advisor, voice and RAG; per-model TPM budgets and breakers |
 | Secrets in the repository      | `.env` git-ignored; gitleaks on every push                                               |
 
-## 9. Testing and evaluation
+## 10. Testing and evaluation
 
 - **Unit and integration tests** run in CI on every push: guardrails (39 cases), gateway (breakers,
   budgets, fallbacks, cache), Ask agent (tool loop, repair, refusals), advisor (scripted models for
@@ -291,10 +325,10 @@ sequenceDiagram
   locked setup, tool whitelist). Model calls are scripted, so tests are deterministic and free.
 - **Live checks** done by hand against the real services: Gemini Live models, tool calls, Hindi,
   locked-prompt override attempts; RAG on Apple's real 10-K and 10-Q.
-- **Not yet built** (docs/07 §11): a golden question set with nightly scoring, and tracing in
-  Langfuse. The gateway's usage counters and `/v1/ai/status` are the observability today.
+- **Tracing** is tested for parallel spans, failures, clipping, the ring buffer, the endpoints'
+  privacy rules and the Langfuse payload and auth (mocked).
 
-## 10. Questions this design answers
+## 11. Questions this design answers
 
 - _Why not LangChain or LangGraph?_ The loops are short and explicit: a planner, parallel
   `asyncio.gather` and a writer. Plain Python keeps each step testable with scripted models and

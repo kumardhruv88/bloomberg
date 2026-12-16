@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from kuber_api.ai.tracing import span
 from kuber_api.ask.llm import Llm, Reply
 from kuber_api.ask.tools import TOOLS, InternalApi, Tool, ToolError, ToolResult
 from kuber_api.ask.verify import cited_ids, normalise, unsupported_figures
@@ -169,7 +170,9 @@ class Agent:
 
         reply = await self._run(messages)
         answer = normalise(reply.content).strip()
-        unsupported = unsupported_figures(answer, self._results)
+        with span("verify", "figure check") as check:
+            unsupported = unsupported_figures(answer, self._results)
+            check.set(unsupported=len(unsupported), figures=", ".join(unsupported[:8]) or None)
         notes: list[str] = []
         if unsupported:
             messages.append({"role": "assistant", "content": answer})
@@ -180,7 +183,9 @@ class Agent:
             repaired = normalise(reply.content).strip()
             if repaired:
                 answer = repaired
-            unsupported = unsupported_figures(answer, self._results)
+            with span("verify", "figure check after repair") as check:
+                unsupported = unsupported_figures(answer, self._results)
+                check.set(unsupported=len(unsupported))
             if unsupported:
                 notes.append("Some figures could not be matched to KUBER data.")
 
@@ -239,13 +244,17 @@ class Agent:
         except (ValueError, TypeError):
             return json.dumps({"error": "Arguments must be a JSON object"})
         self.ledger.calls += 1
-        try:
-            result: ToolResult = await tool.run(self._api, args)
-        except ToolError as exc:
-            return json.dumps({"error": str(exc)})
-        except Exception:  # a tool bug must not end the conversation
-            log.exception("Ask tool %s failed", name)
-            return json.dumps({"error": "The tool failed unexpectedly"})
+        with span("tool", name, args=json.dumps(args, default=str)) as s:
+            try:
+                result: ToolResult = await tool.run(self._api, args)
+            except ToolError as exc:
+                s.status, s.error = "error", str(exc)
+                return json.dumps({"error": str(exc)})
+            except Exception:  # a tool bug must not end the conversation
+                log.exception("Ask tool %s failed", name)
+                s.status, s.error = "error", "unexpected failure"
+                return json.dumps({"error": "The tool failed unexpectedly"})
+            s.set(label=result.label, source=result.source)
         if result.action and result.action not in self._actions:
             self._actions.append(result.action)
         if not result.cite:

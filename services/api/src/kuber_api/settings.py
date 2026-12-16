@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     rag_embedding_dims: int = 256
     # Chunks embedded per search request when older chunks still lack vectors.
     rag_embed_backfill: int = 40
+    # Tracing: finished AI traces go to Langfuse (free cloud tier or self-hosted) when both keys
+    # are set. GET /v1/ai/traces shows questions and answers only with KUBER_ADMIN_TOKEN.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+    admin_token: str | None = Field(default=None, alias="KUBER_ADMIN_TOKEN")
     # Wikimedia's robot policy rejects User-Agents without a contact URL or email.
     # Set WIKI_CONTACT to the project's public repo URL; the default is a neutral public page.
     wiki_contact: str = "https://github.com/topics/financial-terminal"
@@ -68,6 +74,9 @@ class Settings(BaseSettings):
         "twelvedata_api_key",
         "groq_api_key",
         "gemini_api_key",
+        "langfuse_public_key",
+        "langfuse_secret_key",
+        "admin_token",
         mode="before",
     )
     @classmethod

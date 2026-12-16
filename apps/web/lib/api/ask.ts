@@ -1,6 +1,7 @@
 /** Ask KUBER: POST /v1/ask (services/api/src/kuber_api/routers/ask.py). */
 
 import { API_BASE, ApiError, type Envelope } from './client';
+import type { AiTrace } from './trace';
 
 export interface AskTurn {
   role: 'user' | 'assistant';
@@ -40,6 +41,8 @@ export interface AskAnswer {
   provider: string;
   model: string;
   tool_calls: number;
+  /** How the answer was made: steps, timings and tokens (no question or answer text). */
+  trace?: AiTrace | null;
 }
 
 export async function ask(

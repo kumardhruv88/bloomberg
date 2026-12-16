@@ -181,15 +181,16 @@ flowchart TD
     VF --> OUT["Answer with citations"]
 ```
 
-| Concern               | How KUBER handles it                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Free-tier rate limits | Gateway ranks models by preference and token headroom; circuit breakers rest a failing model and fall back |
-| Cost                  | Exact-match response cache, static prompts for provider prompt caching, condensed tool results, $0 bills   |
-| Hallucinated numbers  | Numbers only from tools, each cited; a deterministic verifier checks every figure before display           |
-| Safety                | Input and output guardrails: PII redaction, abuse and injection filters, finance-only scope, no promises   |
-| Voice key security    | The browser gets a single-use Gemini Live token whose system prompt and tools are locked server-side       |
-| Long answers          | The advisor streams plan, agent and tool events over SSE; a closed tab cancels the work                    |
-| Documents             | Lazy SEC filing indexing, item-level sections, quota-aware embeddings with keyword fallback                |
+| Concern               | How KUBER handles it                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Free-tier rate limits | Gateway ranks models by preference and token headroom; circuit breakers rest a failing model and fall back                       |
+| Cost                  | Exact-match response cache, static prompts for provider prompt caching, condensed tool results, $0 bills                         |
+| Hallucinated numbers  | Numbers only from tools, each cited; a deterministic verifier checks every figure before display                                 |
+| Safety                | Input and output guardrails: PII redaction, abuse and injection filters, finance-only scope, no promises                         |
+| Voice key security    | The browser gets a single-use Gemini Live token whose system prompt and tools are locked server-side                             |
+| Long answers          | The advisor streams plan, agent and tool events over SSE; a closed tab cancels the work                                          |
+| Documents             | Lazy SEC filing indexing, item-level sections, quota-aware embeddings with keyword fallback                                      |
+| Observability         | Every request is a trace (guardrails, model calls, tools, checks) shown as a waterfall under the answer and exported to Langfuse |
 
 ## Data pipeline
 

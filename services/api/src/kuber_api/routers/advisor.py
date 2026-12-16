@@ -1,8 +1,8 @@
 """POST /v1/advisor: the multi-agent advisor, streamed as server-sent events.
 
-Events, in order: note? -> plan -> (agent | tool)* -> report | error -> done. Each is a line pair
-`event: <name>` / `data: <json>`. Streaming lets the page show the team working instead of a
-spinner for the 20-60 seconds a full report takes on free models.
+Events, in order: note? -> plan -> (agent | tool)* -> report | error -> trace -> done. Each is a
+line pair `event: <name>` / `data: <json>`. Streaming lets the page show the team working instead
+of a spinner for the 20-60 seconds a full report takes on free models.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field
 
 from kuber_api.advisor.orchestrator import Advisor, AdvisorInput, Holding, Profile, ReportCache
 from kuber_api.ai.gateway import get_gateway
+from kuber_api.ai.guardrails import check_input
+from kuber_api.ai.tracing import get_trace_store, start_trace
 from kuber_api.ask.llm import NOT_CONFIGURED
 from kuber_api.ask.tools import InternalApi
 from kuber_api.routers.ask import RateLimiter
@@ -75,10 +77,32 @@ async def advisor(
 
     queue: asyncio.Queue[Any] = asyncio.Queue()
 
+    traces = get_trace_store(request.app)
+    outcome: dict[str, Any] = {}
+
     async def emit(event: str, data: dict[str, Any]) -> None:
+        if event in ("report", "error"):
+            outcome[event] = data
         await queue.put(sse(event, data))
 
     async def work() -> None:
+        # The trace keeps the redacted question only.
+        with start_trace(
+            traces, "advisor", check_input(body.question).text, tags=["advisor"]
+        ) as trace:
+            await research()
+            report = (outcome.get("report") or {}).get("report") or {}
+            trace.output = report.get("summary") or report.get("headline")
+            if "error" in outcome:
+                trace.status = "error"
+            elif (outcome.get("report") or {}).get("refused"):
+                trace.status = "refused"
+            snapshot = trace.snapshot()
+        await queue.put(sse("trace", snapshot))
+        await queue.put(sse("done", {}))
+        await queue.put(DONE)
+
+    async def research() -> None:
         transport = httpx.ASGITransport(app=request.app)
         try:
             async with httpx.AsyncClient(
@@ -97,9 +121,6 @@ async def advisor(
         except Exception:
             log.exception("Advisor run failed")
             await emit("error", {"message": "The advisor hit an unexpected error. Try again."})
-        finally:
-            await queue.put(sse("done", {}))
-            await queue.put(DONE)
 
     async def stream() -> AsyncIterator[str]:
         task = asyncio.create_task(work())

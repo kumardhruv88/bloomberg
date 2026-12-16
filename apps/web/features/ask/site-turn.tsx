@@ -4,6 +4,7 @@ import type { AskCitation } from '@/lib/api/ask';
 import Link from 'next/link';
 import { AnswerBody, citationTitle } from './answer-view';
 import type { Turn } from './thread';
+import { TraceView } from './trace-view';
 
 export function terminalHref(command: string): string {
   return `/terminal?cmd=${encodeURIComponent(command)}`;
@@ -92,6 +93,7 @@ export function SiteTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void })
             <p className="mt-3 text-[12px] text-site-ink-faint">
               Answered by {r.provider} ({r.model}) from KUBER data. Not investment advice.
             </p>
+            {r.trace && <TraceView trace={r.trace} className="mt-3" />}
           </>
         )}
       </div>

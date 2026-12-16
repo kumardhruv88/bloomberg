@@ -106,3 +106,37 @@ describe('arcPath', () => {
     expect(arcPath(0, 1, 50, 30, 60).startsWith('M60.00 10.00')).toBe(true);
   });
 });
+
+describe('trace event', () => {
+  it('is kept on the run after the report', () => {
+    const t = {
+      id: 't1',
+      name: 'advisor',
+      status: 'ok' as const,
+      started_at: '2026-12-16T10:00:00Z',
+      duration_ms: 12_000,
+      tags: ['advisor'],
+      totals: {
+        model_calls: 4,
+        failed_model_calls: 0,
+        tool_calls: 6,
+        prompt_tokens: 1,
+        completion_tokens: 1,
+        cached_tokens: 0,
+        models: [],
+      },
+      spans: [],
+      dropped_spans: 0,
+    };
+    let run = reduce(newRun('q', 0), { event: 'report', data: result });
+    run = reduce(run, { event: 'trace', data: t });
+    run = reduce(run, { event: 'done', data: {} });
+    expect(run.status).toBe('done');
+    expect(run.trace).toBe(t);
+  });
+
+  it('parses from the stream', () => {
+    const { events } = parseSse('event: trace\ndata: {"id":"t1","spans":[]}\n\n');
+    expect(events[0]?.event).toBe('trace');
+  });
+});

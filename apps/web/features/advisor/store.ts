@@ -10,6 +10,7 @@ import {
   type Role,
 } from '@/lib/api/advisor';
 import { ApiError } from '@/lib/api/client';
+import type { AiTrace } from '@/lib/api/trace';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -35,6 +36,8 @@ export interface Run {
   briefs: Partial<Record<Role, string>>;
   tools: ToolTick[];
   result: AdvisorResult | null;
+  /** How the run was made; only for the live run, not kept with saved reports. */
+  trace: AiTrace | null;
   error: string | null;
   startedAt: number;
 }
@@ -59,6 +62,7 @@ export function newRun(question: string, now = Date.now()): Run {
     briefs: {},
     tools: [],
     result: null,
+    trace: null,
     error: null,
     startedAt: now,
   };
@@ -95,6 +99,8 @@ export function reduce(run: Run, e: AdvisorEvent): Run {
       return { ...run, status: 'done', result: e.data };
     case 'error':
       return { ...run, status: 'error', error: e.data.message };
+    case 'trace':
+      return { ...run, trace: e.data };
     case 'done':
       // A stream that ends with neither a report nor an error was cut off.
       return run.status === 'running'

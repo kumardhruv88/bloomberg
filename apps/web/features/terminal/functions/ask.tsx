@@ -2,6 +2,7 @@
 
 import { AnswerBody, citationTitle } from '@/features/ask/answer-view';
 import { restoreAskHistory, stopAsk, useAsk, type Turn } from '@/features/ask/thread';
+import { traceHeadline } from '@/lib/api/trace';
 import type { AskAnswer, AskContext } from '@/lib/api/ask';
 import { getFunction, type PanelState, type PanelView } from '@kuber/core';
 import { useEffect, useRef, useState } from 'react';
@@ -245,6 +246,14 @@ export function AnswerResult({
             </span>
           )}
         </div>
+      )}
+      {r.trace && (
+        <p
+          className="mt-1.5 font-mono text-[0.625rem] text-text-3"
+          title={`Models: ${r.trace.totals.models.join(', ') || 'none'}`}
+        >
+          {r.model} · {traceHeadline(r.trace)}
+        </p>
       )}
     </div>
   );

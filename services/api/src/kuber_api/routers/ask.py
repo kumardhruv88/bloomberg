@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from kuber_api.ai.gateway import get_gateway, model_names
 from kuber_api.ai.guardrails import check_input, check_output
+from kuber_api.ai.tracing import Trace, TraceStore, get_trace_store, span, start_trace
 from kuber_api.ask.agent import Agent
 from kuber_api.ask.llm import NOT_CONFIGURED, Llm, LlmUnavailable
 from kuber_api.ask.tools import InternalApi
@@ -63,6 +64,8 @@ class AskAnswer(BaseModel):
     provider: str
     model: str
     tool_calls: int
+    # How the answer was made: steps, timings, models and tokens (no question or answer text).
+    trace: dict[str, Any] | None = None
 
 
 class AskEnvelope(BaseModel):
@@ -96,6 +99,10 @@ def get_llms(request: Request) -> list[Llm]:
     return [gateway.pinned(route) for route in gateway.ranked(prefer=lead)]
 
 
+def get_traces(request: Request) -> TraceStore:
+    return get_trace_store(request.app)
+
+
 def get_limiter(request: Request) -> RateLimiter:
     limiter = getattr(request.app.state, "ask_limiter", None)
     if limiter is None:
@@ -110,18 +117,31 @@ async def ask(
     request: Request,
     llms: Annotated[list[Llm], Depends(get_llms)],
     limiter: Annotated[RateLimiter, Depends(get_limiter)],
+    traces: Annotated[TraceStore, Depends(get_traces)],
 ) -> AskEnvelope:
     client = request.client.host if request.client else "unknown"
     if not limiter.allow(client):
         raise HTTPException(429, "Too many questions in a minute. Wait a moment and ask again.")
 
-    verdict = check_input(body.question)
-    if not verdict.allowed:
-        # Refused before any model sees it: costs no tokens, answers instantly.
-        return _guardrail_reply(verdict.message or "")
-    if not llms:
-        raise HTTPException(503, NOT_CONFIGURED)
+    with span("guardrail", "input") as check:
+        verdict = check_input(body.question)
+        check.set(allowed=verdict.allowed, redacted=verdict.text != body.question)
+    # The trace keeps the redacted question only.
+    with start_trace(traces, "ask", verdict.text, tags=["ask"]) as trace:
+        trace.spans.append(check)
+        if not verdict.allowed:
+            # Refused before any model sees it: costs no tokens, answers instantly.
+            trace.status = "refused"
+            trace.output = verdict.message
+            return _guardrail_reply(verdict.message or "", trace)
+        if not llms:
+            raise HTTPException(503, NOT_CONFIGURED)
+        return await _answer(body, request, llms, verdict, trace)
 
+
+async def _answer(
+    body: AskRequest, request: Request, llms: list[Llm], verdict: Any, trace: Trace
+) -> AskEnvelope:
     history = [t.model_dump() for t in body.history]
     context = body.context.model_dump() if body.context else None
     failures: list[str] = []
@@ -133,19 +153,24 @@ async def ask(
         # Each provider answers the whole question on its own; see kuber_api.ask.llm.
         for llm in llms:
             try:
-                outcome = await Agent(llm, InternalApi(internal)).ask(
-                    verdict.text, history, context
-                )
+                with span("agent", "ask agent", model=getattr(llm, "model", None)):
+                    outcome = await Agent(llm, InternalApi(internal)).ask(
+                        verdict.text, history, context
+                    )
                 break
             except LlmUnavailable as exc:
                 failures.append(str(exc))
     if outcome is None:
+        trace.status = "error"
         raise HTTPException(
             502,
             "The AI providers did not answer (" + "; ".join(failures) + "). Try again shortly.",
         )
 
-    checked = check_output(outcome.answer)
+    with span("guardrail", "output") as check:
+        checked = check_output(outcome.answer)
+        check.set(changed=checked.text != outcome.answer)
+    trace.output = checked.text
     notes = list(outcome.notes)
     if verdict.note:
         notes.insert(0, verdict.note)
@@ -159,6 +184,7 @@ async def ask(
             provider=outcome.provider,
             model=outcome.model,
             tool_calls=outcome.tool_calls,
+            trace=trace.snapshot(),
         ),
         meta=Meta(
             source=f"Ask KUBER via {outcome.provider} ({outcome.model})",
@@ -168,7 +194,7 @@ async def ask(
     )
 
 
-def _guardrail_reply(message: str) -> AskEnvelope:
+def _guardrail_reply(message: str, trace: Trace | None = None) -> AskEnvelope:
     return AskEnvelope(
         data=AskAnswer(
             answer=message,
@@ -179,6 +205,7 @@ def _guardrail_reply(message: str) -> AskEnvelope:
             provider="KUBER guardrails",
             model="rules",
             tool_calls=0,
+            trace=trace.snapshot() if trace else None,
         ),
         meta=Meta(source="KUBER guardrails", as_of=datetime.now(UTC), note=None),
     )
