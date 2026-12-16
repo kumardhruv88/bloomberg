@@ -2,8 +2,9 @@
 
 import { formatCompact, formatNumber, type Market, type PanelState } from '@kuber/core';
 import type { MoverSort } from '@/lib/api/client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMonitor, useMovers } from '../data/hooks';
+import { findList, parseSymbolList, useWatchlists } from '../data/watchlists';
 import {
   commandRef,
   numberSystemFor,
@@ -28,10 +29,15 @@ const NO_DATA = <span className="text-text-3">—</span>;
 function MonitorTable({
   rows,
   onOpen,
+  onRemove,
+  onMove,
   showRange = true,
 }: {
   rows: MonitorRow[];
   onOpen: (row: MonitorRow) => void;
+  /** Watchlists: per-row remove and reorder controls. */
+  onRemove?: (row: MonitorRow) => void;
+  onMove?: (row: MonitorRow, by: -1 | 1) => void;
   showRange?: boolean;
 }) {
   return (
@@ -59,6 +65,11 @@ function MonitorTable({
           {showRange && (
             <th scope="col" className="hidden px-3 py-1.5 text-center font-semibold xl:table-cell">
               52W
+            </th>
+          )}
+          {onRemove && (
+            <th scope="col" className="w-14 px-2 py-1.5">
+              <span className="sr-only">Edit</span>
             </th>
           )}
         </tr>
@@ -104,6 +115,46 @@ function MonitorTable({
                   )}
                 </td>
               )}
+              {onRemove && (
+                <td className="px-2 text-right font-sans whitespace-nowrap">
+                  {onMove && (
+                    <>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMove(row, -1);
+                        }}
+                        disabled={i === 0}
+                        aria-label={`Move ${info.display} up`}
+                        className="px-0.5 text-text-3 hover:text-text disabled:opacity-20"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMove(row, 1);
+                        }}
+                        disabled={i === rows.length - 1}
+                        aria-label={`Move ${info.display} down`}
+                        className="px-0.5 text-text-3 hover:text-text disabled:opacity-20"
+                      >
+                        ↓
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemove(row);
+                    }}
+                    aria-label={`Remove ${info.display}`}
+                    className="px-1 text-text-3 hover:text-down"
+                  >
+                    ×
+                  </button>
+                </td>
+              )}
             </tr>
           );
         })}
@@ -138,41 +189,176 @@ function monitorState(query: { isLoading: boolean; error: Error | null }) {
 
 const defaultFn = (row: MonitorRow) => (row.info.assetClass === 'EQUITY' ? 'DES' : 'GP');
 
-// ── W: watchlist ──────────────────────────────────────────────────────────────
+// ── W: watchlists ─────────────────────────────────────────────────────────────
 
-const DEFAULT_WATCHLIST = [
-  'AAPL US',
-  'MSFT US',
-  'NVDA US',
-  'JPM US',
-  'GS US',
-  'RELIANCE IN',
-  'TCS IN',
-  'HDFCBANK IN',
-  'INFY IN',
-  'BAJFINANCE IN',
-  'BTCUSD',
-  'EURUSD',
-] as const;
-
+/**
+ * W shows the active watchlist. Arguments: add=TCS_IN,INFY_IN · remove=AAPL_US · list=<name>
+ * (opens it, creating it if new). Lists are kept in this browser.
+ */
 export function WView({ panel }: { panel: PanelState }) {
   const open = useOpenElsewhere(panel.id);
-  const monitor = useMonitor(DEFAULT_WATCHLIST);
+  const { lists, active, setActive, add, remove, move, create, rename, drop } = useWatchlists();
+  const list = lists.find((l) => l.id === active) ?? lists[0]!;
+  const monitor = useMonitor(list.symbols);
+  const [draft, setDraft] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
+  const [name, setName] = useState('');
+
+  // Command-line arguments act once, when the view opens (it reopens for each new command).
+  useEffect(() => {
+    const { args } = panel;
+    const store = useWatchlists.getState();
+    let id = store.active;
+    if (args.list) {
+      const found = findList(store.lists, args.list);
+      id = found ? found.id : (store.create(args.list.replace(/[_+]/g, ' ')) ?? id);
+      store.setActive(id);
+    }
+    if (args.add) store.add(id, parseSymbolList(args.add));
+    if (args.remove) {
+      for (const sym of parseSymbolList(args.remove)) store.remove(id, sym);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const rows = monitor.data?.rows ?? [];
+  // A stored symbol matches a row by its display ("AAPL US", "BTCUSD") or, typed bare, its ticker.
+  const matches = (sym: string, row: MonitorRow) =>
+    sym === row.info.display || sym === row.info.ticker;
+  const storedFor = (row: MonitorRow) =>
+    list.symbols.find((sym) => matches(sym, row)) ?? row.info.display;
+  const missing = monitor.data
+    ? list.symbols.filter((sym) => !rows.some((r) => matches(sym, r)))
+    : [];
+
+  const submitAdd = () => {
+    const symbols = parseSymbolList(draft);
+    if (symbols.length === 0) {
+      setProblem('Type a symbol such as TCS IN, AAPL US or BTCUSD.');
+      return;
+    }
+    add(list.id, symbols);
+    setDraft('');
+    setProblem(null);
+  };
+  const submitName = () => {
+    if (naming === 'new') create(name);
+    else if (naming === 'rename') rename(list.id, name);
+    setNaming(null);
+    setName('');
+  };
+
   return (
-    <ViewShell footer={monitorFooter(monitor.data)}>
-      <div className="flex items-center justify-between px-3 py-1.5">
-        <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-text-2">
-          Core watchlist
-        </span>
-        <span className="text-[0.6875rem] text-text-3">
-          Click a row to load it in the linked panel
-        </span>
+    <ViewShell
+      footer={monitorFooter(monitor.data, `${list.symbols.length} symbols · saved in this browser`)}
+    >
+      <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
+        <div role="tablist" aria-label="Watchlists" className="flex flex-wrap gap-1">
+          {lists.map((l) => (
+            <button
+              key={l.id}
+              role="tab"
+              aria-selected={l.id === list.id}
+              onClick={() => setActive(l.id)}
+              className={`rounded-sm px-2 py-0.5 text-[0.6875rem] font-semibold ${
+                l.id === list.id ? 'bg-amber-500 text-ink-900' : 'text-text-2 hover:bg-surface-2'
+              }`}
+            >
+              {l.name}
+            </button>
+          ))}
+        </div>
+        {naming ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitName();
+            }}
+            className="flex items-center gap-1"
+          >
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
+              maxLength={30}
+              aria-label={naming === 'new' ? 'New watchlist name' : 'Watchlist name'}
+              placeholder={naming === 'new' ? 'New list name' : list.name}
+              className="h-5 w-32 rounded-sm border border-line bg-surface-2 px-1.5 text-[0.6875rem] focus:border-amber-500 focus:outline-none"
+            />
+            <button type="submit" className="text-[0.6875rem] font-semibold text-blue-600">
+              Save
+            </button>
+          </form>
+        ) : (
+          <div className="flex gap-2 text-[0.6875rem] text-text-3">
+            <button onClick={() => setNaming('new')} className="hover:text-text">
+              + New list
+            </button>
+            <button onClick={() => setNaming('rename')} className="hover:text-text">
+              Rename
+            </button>
+            {lists.length > 1 && (
+              <button
+                onClick={() => {
+                  if (window.confirm(`Delete the watchlist "${list.name}"?`)) drop(list.id);
+                }}
+                className="hover:text-down"
+              >
+                Delete
+              </button>
+            )}
+          </div>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitAdd();
+          }}
+          className="ml-auto flex items-center gap-1"
+        >
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label="Add symbols to this watchlist"
+            placeholder="Add: TCS IN, ETHUSD…"
+            className="h-5 w-40 rounded-sm border border-line bg-surface-2 px-1.5 font-mono text-[0.6875rem] uppercase placeholder:normal-case focus:border-amber-500 focus:outline-none"
+          />
+          <button type="submit" className="text-[0.6875rem] font-semibold text-blue-600">
+            Add
+          </button>
+        </form>
       </div>
-      {monitorState(monitor) ?? (
-        <MonitorTable
-          rows={monitor.data?.rows ?? []}
-          onOpen={(row) => open(`${commandRef(row.info)} ${defaultFn(row)}`)}
-        />
+      {problem && <p className="px-3 py-1 text-[0.6875rem] text-down">{problem}</p>}
+      {list.symbols.length === 0 ? (
+        <ViewMessage>
+          This list is empty. Add symbols above, or from the command line: W add=TCS_IN,AAPL_US.
+        </ViewMessage>
+      ) : (
+        (monitorState(monitor) ?? (
+          <MonitorTable
+            rows={rows}
+            onOpen={(row) => open(`${commandRef(row.info)} ${defaultFn(row)}`)}
+            onRemove={(row) => remove(list.id, storedFor(row))}
+            onMove={(row, by) => move(list.id, storedFor(row), by)}
+          />
+        ))
+      )}
+      {missing.length > 0 && (
+        <p className="px-3 py-1.5 text-[0.6875rem] text-text-2">
+          Not found in KUBER:{' '}
+          {missing.map((m) => (
+            <button
+              key={m}
+              onClick={() => remove(list.id, m)}
+              title="Remove from this list"
+              className="mr-2 font-mono text-down hover:underline"
+            >
+              {m} ×
+            </button>
+          ))}
+        </p>
       )}
     </ViewShell>
   );
