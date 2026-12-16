@@ -31,6 +31,7 @@ from kuber_api.routers import (
     screener,
     securities,
     trade,
+    voice,
     world,
 )
 from kuber_api.settings import get_settings
@@ -73,6 +74,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router, prefix="/v1")
     app.include_router(ai.router, prefix="/v1")
+    app.include_router(voice.router, prefix="/v1")
     app.include_router(securities.search_router, prefix="/v1")
     app.include_router(securities.router, prefix="/v1")
     app.include_router(prices.router, prefix="/v1")

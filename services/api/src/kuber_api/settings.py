@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     )
     advisor_lead_models: str = "groq:openai/gpt-oss-120b,gemini:gemini-flash-latest"
     advisor_requests_per_minute: int = 4
+    # Gemini Live models for the voice agent, tried in order when minting a session token.
+    gemini_live_models: str = "gemini-4-live,gemini-3.8-live,gemini-2.5-flash-native-audio-latest"
+    voice_sessions_per_minute: int = 3
     # Wikimedia's robot policy rejects User-Agents without a contact URL or email.
     # Set WIKI_CONTACT to the project's public repo URL; the default is a neutral public page.
     wiki_contact: str = "https://github.com/topics/financial-terminal"
