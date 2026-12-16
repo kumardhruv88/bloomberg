@@ -203,11 +203,7 @@ export function Hero() {
 
       <div className="relative mx-auto max-w-[1200px] px-5 pt-[calc(var(--site-header-space)+20px)] text-center sm:px-8 sm:pt-[calc(var(--site-header-space)+16px)]">
         <p className="glass animate-rise mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-site-ink-muted shadow-soft-sm">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-site-leaf-bright opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-site-leaf-bright" />
-          </span>
-          Live data on 217 economies, free and open source
+          Data on 217 economies, free and open source
         </p>
 
         <h1 className="mx-auto mt-8 max-w-[15ch] text-[3rem] leading-[0.98] text-site-ink sm:text-[4.4rem] lg:text-[5.6rem]">
@@ -287,8 +283,10 @@ export function Hero() {
       </div>
 
       {/* the planet: globe rising as a horizon, flanked by the live pulse */}
-      <div className="relative mx-auto mt-6 max-w-[1240px] px-5 sm:px-8">
-        <div className="relative mx-auto h-[360px] max-w-[640px] sm:h-[520px] lg:h-[580px]">
+      {/* Real grid columns on large screens, so the cards never sit over the globe or
+          catch the drag meant for it. Smaller screens stack the cards under the globe. */}
+      <div className="relative mx-auto mt-6 grid max-w-[1280px] grid-cols-[minmax(0,1fr)] gap-4 px-5 pb-6 sm:px-8 lg:grid-cols-[minmax(0,272px)_minmax(0,1fr)_minmax(0,272px)] lg:items-center lg:gap-6 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,300px)]">
+        <div className="relative mx-auto h-[360px] w-full max-w-[640px] sm:h-[520px] lg:order-2 lg:h-[540px] xl:h-[580px]">
           <div className="absolute inset-0 [mask-image:linear-gradient(180deg,#000_62%,transparent_96%)]">
             <Globe3D points={points} />
           </div>
@@ -301,9 +299,10 @@ export function Hero() {
             .
           </p>
         </div>
-        <div className="relative z-10 -mt-6 grid gap-4 pb-6 lg:absolute lg:inset-x-8 lg:top-10 lg:mt-0 lg:grid-cols-[300px_1fr_300px] lg:pb-0">
+        <div className="lg:order-1">
           <PulseMarkets />
-          <span className="hidden lg:block" />
+        </div>
+        <div className="lg:order-3">
           <PulseAssets />
         </div>
       </div>
@@ -311,7 +310,7 @@ export function Hero() {
   );
 }
 
-// ── live pulse cards ──────────────────────────────────────────────────────────
+// ── market pulse cards ──────────────────────────────────────────────────────────
 
 function Row({
   label,
@@ -370,12 +369,7 @@ function PulseCard({
       className="glass animate-rise rounded-[22px] p-5 text-left shadow-soft-lg"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="text-[19px] text-site-ink">{title}</h2>
-        <span className="flex items-center gap-1.5 text-[11.5px] text-site-ink-faint">
-          <span className="h-1.5 w-1.5 rounded-full bg-site-leaf-bright" /> live
-        </span>
-      </div>
+      <h2 className="mb-1 text-[19px] text-site-ink">{title}</h2>
       {children}
     </aside>
   );

@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DAY, loadGlobeShapes, paintTexture } from '@/features/globe/texture';
+import { cx } from '@/features/site/ui';
 
 export interface GlobePoint {
   lat: number;
@@ -205,11 +206,20 @@ function useLandTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function Globe({ points, reduced }: { points: GlobePoint[]; reduced: boolean }) {
+function Globe({
+  points,
+  reduced,
+  held,
+}: {
+  points: GlobePoint[];
+  reduced: boolean;
+  held: boolean;
+}) {
   const group = useRef<THREE.Group>(null);
   const land = useLandTexture();
   useFrame((_, dt) => {
-    if (group.current && !reduced) group.current.rotation.y += dt * 0.06;
+    // The spin pauses while the globe is held, so a drag turns it exactly as far as the hand moves.
+    if (group.current && !reduced && !held) group.current.rotation.y += dt * 0.06;
   });
   return (
     <group rotation={[0.38, -1.9, 0]}>
@@ -247,11 +257,29 @@ function Globe({ points, reduced }: { points: GlobePoint[]; reduced: boolean }) 
   );
 }
 
+/**
+ * Keeps the whole sphere and its glow inside the canvas: on a wide canvas the camera sits at
+ * 3.1, and on a narrow one it backs off until the glow (radius 1.16, plus a margin) fits the width.
+ */
+function FitCamera() {
+  const camera = useThree((s) => s.camera);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const halfTan = Math.tan((cam.fov * DEG) / 2);
+    const z = Math.max(3.1, 1.22 / (halfTan * aspect));
+    cam.position.setLength(z);
+    cam.updateProjectionMatrix();
+  }, [camera, aspect]);
+  return null;
+}
+
 /** Interactive globe. Pauses rendering when scrolled out of view. */
 export default function Globe3D({ points }: { points: GlobePoint[] }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -265,7 +293,11 @@ export default function Globe3D({ points }: { points: GlobePoint[] }) {
   }, []);
 
   return (
-    <div ref={wrap} className="h-full w-full">
+    <div
+      ref={wrap}
+      className={cx('h-full w-full', held ? 'cursor-grabbing' : 'cursor-grab')}
+      title="Drag to turn the globe"
+    >
       <Canvas
         dpr={[1, 1.75]}
         frameloop={visible ? 'always' : 'never'}
@@ -276,13 +308,18 @@ export default function Globe3D({ points }: { points: GlobePoint[] }) {
         <ambientLight intensity={1.2} />
         <directionalLight position={[-3, 4, 5]} intensity={1.6} />
         <directionalLight position={[4, -2, -3]} intensity={0.5} color="#a9dcf2" />
-        <Globe points={points} reduced={reduced} />
+        <FitCamera />
+        <Globe points={points} reduced={reduced} held={held} />
         <OrbitControls
           enableZoom={false}
           enablePan={false}
-          rotateSpeed={0.45}
-          minPolarAngle={Math.PI * 0.28}
-          maxPolarAngle={Math.PI * 0.72}
+          enableDamping
+          dampingFactor={0.08}
+          rotateSpeed={0.6}
+          minPolarAngle={Math.PI * 0.18}
+          maxPolarAngle={Math.PI * 0.82}
+          onStart={() => setHeld(true)}
+          onEnd={() => setHeld(false)}
         />
       </Canvas>
     </div>
