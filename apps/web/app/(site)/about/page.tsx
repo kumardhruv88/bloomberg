@@ -1,7 +1,14 @@
-import { ComingSoon, comingSoonMetadata } from '@/features/site/coming-soon';
+import type { Metadata } from 'next';
+import { ROUTES } from '@/features/site/routes';
+import { About } from '@/features/trust/about';
 
-export const metadata = comingSoonMetadata('about');
+const route = ROUTES.about;
+
+export const metadata: Metadata = {
+  title: route.title,
+  description: route.summary,
+};
 
 export default function Page() {
-  return <ComingSoon route="about" />;
+  return <About />;
 }
