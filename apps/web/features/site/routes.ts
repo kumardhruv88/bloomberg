@@ -45,7 +45,7 @@ export const ROUTES = {
     label: 'Compare',
     title: 'Compare countries side by side',
     summary: 'Put up to four countries next to each other on every pillar, with overlaid history.',
-    live: false,
+    live: true,
     step: 8,
     planned: [
       'Pick two to four countries and see every pillar side by side',
