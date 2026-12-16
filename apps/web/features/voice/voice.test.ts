@@ -165,3 +165,30 @@ describe('cards', () => {
     expect(humanise('return_pct')).toBe('Return %');
   });
 });
+
+describe('conversation timeline', () => {
+  it('places each line and card where it first appeared', async () => {
+    const { addToTimeline, captionKey, cardKey } = await import('./timeline');
+    let o = addToTimeline([], captionKey(1));
+    o = addToTimeline(o, cardKey('call-1'));
+    o = addToTimeline(o, captionKey(2));
+    // Updates to a streaming caption or a filling card keep their place.
+    o = addToTimeline(o, captionKey(1));
+    o = addToTimeline(o, cardKey('call-1'));
+    expect(o).toEqual(['caption:1', 'card:call-1', 'caption:2']);
+  });
+
+  it('drops the oldest beyond the cap', async () => {
+    const { addToTimeline, captionKey, MAX_TIMELINE } = await import('./timeline');
+    let o: ReturnType<typeof captionKey>[] = [];
+    for (let i = 0; i < MAX_TIMELINE + 3; i++) o = addToTimeline(o, captionKey(i));
+    expect(o).toHaveLength(MAX_TIMELINE);
+    expect(o[0]).toBe('caption:3');
+  });
+
+  it('keeps following new lines only near the bottom', async () => {
+    const { nearBottom } = await import('./timeline');
+    expect(nearBottom({ scrollTop: 880, scrollHeight: 1500, clientHeight: 500 })).toBe(true);
+    expect(nearBottom({ scrollTop: 200, scrollHeight: 1500, clientHeight: 500 })).toBe(false);
+  });
+});

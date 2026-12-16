@@ -3,37 +3,36 @@
 import { ChangePill, Sparkline, cx } from '@/features/site/ui';
 import type { CardModel } from './cards';
 
-/** "What KUBER is reading": one card per tool call, newest first, filled in as data arrives. */
-export function VoiceCards({ cards }: { cards: CardModel[] }) {
-  if (cards.length === 0) {
-    return (
-      <p className="rounded-[20px] border border-dashed border-site-hairline-strong px-5 py-6 text-[15px] leading-relaxed text-site-ink-muted">
-        When KUBER looks something up, the figures it reads appear here, so you can see the data
-        behind every answer.
-      </p>
-    );
-  }
+/** One thing KUBER read during the call (a tool call), filled in as its data arrives. */
+export function VoiceCard({ card, className }: { card: CardModel; className?: string }) {
   return (
-    <ol className="space-y-3" aria-label="Data KUBER read during the call">
-      {cards.map((card, i) => (
-        <li key={card.id}>
-          <article
-            className={cx(
-              'rounded-[20px] bg-white/85 p-4 shadow-soft-md ring-1 ring-site-hairline backdrop-blur',
-              i === 0 && 'voice-card-new',
-            )}
-          >
-            <h3 className="text-[14px] font-semibold text-site-ink">{card.title}</h3>
-            <CardBody card={card} />
-            {(card.source || card.asOf) && card.body.kind !== 'pending' && (
-              <p className="mt-3 text-[12px] text-site-ink-faint">
-                {[card.source, card.asOf && `as of ${card.asOf}`].filter(Boolean).join(', ')}
-              </p>
-            )}
-          </article>
-        </li>
-      ))}
-    </ol>
+    <article
+      className={cx(
+        'voice-card-new rounded-[18px] bg-white p-4 shadow-soft-md ring-1 ring-site-hairline',
+        className,
+      )}
+    >
+      <h3 className="flex items-center gap-2 text-[14px] font-semibold text-site-ink">
+        <span
+          aria-hidden
+          className={cx(
+            'size-1.5 rounded-full',
+            card.body.kind === 'pending'
+              ? 'animate-pulse bg-site-tide'
+              : card.body.kind === 'error'
+                ? 'bg-site-coral'
+                : 'bg-site-leaf',
+          )}
+        />
+        {card.title}
+      </h3>
+      <CardBody card={card} />
+      {(card.source || card.asOf) && card.body.kind !== 'pending' && (
+        <p className="mt-3 text-[12px] text-site-ink-faint">
+          {[card.source, card.asOf && `as of ${card.asOf}`].filter(Boolean).join(', ')}
+        </p>
+      )}
+    </article>
   );
 }
 
