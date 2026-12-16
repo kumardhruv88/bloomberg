@@ -2,6 +2,7 @@
 
 import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
+import { AlrtView } from './alerts';
 import { AskView, SummView } from './ask';
 import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
@@ -50,6 +51,7 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   SET: SetView,
   ASK: AskView,
   SUMM: SummView,
+  ALRT: AlrtView,
 };
 
 const ROADMAP: Record<string, string> = {
