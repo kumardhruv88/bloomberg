@@ -16,11 +16,11 @@ npm install
 npm run dev -w @kuber/web            # http://localhost:3000  ·  style guide at /design
 npx turbo run typecheck test         # all TS checks
 
-# API (Python 3.12)
-cd services/api
+# Python services (3.12) — one root venv for all packages
 python -m venv .venv && source .venv/Scripts/activate   # macOS/Linux: .venv/bin/activate
-pip install -e ../../py/kuber_core -e ".[dev]"
-pytest && uvicorn kuber_api.main:app --reload --port 8000   # http://localhost:8000/docs
+pip install -e "py/kuber_core[dev]" -e "services/api[dev]"
+pytest py services
+uvicorn kuber_api.main:app --reload --port 8000           # http://localhost:8000/docs
 
 # Local infra (optional, needs Docker)
 docker compose -f infra/docker-compose.yml up -d

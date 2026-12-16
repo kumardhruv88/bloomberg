@@ -1,0 +1,128 @@
+"""Database schema + engine helpers (SQLAlchemy Core).
+
+Local development uses SQLite (no Docker needed); production uses Postgres
+(+TimescaleDB later). The schema stays portable; see docs/adr/002.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    func,
+)
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_SQLITE_PATH = REPO_ROOT / "var" / "kuber.db"
+DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{DEFAULT_SQLITE_PATH.as_posix()}"
+
+metadata = MetaData()
+
+securities = Table(
+    "securities",
+    metadata,
+    Column("security_id", String(12), primary_key=True),
+    Column("ticker", String(20), nullable=False),
+    Column("market", String(4)),
+    Column("asset_class", String(10), nullable=False),
+    Column("name", String(200), nullable=False),
+    Column("exchange", String(20)),
+    Column("currency", String(3), nullable=False),
+    Column("country", String(2)),
+    Column("isin", String(12)),
+    Column("cik", Integer),
+    Column("figi", String(12)),
+    Column("sector", String(80)),
+    Column("region", String(20)),
+    Column("is_active", Boolean, nullable=False, default=True),
+    Column("source", String(40), nullable=False),
+    Column("updated_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Index("ix_securities_ticker", "ticker"),
+    Index("ix_securities_name", "name"),
+    Index("ix_securities_isin", "isin"),
+)
+
+bars_1d = Table(
+    "bars_1d",
+    metadata,
+    Column("security_id", String(12), primary_key=True),
+    Column("date", Date, primary_key=True),
+    Column("open", Float, nullable=False),
+    Column("high", Float, nullable=False),
+    Column("low", Float, nullable=False),
+    Column("close", Float, nullable=False),
+    Column("adj_close", Float),
+    Column("volume", Float),
+    Column("source", String(40), nullable=False),
+)
+
+ingest_runs = Table(
+    "ingest_runs",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("job", String(60), nullable=False),
+    Column("provider", String(40), nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("finished_at", DateTime(timezone=True)),
+    Column("status", String(10), nullable=False),
+    Column("rows", Integer, default=0),
+    Column("error", Text),
+)
+
+
+def make_engine(url: str | None = None) -> AsyncEngine:
+    url = url or DEFAULT_DATABASE_URL
+    if url.startswith("sqlite"):
+        DEFAULT_SQLITE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    return create_async_engine(url, pool_pre_ping=not url.startswith("sqlite"))
+
+
+async def init_db(engine: AsyncEngine) -> None:
+    """Create tables if missing (Alembic migrations take over once on Postgres)."""
+    async with engine.begin() as conn:
+        await conn.run_sync(metadata.create_all)
+
+
+async def upsert(
+    conn: AsyncConnection,
+    table: Table,
+    rows: Iterable[Mapping[str, Any]],
+    *,
+    chunk: int = 500,
+) -> int:
+    """Insert-or-update by primary key, portable across SQLite and Postgres."""
+    batch = [dict(r) for r in rows]
+    if not batch:
+        return 0
+    dialect = conn.dialect.name
+    insert_fn: Any = postgresql.insert if dialect == "postgresql" else sqlite.insert
+    keys = [c.name for c in table.primary_key.columns]
+    total = 0
+    # SQLite caps bound parameters per statement; keep batches modest.
+    for start in range(0, len(batch), chunk):
+        part = batch[start : start + chunk]
+        stmt = insert_fn(table).values(part)
+        update_cols = {c: stmt.excluded[c] for c in part[0] if c not in keys}
+        stmt = (
+            stmt.on_conflict_do_update(index_elements=keys, set_=update_cols)
+            if update_cols
+            else stmt.on_conflict_do_nothing(index_elements=keys)
+        )
+        await conn.execute(stmt)
+        total += len(part)
+    return total
