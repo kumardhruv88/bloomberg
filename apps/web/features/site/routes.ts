@@ -54,6 +54,15 @@ export const ROUTES = {
     ],
     keywords: ['vs', 'versus'],
   },
+  globe: {
+    href: '/globe',
+    label: 'Globe',
+    title: 'The world economy, turning',
+    summary:
+      'A 3D globe shaded by growth, inflation, income or debt. Click a country for its numbers.',
+    live: true,
+    keywords: ['3d', 'earth', 'world map', 'spin', 'explore'],
+  },
   housing: {
     href: '/housing',
     label: 'Housing',
@@ -275,6 +284,7 @@ export type NavItem =
 
 export const NAV: readonly NavItem[] = [
   { kind: 'link', key: 'countries' },
+  { kind: 'link', key: 'globe' },
   { kind: 'link', key: 'housing' },
   { kind: 'link', key: 'rates' },
   { kind: 'link', key: 'trade' },

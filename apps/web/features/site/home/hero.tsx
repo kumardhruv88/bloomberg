@@ -292,9 +292,13 @@ export function Hero() {
           <div className="absolute inset-0 [mask-image:linear-gradient(180deg,#000_62%,transparent_96%)]">
             <Globe3D points={points} />
           </div>
-          <p className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[12.5px] text-site-ink-muted">
+          <p className="absolute inset-x-0 bottom-6 text-center text-[12.5px] text-site-ink-muted">
             Each dot is an economy at its capital, sized by GDP and coloured by growth. Drag to
-            turn.
+            turn, or{' '}
+            <Link href="/globe" className="link-slide font-medium text-site-leaf">
+              open the full globe
+            </Link>
+            .
           </p>
         </div>
         <div className="relative z-10 -mt-6 grid gap-4 pb-6 lg:absolute lg:inset-x-8 lg:top-10 lg:mt-0 lg:grid-cols-[300px_1fr_300px] lg:pb-0">
