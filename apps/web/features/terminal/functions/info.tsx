@@ -2,6 +2,7 @@
 
 import { FUNCTIONS, getFunction, type FunctionCategory, type PanelState } from '@kuber/core';
 import { THEMES, THEME_LABELS } from '@kuber/ui';
+import { useDataMode, type DataPreference } from '../data/mode';
 import { useTerminal } from '../store';
 import { SectionLabel, ViewFooter, ViewShell } from './ui';
 
@@ -327,6 +328,51 @@ export function HelpView({ panel }: { panel: PanelState }) {
 }
 
 // ── SET ──────────────────────────────────────────────────────────────────────
+const DATA_MODES = [
+  { key: 'auto', label: 'Auto', hint: 'Use the KUBER API when reachable, else sample data' },
+  { key: 'live', label: 'Live API', hint: 'Always use the KUBER API (errors if offline)' },
+  { key: 'sample', label: 'Sample', hint: 'Built-in offline sample universe' },
+] as const satisfies readonly { key: DataPreference; label: string; hint: string }[];
+
+function DataModeSetting() {
+  const preference = useDataMode((s) => s.preference);
+  const mode = useDataMode((s) => s.mode);
+  const setPreference = useDataMode((s) => s.setPreference);
+  return (
+    <>
+      <SectionLabel>Market data</SectionLabel>
+      <div className="flex gap-2 px-3">
+        {DATA_MODES.map((m) => (
+          <button
+            key={m.key}
+            aria-pressed={preference === m.key}
+            title={m.hint}
+            onClick={() => setPreference(m.key)}
+            className={`rounded border px-3 py-1.5 text-[12px] font-semibold ${
+              preference === m.key
+                ? 'border-amber-500 bg-amber-50'
+                : 'border-line hover:bg-surface-2'
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 px-3 text-[11px] text-text-3">
+        Currently using{' '}
+        <span className="font-mono font-semibold">
+          {mode === null
+            ? 'connecting…'
+            : mode === 'live'
+              ? 'KUBER API (end-of-day)'
+              : 'sample data'}
+        </span>
+        . {DATA_MODES.find((m) => m.key === preference)?.hint}.
+      </p>
+    </>
+  );
+}
+
 export function SetView() {
   const theme = useTerminal((s) => s.theme);
   const setTheme = useTerminal((s) => s.setTheme);
@@ -349,6 +395,7 @@ export function SetView() {
             </button>
           ))}
         </div>
+        <DataModeSetting />
         <SectionLabel>Workspace</SectionLabel>
         <div className="px-3">
           <button

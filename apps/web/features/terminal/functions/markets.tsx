@@ -1,29 +1,37 @@
 'use client';
 
-import { formatCompact, formatNumber, type PanelState } from '@kuber/core';
+import { formatCompact, formatNumber, type Market, type PanelState } from '@kuber/core';
+import type { MoverSort } from '@/lib/api/client';
 import { useState } from 'react';
+import { useMonitor, useMovers } from '../data/hooks';
 import {
-  UNIVERSE,
-  change,
-  changePct,
-  priceDecimals,
-  sampleBars,
-  securityLabel,
-  toRef,
-  type SampleSecurity,
-} from '../data/sample';
-import { ChangeText, RangeBar, SectionLabel, Sparkline, useOpenElsewhere, ViewShell } from './ui';
+  commandRef,
+  numberSystemFor,
+  priceDecimalsFor,
+  type MonitorResult,
+  type MonitorRow,
+} from '../data/source';
+import {
+  ChangeText,
+  RangeBar,
+  SectionLabel,
+  Sparkline,
+  useOpenElsewhere,
+  ViewFooter,
+  ViewLoading,
+  ViewMessage,
+  ViewShell,
+} from './ui';
 
-const commandFor = (s: SampleSecurity, fn: string) =>
-  `${securityLabel(s)}${toRef(s).assetClass ? ` ${toRef(s).assetClass}` : ''} ${fn}`;
+const NO_DATA = <span className="text-text-3">—</span>;
 
 function MonitorTable({
   rows,
   onOpen,
   showRange = true,
 }: {
-  rows: SampleSecurity[];
-  onOpen: (s: SampleSecurity) => void;
+  rows: MonitorRow[];
+  onOpen: (row: MonitorRow) => void;
   showRange?: boolean;
 }) {
   return (
@@ -56,42 +64,44 @@ function MonitorTable({
         </tr>
       </thead>
       <tbody className="tabular font-mono">
-        {rows.map((s, i) => {
-          const dec = priceDecimals(s);
+        {rows.map((row, i) => {
+          const { info, last } = row;
+          const dec = priceDecimalsFor(info, last ?? undefined);
           return (
             <tr
-              key={s.ticker}
-              onClick={() => onOpen(s)}
+              key={info.id}
+              onClick={() => onOpen(row)}
               className={`h-6 cursor-pointer hover:bg-amber-50 ${i % 2 ? 'bg-surface-2' : ''}`}
             >
-              <td className="px-3 font-semibold">{securityLabel(s)}</td>
+              <td className="px-3 font-semibold">{info.display}</td>
               <td className="hidden max-w-[180px] truncate px-3 font-sans text-text-2 lg:table-cell">
-                {s.name}
+                {info.name}
               </td>
               <td className="px-3 text-right">
-                {formatNumber(s.price, {
-                  decimals: dec,
-                  system: s.currency === 'INR' ? 'indian' : 'intl',
-                })}
+                {last === null
+                  ? NO_DATA
+                  : formatNumber(last, { decimals: dec, system: numberSystemFor(info) })}
               </td>
               <td className="px-3 text-right">
-                <ChangeText value={change(s)} decimals={dec} />
+                {row.change === null ? NO_DATA : <ChangeText value={row.change} decimals={dec} />}
               </td>
               <td className="px-3 text-right">
-                <ChangeText pct={changePct(s)} />
+                {row.changePct === null ? NO_DATA : <ChangeText pct={row.changePct} />}
               </td>
               <td className="hidden px-3 text-center md:table-cell">
-                <Sparkline
-                  values={sampleBars(s)
-                    .slice(-30)
-                    .map((b) => b.close)}
-                  width={64}
-                  height={16}
-                />
+                {row.spark.length > 1 ? (
+                  <Sparkline values={row.spark} width={64} height={16} />
+                ) : (
+                  NO_DATA
+                )}
               </td>
               {showRange && (
                 <td className="hidden px-3 text-center xl:table-cell">
-                  <RangeBar low={s.low52} high={s.high52} value={s.price} />
+                  {row.low52 !== null && row.high52 !== null && last !== null ? (
+                    <RangeBar low={row.low52} high={row.high52} value={last} />
+                  ) : (
+                    NO_DATA
+                  )}
                 </td>
               )}
             </tr>
@@ -102,82 +112,140 @@ function MonitorTable({
   );
 }
 
+function monitorFooter(result: MonitorResult | undefined, extraNote?: string) {
+  const missing = result?.rows.filter((r) => r.last === null).length ?? 0;
+  const notes = [
+    result?.note,
+    extraNote,
+    missing ? `${missing} without prices yet (keyed providers pending)` : undefined,
+  ].filter(Boolean);
+  return (
+    <ViewFooter
+      {...(result ? { source: result.source } : {})}
+      asOf={result?.asOf}
+      note={notes.join(' · ') || undefined}
+    />
+  );
+}
+
+/** Loading / error states shared by the monitor views. */
+function monitorState(query: { isLoading: boolean; error: Error | null }) {
+  if (query.isLoading) return <ViewLoading />;
+  if (query.error)
+    return <ViewMessage tone="error">Could not load monitor: {query.error.message}</ViewMessage>;
+  return null;
+}
+
+const defaultFn = (row: MonitorRow) => (row.info.assetClass === 'EQUITY' ? 'DES' : 'GP');
+
+// ── W: watchlist ──────────────────────────────────────────────────────────────
+
 const DEFAULT_WATCHLIST = [
-  'AAPL',
-  'MSFT',
-  'NVDA',
-  'JPM',
-  'GS',
-  'RELIANCE',
-  'TCS',
-  'HDFCBANK',
-  'INFY',
-  'BAJFINANCE',
+  'AAPL US',
+  'MSFT US',
+  'NVDA US',
+  'JPM US',
+  'GS US',
+  'RELIANCE IN',
+  'TCS IN',
+  'HDFCBANK IN',
+  'INFY IN',
+  'BAJFINANCE IN',
   'BTCUSD',
   'EURUSD',
-];
+] as const;
 
 export function WView({ panel }: { panel: PanelState }) {
   const open = useOpenElsewhere(panel.id);
-  const rows = DEFAULT_WATCHLIST.map((t) => UNIVERSE.find((s) => s.ticker === t)).filter(
-    (s): s is SampleSecurity => s !== undefined,
-  );
+  const monitor = useMonitor(DEFAULT_WATCHLIST);
   return (
-    <ViewShell>
+    <ViewShell footer={monitorFooter(monitor.data)}>
       <div className="flex items-center justify-between px-3 py-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-2">
           Core watchlist
         </span>
         <span className="text-[11px] text-text-3">Click a row to load it in the linked panel</span>
       </div>
-      <MonitorTable
-        rows={rows}
-        onOpen={(s) => open(commandFor(s, s.assetClass === 'EQUITY' ? 'DES' : 'GP'))}
-      />
+      {monitorState(monitor) ?? (
+        <MonitorTable
+          rows={monitor.data?.rows ?? []}
+          onOpen={(row) => open(`${commandRef(row.info)} ${defaultFn(row)}`)}
+        />
+      )}
     </ViewShell>
   );
 }
 
+// ── WEI: world equity indices ─────────────────────────────────────────────────
+
+const INDICES = [
+  'SPX',
+  'NDX',
+  'INDU',
+  'RTY',
+  'UKX',
+  'DAX',
+  'CAC',
+  'SX5E',
+  'NIFTY',
+  'BANKNIFTY',
+  'SENSEX',
+  'NKY',
+  'HSI',
+  'SHCOMP',
+] as const;
 const REGIONS = ['Americas', 'EMEA', 'Asia-Pacific'] as const;
 
 export function WeiView({ panel }: { panel: PanelState }) {
   const open = useOpenElsewhere(panel.id);
+  const monitor = useMonitor(INDICES);
+  const rows = monitor.data?.rows ?? [];
   return (
-    <ViewShell>
-      {REGIONS.map((region) => (
-        <div key={region}>
-          <SectionLabel>{region}</SectionLabel>
-          <MonitorTable
-            rows={UNIVERSE.filter((s) => s.assetClass === 'INDEX' && s.region === region)}
-            onOpen={(s) => open(commandFor(s, 'GP'))}
-          />
-        </div>
-      ))}
+    <ViewShell footer={monitorFooter(monitor.data)}>
+      {monitorState(monitor) ??
+        REGIONS.map((region) => {
+          const regional = rows.filter((r) => r.info.region === region);
+          return regional.length ? (
+            <div key={region}>
+              <SectionLabel>{region}</SectionLabel>
+              <MonitorTable rows={regional} onOpen={(row) => open(`${commandRef(row.info)} GP`)} />
+            </div>
+          ) : null;
+        })}
     </ViewShell>
   );
 }
+
+// ── MOST: movers ──────────────────────────────────────────────────────────────
 
 const MOST_TABS = [
   { key: 'gainers', label: 'Gainers' },
   { key: 'losers', label: 'Losers' },
   { key: 'active', label: 'Most active' },
-] as const;
-type MostTab = (typeof MOST_TABS)[number]['key'];
+] as const satisfies readonly { key: MoverSort; label: string }[];
+
+/** Liquidity floor so penny stocks with a handful of trades don't top the board. */
+const MIN_TRADED_VALUE: Partial<Record<Market, number>> = { IN: 1e7, US: 1e6 };
 
 export function MostView({ panel }: { panel: PanelState }) {
   const open = useOpenElsewhere(panel.id);
-  const [tab, setTab] = useState<MostTab>('gainers');
-  const [market, setMarket] = useState<'US' | 'IN'>('US');
-  const equities = UNIVERSE.filter((s) => s.assetClass === 'EQUITY' && s.market === market);
-  const rows = [...equities].sort((a, b) =>
-    tab === 'gainers'
-      ? changePct(b) - changePct(a)
-      : tab === 'losers'
-        ? changePct(a) - changePct(b)
-        : (b.volume ?? 0) * b.price - (a.volume ?? 0) * a.price,
-  );
+  const [tab, setTab] = useState<MoverSort>('gainers');
+  const [market, setMarket] = useState<Market>('IN');
+  const minValue = MIN_TRADED_VALUE[market];
+  const movers = useMovers({
+    market,
+    sort: tab,
+    limit: 25,
+    ...(minValue !== undefined ? { minValue } : {}),
+  });
+  const rows = movers.data?.rows ?? [];
+  const floor =
+    minValue !== undefined
+      ? `Min traded value ${formatCompact(minValue, { system: market === 'IN' ? 'indian' : 'intl' })}`
+      : undefined;
+
   return (
-    <ViewShell>
+    <ViewShell footer={monitorFooter(movers.data, floor)}>
       <div className="flex items-center gap-4 border-b border-line px-3 py-1.5">
         <div className="flex gap-0.5" role="tablist">
           {MOST_TABS.map((t) => (
@@ -195,7 +263,7 @@ export function MostView({ panel }: { panel: PanelState }) {
           ))}
         </div>
         <div className="flex gap-0.5">
-          {(['US', 'IN'] as const).map((m) => (
+          {(['IN', 'US'] as const).map((m) => (
             <button
               key={m}
               aria-pressed={market === m}
@@ -212,13 +280,25 @@ export function MostView({ panel }: { panel: PanelState }) {
           <span className="ml-auto text-[11px] text-text-3">Ranked by traded value</span>
         )}
       </div>
-      <MonitorTable rows={rows} onOpen={(s) => open(commandFor(s, 'DES'))} showRange={false} />
-      <p className="px-3 py-2 text-[11px] text-text-3">
-        Universe: {equities.length} sample {market} equities · Total traded value{' '}
-        <span className="font-mono">
-          {formatCompact(equities.reduce((a, s) => a + (s.volume ?? 0) * s.price, 0))}
-        </span>
-      </p>
+      {monitorState(movers) ??
+        (rows.length ? (
+          <MonitorTable
+            rows={rows}
+            onOpen={(row) => open(`${commandRef(row.info)} DES`)}
+            showRange={false}
+          />
+        ) : (
+          <ViewMessage>
+            {movers.data?.note ?? `No ${market} equity prices loaded yet.`}
+            {market === 'US' && (
+              <>
+                {' '}
+                US equity prices need a free API key (Tiingo, Finnhub or Twelve Data) in{' '}
+                <code>.env</code>.
+              </>
+            )}
+          </ViewMessage>
+        ))}
     </ViewShell>
   );
 }

@@ -21,11 +21,11 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/entities?type=bank&country=US&sort=total_assets` | Browse/filter universe |
 
 ### Market data
-| GET | `/quotes?ids=` | Latest quotes (≤ 50 ids) |
+| GET | `/quotes?ids=` | Latest quotes (≤ 100 ids) |
 | GET | `/securities/{id}/bars?interval=1d&start=&end=&adjusted=true` | OHLCV |
 | GET | `/securities/{id}/corporate-actions` | |
-| GET | `/markets/indices?region=` | WEI |
-| GET | `/markets/movers?market=US&kind=gainers` | MOST |
+| GET | `/monitor?symbols=RELIANCE IN,NIFTY,BTCUSD` | Monitor rows by terminal symbol (≤ 100): last, change, 52W range, 30-day spark; null prices when none loaded. W, WEI, ticker tape |
+| GET | `/movers?market=IN&sort=gainers\|losers\|active&limit=25&min_value=` | Equity movers between the market's last two sessions; `min_value` = traded-value floor. MOST |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
 | GET | `/securities/{id}/options?expiry=` | OMON (P2) |

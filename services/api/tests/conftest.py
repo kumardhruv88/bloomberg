@@ -43,6 +43,15 @@ SEED = [
         isin="INE467B01029",
     ),
     _sec(
+        "INFY",
+        "Infosys Limited",
+        AssetClass.EQUITY,
+        Market.IN,
+        exchange="NSE",
+        currency="INR",
+        source="NSE",
+    ),
+    _sec(
         "NIFTY",
         "NIFTY 50 Index",
         AssetClass.INDEX,
@@ -69,6 +78,30 @@ BARS = [
     }
     for d, o, c in [(11, 100.0, 101.0), (14, 101.0, 100.0), (15, 100.0, 105.0)]
 ]
+TCS_ID = str(SEED[3]["security_id"])
+INFY_ID = str(SEED[4]["security_id"])
+
+
+def _in_bar(sid: str, d: int, close: float, volume: float) -> dict[str, object]:
+    return {
+        "security_id": sid,
+        "date": date(2026, 12, d),
+        "open": close,
+        "high": close + 5,
+        "low": close - 5,
+        "close": close,
+        "volume": volume,
+        "source": "NSE",
+    }
+
+
+# TCS +2% on light volume, INFY -5% on heavy volume.
+IN_BARS = [
+    _in_bar(TCS_ID, 14, 3000.0, 10.0),
+    _in_bar(TCS_ID, 15, 3060.0, 10.0),
+    _in_bar(INFY_ID, 14, 1500.0, 9000.0),
+    _in_bar(INFY_ID, 15, 1425.0, 9000.0),
+]
 
 
 @pytest.fixture()
@@ -79,7 +112,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         await init_db(engine)
         async with engine.begin() as conn:
             await upsert(conn, securities, SEED)
-            await upsert(conn, bars_1d, BARS)
+            await upsert(conn, bars_1d, BARS + IN_BARS)
 
     asyncio.run(seed())
     with TestClient(create_app(engine), raise_server_exceptions=False) as c:

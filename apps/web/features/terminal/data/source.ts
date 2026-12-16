@@ -3,7 +3,14 @@
  * the sample universe directly, so the terminal works online (live API) and offline (sample).
  */
 import type { AssetClass, Market, SecurityRef } from '@kuber/core';
-import { ApiError, api, type ApiSecurity } from '@/lib/api/client';
+import {
+  ApiError,
+  api,
+  type ApiMeta,
+  type ApiMonitorRow,
+  type ApiSecurity,
+  type MoverSort,
+} from '@/lib/api/client';
 import {
   SAMPLE_SOURCE,
   UNIVERSE,
@@ -47,11 +54,44 @@ export interface SeriesResult {
   note?: string;
 }
 
+/** One monitor line. Price fields are null when no prices are loaded for the security. */
+export interface MonitorRow {
+  info: SecurityInfo;
+  last: number | null;
+  prevClose: number | null;
+  change: number | null;
+  changePct: number | null;
+  volume: number | null;
+  tradedValue: number | null;
+  high52: number | null;
+  low52: number | null;
+  spark: number[];
+  asOf: string | null;
+}
+
+export interface MonitorResult {
+  rows: MonitorRow[];
+  source: string;
+  asOf: string | null;
+  note?: string;
+}
+
+export interface MoversQuery {
+  market: Market;
+  sort: MoverSort;
+  limit?: number;
+  /** Minimum traded value (close x volume) in local currency, to skip illiquid names. */
+  minValue?: number;
+}
+
 export interface DataSource {
   mode: DataMode;
   search(query: string, limit?: number): Promise<SecurityInfo[]>;
   resolve(ref: SecurityRef): Promise<SecurityInfo | null>;
   bars(info: SecurityInfo, limit?: number): Promise<SeriesResult>;
+  /** Monitor rows for terminal symbols ("RELIANCE IN", "NIFTY"), in request order. */
+  monitor(symbols: string[]): Promise<MonitorResult>;
+  movers(query: MoversQuery): Promise<MonitorResult>;
 }
 
 /** Command-line form of a security: "TCS IN", "BTCUSD CRYPTO". */
@@ -74,6 +114,38 @@ function fromApi(s: ApiSecurity): SecurityInfo {
     ...(s.isin ? { isin: s.isin } : {}),
     ...(s.cik ? { cik: s.cik } : {}),
     ...(s.region ? { region: s.region } : {}),
+  };
+}
+
+function rowFromApi(r: ApiMonitorRow): MonitorRow {
+  return {
+    info: fromApi({
+      ...r,
+      exchange: null,
+      country: null,
+      isin: null,
+      cik: null,
+      sector: null,
+    }),
+    last: r.last,
+    prevClose: r.prev_close,
+    change: r.change,
+    changePct: r.change_pct,
+    volume: r.volume,
+    tradedValue: r.traded_value,
+    high52: r.high52,
+    low52: r.low52,
+    spark: r.spark,
+    asOf: r.as_of,
+  };
+}
+
+function monitorResult(data: ApiMonitorRow[], meta: ApiMeta): MonitorResult {
+  return {
+    rows: data.map(rowFromApi),
+    source: meta.source,
+    asOf: meta.as_of,
+    ...(meta.note ? { note: meta.note } : {}),
   };
 }
 
@@ -100,6 +172,14 @@ export const liveSource: DataSource = {
       asOf: res.meta.as_of,
       ...(res.meta.note ? { note: res.meta.note } : {}),
     };
+  },
+  async monitor(symbols) {
+    const res = await api.monitor(symbols);
+    return monitorResult(res.data, res.meta);
+  },
+  async movers(query) {
+    const res = await api.movers(query);
+    return monitorResult(res.data, res.meta);
   },
 };
 
@@ -153,7 +233,52 @@ export const sampleSource: DataSource = {
       note: 'Synthetic history',
     };
   },
+  async monitor(symbols) {
+    const rows = symbols
+      .map((sym) => {
+        const [ticker = '', market] = sym.trim().toUpperCase().split(/\s+/);
+        return findSecurity({ ticker, ...(market ? { market: market as Market } : {}) });
+      })
+      .filter((s): s is SampleSecurity => s !== undefined)
+      .map(sampleRow);
+    return { rows, source: SAMPLE_SOURCE, asOf: rows[0]?.asOf ?? null };
+  },
+  async movers({ market, sort, limit = 25 }) {
+    const rows = UNIVERSE.filter((s) => s.assetClass === 'EQUITY' && s.market === market)
+      .map(sampleRow)
+      .sort((a, b) =>
+        sort === 'active'
+          ? (b.tradedValue ?? 0) - (a.tradedValue ?? 0)
+          : sort === 'gainers'
+            ? (b.changePct ?? 0) - (a.changePct ?? 0)
+            : (a.changePct ?? 0) - (b.changePct ?? 0),
+      );
+    return {
+      rows: rows.slice(0, limit),
+      source: SAMPLE_SOURCE,
+      asOf: rows[0]?.asOf ?? null,
+      note: `${rows.length} sample ${market} equities`,
+    };
+  },
 };
+
+function sampleRow(s: SampleSecurity): MonitorRow {
+  const bars = sampleBars(s);
+  const change = s.price - s.prevClose;
+  return {
+    info: fromSample(s),
+    last: s.price,
+    prevClose: s.prevClose,
+    change,
+    changePct: change / s.prevClose,
+    volume: s.volume ?? null,
+    tradedValue: s.volume !== undefined ? s.volume * s.price : null,
+    high52: s.high52,
+    low52: s.low52,
+    spark: bars.slice(-30).map((b) => b.close),
+    asOf: bars.at(-1)?.time ?? null,
+  };
+}
 
 export function sourceFor(mode: DataMode): DataSource {
   return mode === 'live' ? liveSource : sampleSource;

@@ -68,3 +68,32 @@ class QuoteOut(BaseModel):
 class QuotesEnvelope(BaseModel):
     data: list[QuoteOut]
     meta: Meta
+
+
+class MonitorRow(BaseModel):
+    """A monitor/watchlist line. Price fields are null when no bars are loaded yet."""
+
+    security_id: str
+    ticker: str
+    market: str | None
+    asset_class: str
+    name: str
+    currency: str
+    region: str | None = None
+    display: str
+    last: float | None = None
+    prev_close: float | None = None
+    change: float | None = None
+    change_pct: float | None = None
+    volume: float | None = None
+    traded_value: float | None = None
+    high52: float | None = None
+    low52: float | None = None
+    spark: list[float] = []
+    as_of: date | None = None
+    source: str | None = None
+
+
+class MonitorEnvelope(BaseModel):
+    data: list[MonitorRow]
+    meta: Meta

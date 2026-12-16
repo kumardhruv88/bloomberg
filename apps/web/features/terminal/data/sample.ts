@@ -645,25 +645,6 @@ export const UNIVERSE: SampleSecurity[] = [
   },
 ];
 
-/** Ticker-tape order. */
-export const TAPE = [
-  'SPX',
-  'NDX',
-  'INDU',
-  'NIFTY',
-  'SENSEX',
-  'UKX',
-  'DAX',
-  'NKY',
-  'HSI',
-  'US10Y',
-  'EURUSD',
-  'USDINR',
-  'USDJPY',
-  'BTCUSD',
-  'ETHUSD',
-];
-
 export function findSecurity(ref: SecurityRef | undefined): SampleSecurity | undefined {
   if (!ref) return undefined;
   const t = ref.ticker.toUpperCase();

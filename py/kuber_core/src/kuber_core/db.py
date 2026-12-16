@@ -25,6 +25,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -69,6 +70,8 @@ bars_1d = Table(
     Column("adj_close", Float),
     Column("volume", Float),
     Column("source", String(40), nullable=False),
+    # Cross-sectional queries (movers, breadth) scan by session date.
+    Index("ix_bars_1d_date", "date"),
 )
 
 ingest_runs = Table(
@@ -96,6 +99,14 @@ async def init_db(engine: AsyncEngine) -> None:
     """Create tables if missing (Alembic migrations take over once on Postgres)."""
     async with engine.begin() as conn:
         await conn.run_sync(metadata.create_all)
+        # create_all skips indexes on tables that already exist; add any new ones.
+        await conn.run_sync(_create_missing_indexes)
+
+
+def _create_missing_indexes(sync_conn: Connection) -> None:
+    for table in metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(sync_conn, checkfirst=True)
 
 
 async def upsert(

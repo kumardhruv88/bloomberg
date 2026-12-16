@@ -55,6 +55,30 @@ export interface ApiQuote {
   source: string;
 }
 
+export interface ApiMonitorRow {
+  security_id: string;
+  ticker: string;
+  market: string | null;
+  asset_class: string;
+  name: string;
+  currency: string;
+  region: string | null;
+  display: string;
+  last: number | null;
+  prev_close: number | null;
+  change: number | null;
+  change_pct: number | null;
+  volume: number | null;
+  traded_value: number | null;
+  high52: number | null;
+  low52: number | null;
+  spark: number[];
+  as_of: string | null;
+  source: string | null;
+}
+
+export type MoverSort = 'gainers' | 'losers' | 'active';
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -104,4 +128,22 @@ export const api = {
 
   quotes: (ids: string[], signal?: AbortSignal) =>
     get<Envelope<ApiQuote[]>>('/quotes', { ids: ids.join(',') }, signal),
+
+  monitor: (symbols: string[], signal?: AbortSignal) =>
+    get<Envelope<ApiMonitorRow[]>>('/monitor', { symbols: symbols.join(',') }, signal),
+
+  movers: (
+    params: { market: string; sort: MoverSort; limit?: number; minValue?: number },
+    signal?: AbortSignal,
+  ) =>
+    get<Envelope<ApiMonitorRow[]>>(
+      '/movers',
+      {
+        market: params.market,
+        sort: params.sort,
+        limit: params.limit,
+        min_value: params.minValue,
+      },
+      signal,
+    ),
 };

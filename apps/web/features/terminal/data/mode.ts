@@ -36,8 +36,9 @@ export const useDataMode = create<ModeState>()(
           const health = await api.health(AbortSignal.timeout(2500));
           set({ mode: 'live', apiVersion: health.version });
         } catch {
-          // API unreachable → offline sample universe (clearly labelled in the UI).
-          set({ mode: 'sample', apiVersion: null });
+          // API unreachable: 'auto' falls back to the offline sample universe (clearly
+          // labelled in the UI); an explicit 'live' preference stays live and surfaces errors.
+          set({ mode: preference === 'live' ? 'live' : 'sample', apiVersion: null });
         }
       },
     }),

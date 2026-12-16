@@ -4,7 +4,13 @@ import type { SecurityRef } from '@kuber/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useDataMode } from './mode';
-import { deriveQuote, sourceFor, type DataSource, type SecurityInfo } from './source';
+import {
+  deriveQuote,
+  sourceFor,
+  type DataSource,
+  type MoversQuery,
+  type SecurityInfo,
+} from './source';
 
 export function useSource(): DataSource | null {
   const mode = useDataMode((s) => s.mode);
@@ -56,4 +62,27 @@ export function useSecurityData(ref: SecurityRef | undefined) {
     notFound: security.isSuccess && security.data === null,
     error: security.error ?? series.error,
   };
+}
+
+/** Monitor rows for a fixed symbol list (watchlists, index monitor, ticker tape). */
+export function useMonitor(symbols: readonly string[]) {
+  const source = useSource();
+  return useQuery({
+    queryKey: ['monitor', source?.mode, symbols.join(',')],
+    queryFn: () => source!.monitor([...symbols]),
+    enabled: !!source && symbols.length > 0,
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+export function useMovers(query: MoversQuery) {
+  const source = useSource();
+  return useQuery({
+    queryKey: ['movers', source?.mode, query.market, query.sort, query.limit, query.minValue],
+    queryFn: () => source!.movers(query),
+    enabled: !!source,
+    staleTime: 5 * 60_000,
+    placeholderData: (prev) => prev,
+  });
 }
