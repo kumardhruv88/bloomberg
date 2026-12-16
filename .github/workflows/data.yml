@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '30 1 * * 2-6' # 01:30 UTC Tue-Sat: after US and Indian closes
     - cron: '0 3 * * 0' # 03:00 UTC Sunday: security master and macro
-    - cron: '*/14 * * * *' # keep-warm ping
+    - cron: '*/14 3-17 * * *' # keep-warm ping, 08:30-23:00 IST (free hours are shared per workspace)
   workflow_dispatch:
     inputs:
       job:
@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   ping:
-    if: github.event.schedule == '*/14 * * * *'
+    if: github.event.schedule == '*/14 3-17 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -36,7 +36,7 @@ jobs:
         run: curl -fsS --max-time 90 "${{ vars.API_URL }}/v1/health" > /dev/null
 
   ingest:
-    if: github.event.schedule != '*/14 * * * *'
+    if: github.event.schedule != '*/14 3-17 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
