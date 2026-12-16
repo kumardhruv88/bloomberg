@@ -40,6 +40,8 @@ export const AVAILABLE_FUNCTIONS: ReadonlySet<string> = new Set([
   'LP',
   'DVD',
   'GIP',
+  'NOTE',
+  'AGNT',
   'FRED',
   'CBNK',
   'PORT',

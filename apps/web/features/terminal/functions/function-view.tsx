@@ -2,6 +2,7 @@
 
 import { getFunction, type PanelState } from '@kuber/core';
 import type { ComponentType } from 'react';
+import { AgntView, NoteView } from './agents';
 import { AlrtView } from './alerts';
 import { LpView } from './launchpad';
 import { AskView, SummView } from './ask';
@@ -59,6 +60,8 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   LP: LpView,
   DVD: DvdView,
   GIP: GipView,
+  NOTE: NoteView,
+  AGNT: AgntView,
   FRED: FredView,
   CBNK: CbnkView,
   PORT: PortView,

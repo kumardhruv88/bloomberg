@@ -2,7 +2,7 @@
 
 import { AnswerBody, citationTitle } from '@/features/ask/answer-view';
 import { stopAsk, useAsk, type Turn } from '@/features/ask/thread';
-import type { AskContext } from '@/lib/api/ask';
+import type { AskAnswer, AskContext } from '@/lib/api/ask';
 import { getFunction, type PanelState, type PanelView } from '@kuber/core';
 import { useEffect, useRef, useState } from 'react';
 import { useDataMode } from '../data/mode';
@@ -184,51 +184,64 @@ function TurnView({
           </button>
         </p>
       )}
-      {r && (
-        <div className="mt-1.5">
-          <AnswerBody
-            answer={r.answer}
-            citations={r.citations}
-            className="space-y-1.5 leading-relaxed text-text"
-            renderCite={(c, n) => (
-              <button
-                onClick={() => c.command && onOpen(c.command)}
-                title={citationTitle(c) + (c.command ? ` · opens ${c.command}` : '')}
-                aria-label={`Source ${n}: ${citationTitle(c)}`}
-                className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-amber-200 px-1 align-text-top font-mono text-[0.625rem] font-bold text-amber-text hover:bg-amber-500 hover:text-ink-900"
-              >
-                {n}
-              </button>
-            )}
-          />
-          {r.unsupported.length > 0 && (
-            <p className="mt-1.5 text-[0.75rem] text-warn">
-              Not matched to KUBER data: {r.unsupported.join(', ')}. Treat these figures with care.
-            </p>
-          )}
-          {(r.actions.length > 0 || r.citations.length > 0) && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
-              {r.actions.map((a) => (
-                <button
-                  key={a.command}
-                  onClick={() => onOpen(a.command)}
-                  className="rounded-sm border border-blue-600 px-1.5 py-0.5 font-semibold text-blue-600 hover:bg-blue-600 hover:text-white"
-                >
-                  {a.label}
-                </button>
-              ))}
-              {r.citations.length > 0 && (
-                <span className="text-text-3">
-                  Sources:{' '}
-                  {r.citations.map((c, i) => (
-                    <span key={c.id}>
-                      {i > 0 && ' · '}
-                      {i + 1} {c.label}
-                    </span>
-                  ))}
+      {r && <AnswerResult result={r} onOpen={onOpen} className="mt-1.5" />}
+    </div>
+  );
+}
+
+/** An answer with numbered sources, unmatched-figure warning and follow-up actions. */
+export function AnswerResult({
+  result: r,
+  onOpen,
+  className,
+}: {
+  result: AskAnswer;
+  onOpen: (command: string) => void;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <AnswerBody
+        answer={r.answer}
+        citations={r.citations}
+        className="space-y-1.5 leading-relaxed text-text"
+        renderCite={(c, n) => (
+          <button
+            onClick={() => c.command && onOpen(c.command)}
+            title={citationTitle(c) + (c.command ? ` · opens ${c.command}` : '')}
+            aria-label={`Source ${n}: ${citationTitle(c)}`}
+            className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-amber-200 px-1 align-text-top font-mono text-[0.625rem] font-bold text-amber-text hover:bg-amber-500 hover:text-ink-900"
+          >
+            {n}
+          </button>
+        )}
+      />
+      {r.unsupported.length > 0 && (
+        <p className="mt-1.5 text-[0.75rem] text-warn">
+          Not matched to KUBER data: {r.unsupported.join(', ')}. Treat these figures with care.
+        </p>
+      )}
+      {(r.actions.length > 0 || r.citations.length > 0) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+          {r.actions.map((a) => (
+            <button
+              key={a.command}
+              onClick={() => onOpen(a.command)}
+              className="rounded-sm border border-blue-600 px-1.5 py-0.5 font-semibold text-blue-600 hover:bg-blue-600 hover:text-white"
+            >
+              {a.label}
+            </button>
+          ))}
+          {r.citations.length > 0 && (
+            <span className="text-text-3">
+              Sources:{' '}
+              {r.citations.map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && ' · '}
+                  {i + 1} {c.label}
                 </span>
-              )}
-            </div>
+              ))}
+            </span>
           )}
         </div>
       )}

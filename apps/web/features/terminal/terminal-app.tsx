@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useDataMode } from './data/mode';
+import { AgentRunner } from './shell/agent-runner';
 import { AlertWatcher } from './shell/alert-watcher';
 import { AppBar } from './shell/app-bar';
 import { PanelGrid } from './shell/panel-grid';
@@ -89,6 +90,7 @@ function TerminalShell() {
       </main>
       <StatusBar />
       <AlertWatcher />
+      <AgentRunner />
     </div>
   );
 }
