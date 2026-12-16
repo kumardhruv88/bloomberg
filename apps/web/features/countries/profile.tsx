@@ -6,6 +6,7 @@ import type { ApiCountryDetail } from '@/lib/api/client';
 import type { ApiCountryLive, ApiWiki } from '@/lib/api/site';
 import { SOURCE_WB, formatIndicator, indicator, regionShort } from './catalog';
 import { SiteLineChart } from './chart';
+import { HousingSection, LoansSection, OutlookSection, TradePartnersSection } from './pillars';
 import {
   enrichRecord,
   errorText,
@@ -22,7 +23,6 @@ import {
   MarketsSection,
   NewsSection,
   RelatedSection,
-  TradeSection,
   VerdictSection,
   type ProfileCtx,
 } from './profile-sections';
@@ -45,7 +45,10 @@ import {
 const SECTIONS = [
   { id: 'live', label: 'Live' },
   { id: 'economy', label: 'Economy' },
+  { id: 'outlook', label: 'Outlook' },
   { id: 'verdict', label: 'Verdict' },
+  { id: 'housing', label: 'Housing' },
+  { id: 'loans', label: 'Loans' },
   { id: 'living', label: 'Live & work' },
   { id: 'trade', label: 'Trade' },
   { id: 'markets', label: 'Markets' },
@@ -149,9 +152,12 @@ export function CountryProfile({ code }: { code: string }) {
           ctx={ctx}
         />
         <EconomySection ctx={ctx} />
+        <OutlookSection ctx={ctx} />
         <VerdictSection ctx={ctx} />
+        <HousingSection ctx={ctx} />
+        <LoansSection ctx={ctx} live={live.data?.data} />
         <LivingSection ctx={ctx} />
-        <TradeSection ctx={ctx} />
+        <TradePartnersSection ctx={ctx} />
         <MarketsSection ctx={ctx} />
         <NewsSection ctx={ctx} />
         <HistorySection ctx={ctx} />

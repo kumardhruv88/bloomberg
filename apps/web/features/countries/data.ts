@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { api, type ApiCountry, type ApiCountryDetail } from '@/lib/api/client';
+import { api, ApiError, type ApiCountry, type ApiCountryDetail } from '@/lib/api/client';
 import { siteApi } from '@/lib/api/site';
 import type { CountryRecord, History } from './score';
 
@@ -136,3 +136,52 @@ export function enrichRecord(
 }
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+const notFound = (err: unknown) => err instanceof ApiError && err.status === 404;
+
+/** IMF WEO history and projections. */
+export function useCountryOutlook(code: string | undefined) {
+  return useQuery({
+    queryKey: ['countries', 'outlook', code],
+    queryFn: ({ signal }) => siteApi.countryOutlook(code!, signal),
+    enabled: !!code,
+    staleTime: 6 * 60 * MIN,
+    retry: (n, err) => n < 1 && !notFound(err),
+  });
+}
+
+/** BIS house prices; a 404 means BIS has no index for the country (not an error to show). */
+export function useCountryHousing(code: string | undefined) {
+  return useQuery({
+    queryKey: ['countries', 'housing', code],
+    queryFn: ({ signal }) => siteApi.countryHousing(code!, signal),
+    enabled: !!code,
+    staleTime: 6 * 60 * MIN,
+    retry: (n, err) => n < 1 && !notFound(err),
+  });
+}
+
+/** UN Comtrade partners and products (a cold request takes 10–30 s; the API caches 30 days). */
+export function useCountryTrade(code: string | undefined) {
+  return useQuery({
+    queryKey: ['countries', 'trade', code],
+    queryFn: ({ signal }) => siteApi.countryTrade(code!, signal),
+    enabled: !!code,
+    staleTime: 24 * 60 * MIN,
+    retry: (n, err) => n < 1 && !notFound(err),
+  });
+}
+
+/** The US 30-year mortgage rate, from the rates board. */
+export function useUsMortgage(enabled: boolean) {
+  return useQuery({
+    queryKey: ['rates', 'board'],
+    queryFn: ({ signal }) => siteApi.rates(signal),
+    enabled,
+    staleTime: 60 * MIN,
+    retry: 0,
+    select: (d) => d.data.us_mortgage_30y,
+  });
+}
+
+export { notFound as isNotFound };

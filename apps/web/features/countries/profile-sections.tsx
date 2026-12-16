@@ -62,7 +62,7 @@ export interface ProfileCtx {
 
 // ── shared bits ──────────────────────────────────────────────────────────────
 
-function Section({
+export function Section({
   id,
   eyebrow,
   title,
@@ -85,7 +85,7 @@ function Section({
   );
 }
 
-function latestOf(ctx: ProfileCtx, key: string) {
+export function latestOf(ctx: ProfileCtx, key: string) {
   const h = ctx.hist[key];
   if (h && h.values.length) return { value: h.values.at(-1)!, year: h.years.at(-1)! };
   const v = valueOf(ctx.rec, key);
@@ -168,7 +168,7 @@ export function EconomySection({ ctx }: { ctx: ProfileCtx }) {
       title="The economy at a glance"
       lead={`Six numbers that describe how big ${ctx.detail.name}’s economy is, how fast it is growing and how much pressure it is under.`}
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ECONOMY.map(({ key, tone, span }, idx) => {
           const meta = indicator(key);
           const l = latestOf(ctx, key);
@@ -435,7 +435,7 @@ export function LivingSection({ ctx }: { ctx: ProfileCtx }) {
         </Link>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {LIVING.map((key, idx) => {
           const isRate = key === 'migration_rate';
           const v = isRate ? valueOf(ctx.rec, key) : latestOf(ctx, key)?.value;
@@ -499,88 +499,6 @@ export function LivingSection({ ctx }: { ctx: ProfileCtx }) {
 }
 
 // ── 05 trade ─────────────────────────────────────────────────────────────────
-
-export function TradeSection({ ctx }: { ctx: ProfileCtx }) {
-  const lines = useMemo(() => {
-    const mk = (key: string, name: string, color: string) => {
-      const h = ctx.hist[key];
-      return {
-        name,
-        color,
-        points: h ? h.years.map((y, i) => ({ time: yearTime(y), value: h.values[i]! })) : [],
-      };
-    };
-    return [
-      mk('exports', 'Exports', SERIES_COLORS[0]!),
-      mk('imports', 'Imports', SERIES_COLORS[1]!),
-    ].filter((l) => l.points.length > 1);
-  }, [ctx.hist]);
-  const fmt = useMemo(() => (v: number) => formatIndicator(v, 'usd'), []);
-  const ex = latestOf(ctx, 'exports');
-  const im = latestOf(ctx, 'imports');
-  const balance = ex && im && ex.year === im.year ? ex.value - im.value : null;
-  return (
-    <Section
-      id="trade"
-      eyebrow="Trade"
-      title="What it sells and buys"
-      lead="Exports and imports of goods and services over time, with how open the economy is to the rest of the world."
-    >
-      <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
-        <div className="rounded-card border border-site-hairline bg-site-surface p-6 shadow-card sm:p-8">
-          <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-site-ink-muted">
-            {lines.map((l) => (
-              <span key={l.name} className="flex items-center gap-2">
-                <span className="h-0.5 w-5 rounded-full" style={{ background: l.color }} />
-                {l.name}
-              </span>
-            ))}
-            {balance != null && (
-              <span className="ml-auto">
-                Balance {ex?.year}:{' '}
-                <span
-                  className={cx('tabular', balance >= 0 ? 'text-site-leaf' : 'text-site-coral')}
-                >
-                  {balance >= 0 ? '+' : '−'}
-                  {formatIndicator(Math.abs(balance), 'usd')}
-                </span>
-              </span>
-            )}
-          </div>
-          {lines.length ? (
-            <SiteLineChart lines={lines} format={fmt} height={300} />
-          ) : (
-            <Quiet>No trade history reported.</Quiet>
-          )}
-        </div>
-        <div className="grid gap-4">
-          {['trade_gdp', 'current_account', 'hightech_exports'].map((k) => {
-            const meta = indicator(k);
-            const l = latestOf(ctx, k);
-            return (
-              <div
-                key={k}
-                className="flex items-center justify-between gap-4 rounded-panel border border-site-hairline bg-site-paper p-5"
-              >
-                <div className="min-w-0">
-                  <p className="text-[0.9375rem] text-site-ink">{meta.label}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-site-ink-faint">{meta.blurb}</p>
-                </div>
-                <div className="text-right">
-                  <p className="tabular font-serif text-2xl text-site-ink">
-                    {formatIndicator(l?.value, meta.unit)}
-                  </p>
-                  <p className="text-xs text-site-ink-faint">{l?.year ?? ''}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <Source className="mt-5">Source: {SOURCE_WB}. Current US dollars.</Source>
-    </Section>
-  );
-}
 
 // ── 06 markets ───────────────────────────────────────────────────────────────
 

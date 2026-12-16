@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${decodeURIComponent(code).toUpperCase()} · Country profile`,
     description:
-      'Live market, latest economic data, an investment verdict that shows its working, and the full history for this country.',
+      'Live market and currency, the IMF outlook to 2031, house prices, borrowing costs with a loan calculator, trade partners and products, and 25 years of history for this country.',
   };
 }
 

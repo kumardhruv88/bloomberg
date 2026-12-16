@@ -94,6 +94,79 @@ export interface ApiFx {
   rates: Record<string, number>;
 }
 
+/** BIS residential property prices for one economy (index 2010 = 100; growth in percent). */
+export interface ApiHousingRow {
+  iso3: string;
+  iso2: string;
+  name: string;
+  /** City name when BIS only has a city index; null for a national index. */
+  coverage: string | null;
+  date: string;
+  nominal: number | null;
+  real: number | null;
+  nominal_yoy: number | null;
+  real_yoy: number | null;
+  nominal_cagr_5y: number | null;
+  real_cagr_5y: number | null;
+  nominal_cagr_10y: number | null;
+  real_cagr_10y: number | null;
+  spark_dates: string[];
+  spark_nominal: (number | null)[];
+  spark_real: (number | null)[];
+}
+
+export interface ApiCountryHousing extends ApiHousingRow {
+  history: { dates: string[]; nominal: (number | null)[]; real: (number | null)[] };
+}
+
+/** IMF World Economic Outlook series: history plus projections (values in their unit). */
+export interface ApiOutlookSeries extends ApiIndicatorMeta {
+  code: string;
+  years: number[];
+  values: number[];
+  is_forecast: boolean[];
+}
+
+export interface ApiCountryOutlook {
+  iso3: string;
+  name: string;
+  vintage: string | null;
+  forecast_from: number | null;
+  series: ApiOutlookSeries[];
+}
+
+/** Trade shares and HHI are FRACTIONS (0.25 = 25%); values in USD. */
+export interface ApiTradeFlow {
+  total: number;
+  partners: { code: number; iso3: string | null; name: string; value: number; share: number }[];
+  products: { code: string; name: string; value: number; share: number }[];
+  partner_hhi: number | null;
+  product_hhi: number | null;
+  share_china: number | null;
+  share_us: number | null;
+  share_eu27: number | null;
+}
+
+export interface ApiCountryTrade {
+  iso3: string;
+  name: string;
+  year: number;
+  reporter_code: number;
+  exports: ApiTradeFlow;
+  imports: ApiTradeFlow;
+  balance: number;
+}
+
+export interface ApiRatePoint {
+  value: number;
+  date: string;
+  previous: number | null;
+  series_id: string;
+  label: string;
+  dates: string[];
+  values: number[];
+}
+
 export const siteApi = {
   news: (
     params: { country?: string; category?: NewsCategory; q?: string; page?: string },
@@ -121,4 +194,21 @@ export const siteApi = {
     get<Envelope<ApiCountryMarket[]>>('/world/markets', {}, signal),
 
   fx: (base = 'USD', signal?: AbortSignal) => get<Envelope<ApiFx>>('/fx', { base }, signal),
+
+  countryHousing: (code: string, signal?: AbortSignal) =>
+    get<Envelope<ApiCountryHousing>>(`/countries/${encodeURIComponent(code)}/housing`, {}, signal),
+
+  countryOutlook: (code: string, signal?: AbortSignal) =>
+    get<Envelope<ApiCountryOutlook>>(`/countries/${encodeURIComponent(code)}/outlook`, {}, signal),
+
+  countryTrade: (code: string, signal?: AbortSignal) =>
+    get<Envelope<ApiCountryTrade>>(`/countries/${encodeURIComponent(code)}/trade`, {}, signal),
+
+  /** Rates board; only `us_mortgage_30y` is used by country pages. Cold refresh is slow (~70 s). */
+  rates: (signal?: AbortSignal) =>
+    get<Envelope<{ countries: unknown[]; us_mortgage_30y: ApiRatePoint | null }>>(
+      '/rates',
+      {},
+      signal,
+    ),
 };
