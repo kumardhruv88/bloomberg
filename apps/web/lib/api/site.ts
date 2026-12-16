@@ -167,6 +167,22 @@ export interface ApiRatePoint {
   values: number[];
 }
 
+/** One country on the rates board. Monthly FRED points and annual World Bank values, in percent. */
+export interface ApiCountryRates {
+  iso3: string;
+  iso2: string;
+  name: string;
+  policy_rate: ApiRatePoint | null;
+  yield_10y: ApiRatePoint | null;
+  cpi_yoy: ApiRatePoint | null;
+  /** Policy rate minus CPI, only when both readings are within six months of each other. */
+  real_policy_rate: number | null;
+  lending_rate: { value: number; year: number } | null;
+  real_interest: { value: number; year: number } | null;
+  interest_spread: { value: number; year: number } | null;
+  private_credit: { value: number; year: number } | null;
+}
+
 export const siteApi = {
   news: (
     params: { country?: string; category?: NewsCategory; q?: string; page?: string },
@@ -207,9 +223,9 @@ export const siteApi = {
   countryTrade: (code: string, signal?: AbortSignal) =>
     get<Envelope<ApiCountryTrade>>(`/countries/${encodeURIComponent(code)}/trade`, {}, signal),
 
-  /** Rates board; only `us_mortgage_30y` is used by country pages. Cold refresh is slow (~70 s). */
+  /** Rates board for every country. A cold server refresh takes about a minute; then 12 h cache. */
   rates: (signal?: AbortSignal) =>
-    get<Envelope<{ countries: unknown[]; us_mortgage_30y: ApiRatePoint | null }>>(
+    get<Envelope<{ countries: ApiCountryRates[]; us_mortgage_30y: ApiRatePoint | null }>>(
       '/rates',
       {},
       signal,

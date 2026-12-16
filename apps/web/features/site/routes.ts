@@ -74,7 +74,7 @@ export const ROUTES = {
     label: 'Rates & loans',
     title: 'Interest rates and the cost of a loan',
     summary: 'Policy, lending and mortgage rates, bond yields, and what a loan would cost you.',
-    live: false,
+    live: true,
     step: 5,
     planned: [
       'Policy rates, bank lending rates and real interest rates by country',
