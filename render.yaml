@@ -1,0 +1,35 @@
+# Render Blueprint for the KUBER API (free web service). The website deploys on Vercel.
+# Secrets are marked sync: false; Render asks for them when the Blueprint is applied.
+services:
+  - type: web
+    name: kuber-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /v1/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - services/api/**
+        - py/kuber_core/**
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: KUBER_CORS_ORIGINS
+        sync: false
+      - key: SEC_USER_AGENT
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FRED_API_KEY
+        sync: false
+      - key: FINNHUB_API_KEY
+        sync: false
+      - key: NEWSDATA_API_KEY
+        sync: false
+      - key: TWELVEDATA_API_KEY
+        sync: false

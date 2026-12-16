@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     sec_user_agent: str = DEFAULT_SEC_USER_AGENT
     http_timeout: float = 30.0
     cors_origins: list[str] = Field(default=["http://localhost:8732"], alias="KUBER_CORS_ORIGINS")
+    # Optional pattern for origins that change per deploy, e.g. Vercel previews:
+    # https://kuber-[a-z0-9-]+\.vercel\.app
+    cors_origin_regex: str | None = Field(default=None, alias="KUBER_CORS_ORIGIN_REGEX")
     # Optional provider keys: endpoints that need one answer 503 when it is missing.
     newsdata_api_key: str | None = None
     finnhub_api_key: str | None = None
@@ -31,6 +34,14 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-flash-latest"
     ask_requests_per_minute: int = 12
+    # KUBER Advisor: specialists rotate over this pool so each model's free quota is shared out;
+    # the lead model writes the final report. Entries are "groq:<model>" or "gemini:<model>".
+    advisor_models: str = (
+        "groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,"
+        "gemini:gemini-flash-latest"
+    )
+    advisor_lead_models: str = "groq:openai/gpt-oss-120b,gemini:gemini-flash-latest"
+    advisor_requests_per_minute: int = 4
     # Wikimedia's robot policy rejects User-Agents without a contact URL or email.
     # Set WIKI_CONTACT to the project's public repo URL; the default is a neutral public page.
     wiki_contact: str = "https://github.com/topics/financial-terminal"

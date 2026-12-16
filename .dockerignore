@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/.turbo
+**/__pycache__
+**/.venv
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+.git
+.env
+.env.*
+var
+apps
+packages
+docs

@@ -160,11 +160,40 @@ ingest_runs = Table(
 )
 
 
+def async_url(url: str) -> tuple[str, dict[str, Any]]:
+    """Turn a hosted-Postgres URL (Neon, Supabase, Render) into an asyncpg one.
+
+    Providers hand out ``postgres://...?sslmode=require&channel_binding=require``; asyncpg wants
+    the ``postgresql+asyncpg`` scheme and takes TLS as a connect argument, not a query option.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+asyncpg://" + url[len(prefix) :]
+    if not url.startswith("postgresql+asyncpg://"):
+        return url, {}
+    base, _, query = url.partition("?")
+    keep: list[str] = []
+    ssl = False
+    for part in filter(None, query.split("&")):
+        key, _, value = part.partition("=")
+        if key == "sslmode":
+            ssl = value not in ("disable", "allow", "prefer")
+        elif key not in ("channel_binding",):
+            keep.append(part)
+    url = base + ("?" + "&".join(keep) if keep else "")
+    return url, ({"ssl": True} if ssl else {})
+
+
 def make_engine(url: str | None = None) -> AsyncEngine:
     url = url or DEFAULT_DATABASE_URL
     if url.startswith("sqlite"):
         DEFAULT_SQLITE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    return create_async_engine(url, pool_pre_ping=not url.startswith("sqlite"))
+        return create_async_engine(url)
+    url, connect_args = async_url(url)
+    # Small pool: free Postgres tiers allow few connections; pre-ping survives idle drops.
+    return create_async_engine(
+        url, pool_pre_ping=True, pool_size=5, max_overflow=5, connect_args=connect_args
+    )
 
 
 async def init_db(engine: AsyncEngine) -> None:

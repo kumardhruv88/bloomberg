@@ -86,7 +86,6 @@ ruff check . && ruff format --check . && mypy py/kuber_core/src services/api/src
   `--port 8000` for the API (and `NEXT_PUBLIC_API_URL`).
 - **US stocks / US indices show "—"**: they need a free key (Tiingo, Finnhub or Twelve Data) in
   `.env`; keyed providers are on the roadmap.
-- **Local infra (optional, later sprints)**: `docker compose -f infra/docker-compose.yml up -d`.
 
 ## Repository layout
 
@@ -97,7 +96,7 @@ packages/ui         @kuber/ui: Ledger design tokens + components
 py/kuber_core       canonical Python models shared by services
 services/api        FastAPI REST API
 services/ingest     data ingestion: provider adapters, jobs, CLI
-infra/              docker compose (TimescaleDB, Valkey, Qdrant, Meilisearch)
+scripts/            one-off tools (copy the local database to hosted Postgres)
 docs/               planning set + ADRs
 ```
 

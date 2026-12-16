@@ -16,10 +16,8 @@ kuber/
 │  └─ core-ts/                  generated API client, command parser, formatters
 ├─ py/
 │  └─ kuber_core/               canonical Pydantic models, symbology, features
-├─ infra/
-│  ├─ docker-compose.yml        local + prod
-│  ├─ caddy/                    reverse proxy
-│  └─ migrations/               Alembic
+├─ scripts/                     one-off tools (copy SQLite to hosted Postgres)
+├─ render.yaml                  API on Render (docs/25-deployment.md)
 ├─ docs/                        this planning set + ADRs (docs/adr/)
 ├─ .github/workflows/           ci.yml, deploy.yml, ingest-cron.yml, evals.yml
 ├─ .env.example
