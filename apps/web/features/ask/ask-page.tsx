@@ -1,5 +1,6 @@
 'use client';
 
+import { AdvisorPanel } from '@/features/advisor/advisor-panel';
 import { useWorldMarkets } from '@/features/site/hooks';
 import { Button, ChangePill, Container, PillLive, Segmented, cx } from '@/features/site/ui';
 import { useDictation } from '@/features/voice/dictation';
@@ -12,11 +13,27 @@ import { restoreAskHistory, stopAsk, useAsk, type Turn } from './thread';
 const THREAD = 'site';
 const EMPTY: Turn[] = [];
 
-type Mode = 'type' | 'talk';
+type Mode = 'type' | 'talk' | 'advisor';
 const MODES = [
   { key: 'type' as const, label: 'Type' },
   { key: 'talk' as const, label: 'Talk' },
+  { key: 'advisor' as const, label: 'Advisor' },
 ];
+
+const HERO: Record<Mode, { title: string; lede: string }> = {
+  type: {
+    title: 'Ask anything about economies and markets',
+    lede: 'Answers are built from KUBER’s own data, and every figure links to where it came from.',
+  },
+  talk: {
+    title: 'Talk it through with KUBER',
+    lede: 'A spoken conversation in your language. The figures KUBER reads appear beside it as it talks.',
+  },
+  advisor: {
+    title: 'A research desk for your money',
+    lede: 'Specialists read markets, companies, economies, news and your portfolio, then a lead advisor writes one report with every figure sourced.',
+  },
+};
 
 interface Topic {
   title: string;
@@ -91,6 +108,7 @@ export function AskPage() {
   const clear = useAsk((s) => s.clear);
   const [draft, setDraft] = useState('');
   const [mode, setMode] = useState<Mode>('type');
+  const [advisorQ, setAdvisorQ] = useState<string>();
   const endRef = useRef<HTMLDivElement>(null);
   const pending = turns.some((t) => t.status === 'pending');
   const chatting = mode === 'type' && turns.length > 0;
@@ -100,9 +118,14 @@ export function AskPage() {
   useEffect(() => {
     restoreAskHistory();
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'talk') setMode('talk');
+    const m = params.get('mode');
     const q = params.get('q');
-    if (q) {
+    if (m === 'talk') setMode('talk');
+    if (m === 'advisor') {
+      setMode('advisor');
+      if (q) setAdvisorQ(q);
+      window.history.replaceState(null, '', '/ask');
+    } else if (q) {
       void send(THREAD, q, { page: '/ask' });
       window.history.replaceState(null, '', '/ask');
     }
@@ -159,9 +182,7 @@ export function AskPage() {
                   !landing && 'mx-auto',
                 )}
               >
-                {mode === 'talk'
-                  ? 'Talk it through with KUBER'
-                  : 'Ask anything about economies and markets'}
+                {HERO[mode].title}
               </h1>
               <p
                 className={cx(
@@ -169,9 +190,7 @@ export function AskPage() {
                   !landing && 'mx-auto',
                 )}
               >
-                {mode === 'talk'
-                  ? 'A spoken conversation in your language. The figures KUBER reads appear beside it as it talks.'
-                  : 'Answers are built from KUBER’s own data, and every figure links to where it came from.'}
+                {HERO[mode].lede}
               </p>
               {!chatting && <div className="mt-7">{composer}</div>}
               {landing && <Coverage />}
@@ -184,6 +203,10 @@ export function AskPage() {
       {mode === 'talk' ? (
         <Container className="pb-24">
           <VoicePanel />
+        </Container>
+      ) : mode === 'advisor' ? (
+        <Container>
+          <AdvisorPanel initialQuestion={advisorQ} />
         </Container>
       ) : chatting ? (
         <Container size="content" className="pb-8">
@@ -252,7 +275,7 @@ function Composer({
   compact: boolean;
 }) {
   const dictation = useDictation(onDraft);
-  if (mode === 'talk') {
+  if (mode !== 'type') {
     return (
       <div className="flex justify-center">
         <Segmented label="How to ask" options={MODES} value={mode} onChange={onMode} />

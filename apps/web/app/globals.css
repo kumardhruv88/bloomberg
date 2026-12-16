@@ -775,3 +775,25 @@ html:has(.site) {
 .site .ask-input:focus-visible {
   outline: none;
 }
+
+/* Advisor desk: a specialist's seat breathes while it researches. */
+@keyframes advisor-seat {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+.advisor-seat-ring {
+  animation: advisor-seat 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .advisor-seat-ring {
+    animation: none;
+    opacity: 0.6;
+  }
+}
