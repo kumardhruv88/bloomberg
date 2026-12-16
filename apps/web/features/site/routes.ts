@@ -186,11 +186,11 @@ export const ROUTES = {
     label: 'Markets',
     title: 'World markets today',
     summary:
-      'Country stock markets, currencies, gold, silver and crypto, with returns in dollars and rupees.',
-    live: false,
+      'Country stock markets, currencies, gold, silver and crypto, with rupee prices for gold and silver.',
+    live: true,
     step: 9,
     planned: [
-      'A heatmap of country stock markets through their ETFs, from today to five years',
+      'A heatmap of country stock markets through their ETFs, from today to a year',
       'Currencies against the dollar and the rupee',
       'Gold and silver in dollars and rupees, and the top 100 coins',
     ],
