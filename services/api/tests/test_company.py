@@ -360,3 +360,39 @@ def test_peers_enriched_with_quotes_and_db_fallback(fh: TestClient) -> None:
     assert aple["price_source"] == "Finnhub"
     assert aap["price"] is None and xyz["security_id"] is None
     assert aapl["market_cap"] == 3e12 and aapl["net_margin"] == pytest.approx(0.25)
+
+
+def test_parse_ipo_rows() -> None:
+    row = company.parse_ipo(
+        {
+            "date": "2026-12-16",
+            "exchange": "NYSE",
+            "name": "Kartoon Studios Acquisition Corp",
+            "numberOfShares": 11500000,
+            "price": "9.50-10.50",
+            "status": "expected",
+            "symbol": "KACQU",
+            "totalSharesValue": 132250000,
+        }
+    )
+    assert row is not None
+    assert (row["price_low"], row["price_high"]) == (9.5, 10.5)
+    assert row["spac"] is True and row["shares"] == 11500000.0
+    filed = company.parse_ipo({"date": "2026-12-14", "name": "Acme Robotics", "status": "filed"})
+    assert filed is not None and filed["price_low"] is None and filed["spac"] is False
+    assert company.parse_ipo({"date": "soon", "name": "X", "status": "filed"}) is None
+    assert company.parse_ipo({"date": "2026-12-14", "name": "X", "status": "rumoured"}) is None
+
+
+@respx.mock
+def test_ipo_calendar(fh: TestClient) -> None:
+    rows = [
+        {"date": "2026-12-01", "name": "Old Co", "status": "priced", "price": "20.00"},
+        {"date": "2026-12-16", "name": "New Co", "status": "expected", "price": None},
+    ]
+    respx.get(f"{FH}/calendar/ipo").mock(
+        return_value=httpx.Response(200, json={"ipoCalendar": rows})
+    )
+    d = fh.get("/v1/calendar/ipo?from=2026-11-20&to=2026-12-31").json()["data"]
+    assert [r["name"] for r in d["rows"]] == ["New Co", "Old Co"]
+    assert fh.get("/v1/calendar/ipo?from=2026-01-01&to=2026-12-31").status_code == 422

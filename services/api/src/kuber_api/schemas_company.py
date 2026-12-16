@@ -234,3 +234,31 @@ class PeersOut(BaseModel):
 class PeersEnvelope(BaseModel):
     data: PeersOut
     meta: Meta
+
+
+# ── IPO calendar ──────────────────────────────────────────────────────────────
+
+
+class IpoRow(BaseModel):
+    date: date
+    symbol: str | None
+    name: str
+    exchange: str | None
+    status: str  # expected | priced | filed | withdrawn
+    price_low: float | None
+    price_high: float | None
+    shares: float | None
+    value: float | None
+    spac: bool
+
+
+class IpoOut(BaseModel):
+    start: date
+    end: date
+    total: int
+    rows: list[IpoRow]
+
+
+class IpoEnvelope(BaseModel):
+    data: IpoOut
+    meta: Meta

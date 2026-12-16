@@ -39,6 +39,9 @@ from kuber_api.schemas_company import (
     InsidersEnvelope,
     InsidersOut,
     InsiderTxn,
+    IpoEnvelope,
+    IpoOut,
+    IpoRow,
     MetricGroup,
     MetricItem,
     MetricsEnvelope,
@@ -927,4 +930,77 @@ async def peers(
             [hit, *metric_hits, *quote_hits],
             "Quotes delayed ~15 min where available · metrics TTM",
         ),
+    )
+
+
+# ── IPO calendar ──────────────────────────────────────────────────────────────
+
+TTL_IPO = timedelta(hours=6)
+IPO_STATUSES = {"expected", "priced", "filed", "withdrawn"}
+SPAC_RE = re.compile(r"\b(acquisition|merger|capital) (corp|co|company|inc|ltd)\b|\bSPAC\b", re.I)
+
+
+def parse_ipo(r: dict[str, Any]) -> dict[str, Any] | None:
+    """A Finnhub IPO row. Price is '10.00' or a range '17.00-19.00'; blank until set."""
+    name = (r.get("name") or "").strip()
+    status = (r.get("status") or "").strip().lower()
+    try:
+        day = date.fromisoformat(str(r.get("date")))
+    except ValueError:
+        return None
+    if not name or status not in IPO_STATUSES:
+        return None
+    low = high = None
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", str(r.get("price") or ""))]
+    if nums:
+        low, high = min(nums), max(nums)
+    return {
+        "date": day.isoformat(),
+        "symbol": (r.get("symbol") or "").strip() or None,
+        "name": name,
+        "exchange": (r.get("exchange") or "").strip() or None,
+        "status": status,
+        "price_low": low,
+        "price_high": high,
+        "shares": _num(r.get("numberOfShares")),
+        "value": _num(r.get("totalSharesValue")),
+        "spac": bool(SPAC_RE.search(name)),
+    }
+
+
+@router.get("/calendar/ipo", response_model=IpoEnvelope)
+async def ipo_calendar(
+    ctx: Fh,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> IpoEnvelope:
+    """US IPOs: expected, priced, filed and withdrawn, newest first."""
+    today = _today()
+    start = start or today - timedelta(days=30)
+    end = end or today + timedelta(days=30)
+    if end < start:
+        raise HTTPException(422, "'to' must be on or after 'from'")
+    if (end - start).days > 120:
+        raise HTTPException(422, "The IPO calendar range is limited to 120 days")
+
+    async def fetch() -> list[dict[str, Any]]:
+        body = await ctx.get("/calendar/ipo", {"from": start.isoformat(), "to": end.isoformat()})
+        rows = body.get("ipoCalendar") if isinstance(body, dict) else None
+        if not isinstance(rows, list):
+            raise RuntimeError("Finnhub returned an unexpected payload")
+        return [x for x in (parse_ipo(r) for r in rows) if x is not None]
+
+    try:
+        hit = await ctx.cached(f"finnhub:ipo:{start}:{end}", TTL_IPO, fetch)
+    except UpstreamError as exc:
+        raise _upstream("The IPO calendar") from exc
+    rows = sorted(hit.payload, key=lambda x: (x["date"], x["name"]), reverse=True)
+    return IpoEnvelope(
+        data=IpoOut(
+            start=start,
+            end=end,
+            total=len(rows),
+            rows=[IpoRow.model_validate(x) for x in rows],
+        ),
+        meta=_meta([hit], "US listings; SPACs flagged by name"),
     )
