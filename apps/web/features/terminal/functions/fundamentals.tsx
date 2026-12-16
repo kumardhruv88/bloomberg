@@ -1,10 +1,23 @@
 'use client';
 
-import { formatCompact, formatNumber, formatPercent, type PanelState } from '@kuber/core';
-import type { ApiFiling, ApiStatementLine, FinancialPeriod, StatementKey } from '@/lib/api/client';
+import {
+  formatCompact,
+  formatNumber,
+  formatPercent,
+  formatSecurity,
+  type PanelState,
+} from '@kuber/core';
+import type {
+  ApiFiling,
+  ApiInsiderPerson,
+  ApiStatementLine,
+  FinancialPeriod,
+  StatementKey,
+} from '@/lib/api/client';
 import { useEffect, useMemo, useState } from 'react';
 import {
   useDividends,
+  useManagement,
   useFilings,
   useFinancials,
   useFundamentalsAvailable,
@@ -12,7 +25,15 @@ import {
 } from '../data/hooks';
 import type { DerivedQuote, SecurityInfo } from '../data/source';
 import { useSecurityView } from './security-view';
-import { KpiTile, SectionLabel, ViewFooter, ViewLoading, ViewMessage, ViewShell } from './ui';
+import {
+  KpiTile,
+  SectionLabel,
+  useOpenElsewhere,
+  ViewFooter,
+  ViewLoading,
+  ViewMessage,
+  ViewShell,
+} from './ui';
 
 // ── Shared ────────────────────────────────────────────────────────────────────
 
@@ -764,6 +785,154 @@ export function DvdView({ panel }: { panel: PanelState }) {
         <p className="px-3 py-1.5 text-[0.6875rem] text-text-3">
           Change is against the same quarter a year earlier. A fourth quarter is the fiscal-year
           total less the three reported quarters.
+        </p>
+      )}
+    </ViewShell>
+  );
+}
+
+// ── MGMT: officers and board ─────────────────────────────────────────────────
+
+function PeopleTable({
+  people,
+  role,
+  onInsiders,
+}: {
+  people: ApiInsiderPerson[];
+  role: (p: ApiInsiderPerson) => string;
+  onInsiders: () => void;
+}) {
+  return (
+    <table className="w-full text-[0.75rem]">
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Role</th>
+          <th scope="col">Last filing</th>
+        </tr>
+      </thead>
+      <tbody>
+        {people.map((p) => (
+          <tr key={p.cik} className="h-6 border-b border-line">
+            <td className="px-3 font-semibold text-text">{p.name}</td>
+            <td className="px-3 text-text-2">{role(p)}</td>
+            <td className="px-3 text-right font-mono text-[0.6875rem] text-text-3 whitespace-nowrap">
+              <button
+                onClick={onInsiders}
+                className="hover:text-blue-600"
+                title="Open insider trades"
+              >
+                {p.last_filed} · {p.filings} filing{p.filings === 1 ? '' : 's'}
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * MGMT: executive officers, directors and 10% owners, as named in their own SEC Forms 3, 4 and
+ * 5 over the last two years.
+ */
+export function MgmtView({ panel }: { panel: PanelState }) {
+  const { info, fallback } = useSecurityView(panel);
+  const avail = useFundamentalsAvailable(info);
+  const res = useManagement(info);
+  const open = useOpenElsewhere(panel.id);
+
+  if (fallback || !info) return fallback;
+  const unavailable = availabilityMessage(info, avail.live, avail.filer);
+  if (unavailable)
+    return (
+      <ViewMessage>
+        {unavailable
+          .replace('Fundamentals come', 'Management data comes')
+          .replace(': no fundamentals', ': no management')
+          .replace('Fundamentals currently cover', 'Management data covers')
+          .replace('Indian company financials are', 'Indian company boards are')}
+      </ViewMessage>
+    );
+  if (res.isLoading)
+    return (
+      <div>
+        <p className="px-3 pt-3 text-[0.6875rem] text-text-3">
+          Reading recent ownership filings from SEC EDGAR. The first look at a company takes a few
+          seconds.
+        </p>
+        <ViewLoading />
+      </div>
+    );
+  if (res.error) return <ViewMessage tone="error">{errorText(res.error)}</ViewMessage>;
+  const d = res.data!.data;
+  const insiders = () =>
+    open(`${panel.security ? formatSecurity(panel.security) : info.display} HDS`);
+  const empty = d.officers.length + d.directors.length + d.owners.length === 0;
+
+  return (
+    <ViewShell
+      footer={
+        <ViewFooter
+          source={res.data?.meta.source}
+          asOf={res.data?.meta.as_of?.slice(0, 10)}
+          note={`From ${d.filings_read} recent Forms 3, 4 and 5 · insiders who file, not every manager`}
+        />
+      }
+    >
+      {empty ? (
+        <p className="p-4 text-[0.75rem] text-text-2">
+          No officers or directors have filed Forms 3, 4 or 5 for {info.display} in the last two
+          years. Foreign private issuers are exempt from these filings.
+        </p>
+      ) : (
+        <>
+          <SectionLabel>Executive officers ({d.officers.length})</SectionLabel>
+          <PeopleTable
+            people={d.officers}
+            role={(p) =>
+              [p.title ?? 'Officer', p.director ? 'Director' : null].filter(Boolean).join(' · ')
+            }
+            onInsiders={insiders}
+          />
+          <SectionLabel>
+            Board of directors ({d.directors.length + d.officers.filter((p) => p.director).length})
+          </SectionLabel>
+          <PeopleTable
+            people={[...d.officers.filter((p) => p.director), ...d.directors]}
+            role={(p) =>
+              p.officer
+                ? `Director, also ${p.title ?? 'an officer'}`
+                : p.ten_percent
+                  ? 'Director · 10% owner'
+                  : 'Director'
+            }
+            onInsiders={insiders}
+          />
+          {d.owners.length > 0 && (
+            <>
+              <SectionLabel>10% owners ({d.owners.length})</SectionLabel>
+              <PeopleTable
+                people={d.owners}
+                role={(p) => p.other ?? '10% owner'}
+                onInsiders={insiders}
+              />
+            </>
+          )}
+        </>
+      )}
+      {d.proxy_url && (
+        <p className="px-3 py-2 text-[0.6875rem]">
+          Pay, ages and biographies are in the latest{' '}
+          <a
+            href={d.proxy_url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 hover:underline"
+          >
+            proxy statement (DEF 14A) on sec.gov
+          </a>
+          .
         </p>
       )}
     </ViewShell>

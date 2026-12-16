@@ -9,7 +9,7 @@ import { AskView, SummView } from './ask';
 import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './analytics';
 import { DesView, HpView, QView } from './company';
 import { ErnView, HdsView, RvView } from './company-data';
-import { CfView, DvdView, FaView } from './fundamentals';
+import { CfView, DvdView, FaView, MgmtView } from './fundamentals';
 import { EqsView, ImapView, SectView } from './equities';
 import { GpView } from './gp';
 import { CrypView, EcstView, GlcoView } from './global';
@@ -59,6 +59,7 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   ALRT: AlrtView,
   LP: LpView,
   DVD: DvdView,
+  MGMT: MgmtView,
   GIP: GipView,
   NOTE: NoteView,
   AGNT: AgntView,

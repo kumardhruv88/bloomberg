@@ -1,6 +1,7 @@
 """Company fundamentals from SEC EDGAR: profile, financial statements, filings."""
 
-from datetime import UTC, datetime
+import asyncio
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import httpx
@@ -9,9 +10,11 @@ from kuber_core.db import bars_1d, securities
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from kuber_api.cache import UpstreamError, cached_json
 from kuber_api.db import Conn
 from kuber_api.edgar import client as edgar
 from kuber_api.edgar.dividends import growth_rate, streaks, trailing
+from kuber_api.edgar.management import OWNERSHIP_FORMS, build_roster, parse_ownership, xml_url
 from kuber_api.schemas import (
     DividendQuarter,
     DividendsEnvelope,
@@ -22,6 +25,9 @@ from kuber_api.schemas import (
     FilingsOut,
     FinancialsEnvelope,
     FinancialsOut,
+    InsiderPerson,
+    ManagementEnvelope,
+    ManagementOut,
     Meta,
     ProfileEnvelope,
     ProfileOut,
@@ -216,5 +222,71 @@ async def dividends(conn: Conn, request: Request, security_id: str) -> Dividends
             source=SOURCE,
             as_of=fetched,
             note="Declared per share as tagged in 10-K/10-Q XBRL, by fiscal period",
+        ),
+    )
+
+
+MGMT_FILINGS = 50  # most recent Forms 3/4/5 read per company
+MGMT_YEARS = 3
+MGMT_CONCURRENCY = 4  # SEC fair access: stay far below 10 requests a second
+FILING_TTL = timedelta(days=90)  # a filed form never changes
+ROSTER_TTL = timedelta(hours=24)
+
+
+@router.get("/management", response_model=ManagementEnvelope)
+async def management(conn: Conn, request: Request, security_id: str) -> ManagementEnvelope:
+    """Officers, directors and 10% owners from recent SEC Forms 3, 4 and 5."""
+    cik = await _cik(conn, security_id)
+    sub, _ = await _load("submissions", request, cik)
+    engine, http = _deps(request)
+    today = datetime.now(UTC).date()
+    since = today.replace(year=today.year - MGMT_YEARS).isoformat()
+    recent = [
+        f
+        for f in sub["filings"]
+        if f["form"] in OWNERSHIP_FORMS and (f["filing_date"] or "") >= since
+    ][:MGMT_FILINGS]
+    proxy = next((f["url"] for f in sub["filings"] if f["form"] == "DEF 14A"), None)
+    sem = asyncio.Semaphore(MGMT_CONCURRENCY)
+
+    async def read(filing: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+        async def fetch() -> dict[str, Any]:
+            res = await http.get(xml_url(filing["url"]))
+            if res.status_code != 200:
+                raise RuntimeError(f"SEC EDGAR returned HTTP {res.status_code}")
+            return parse_ownership(res.text) or {"period": None, "owners": []}
+
+        async with sem:
+            try:
+                hit = await cached_json(engine, f"sec:own:{filing['accession']}", FILING_TTL, fetch)
+            except UpstreamError:
+                return None
+        return filing["filing_date"] or "", hit.payload
+
+    async def build() -> dict[str, Any]:
+        parsed = [p for p in await asyncio.gather(*(read(f) for f in recent)) if p is not None]
+        if recent and not parsed:
+            raise RuntimeError("SEC EDGAR did not return any ownership filings")
+        return {"people": build_roster(parsed, today), "read": len(parsed)}
+
+    try:
+        hit = await cached_json(engine, f"sec:mgmt:v2:{cik}:{len(recent)}", ROSTER_TTL, build)
+    except UpstreamError as exc:
+        raise HTTPException(502, "SEC EDGAR is unavailable; try again shortly") from exc
+
+    people = [InsiderPerson.model_validate(p) for p in hit.payload["people"]]
+    return ManagementEnvelope(
+        data=ManagementOut(
+            security_id=security_id,
+            officers=[p for p in people if p.officer],
+            directors=[p for p in people if p.director and not p.officer],
+            owners=[p for p in people if p.ten_percent and not (p.officer or p.director)],
+            filings_read=hit.payload["read"],
+            proxy_url=proxy,
+        ),
+        meta=Meta(
+            source=SOURCE,
+            as_of=hit.fetched_at,
+            note="Insiders who filed Forms 3, 4 or 5 in the last two years",
         ),
     )

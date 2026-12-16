@@ -138,6 +138,27 @@ export interface ApiDividends {
   quarterly: { end: string; label: string; dps: number }[];
 }
 
+export interface ApiInsiderPerson {
+  cik: string;
+  name: string;
+  title: string | null;
+  officer: boolean;
+  director: boolean;
+  ten_percent: boolean;
+  other: string | null;
+  last_filed: string;
+  filings: number;
+}
+
+export interface ApiManagement {
+  security_id: string;
+  officers: ApiInsiderPerson[];
+  directors: ApiInsiderPerson[];
+  owners: ApiInsiderPerson[];
+  filings_read: number;
+  proxy_url: string | null;
+}
+
 export type IntradayInterval = '1min' | '5min' | '15min' | '1h';
 
 export interface ApiIntraday {
@@ -381,6 +402,9 @@ export const api = {
       { interval, days },
       signal,
     ),
+
+  management: (id: string, signal?: AbortSignal) =>
+    get<Envelope<ApiManagement>>(`/securities/${encodeURIComponent(id)}/management`, {}, signal),
 
   dividends: (id: string, signal?: AbortSignal) =>
     get<Envelope<ApiDividends>>(`/securities/${encodeURIComponent(id)}/dividends`, {}, signal),

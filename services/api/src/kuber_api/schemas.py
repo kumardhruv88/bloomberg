@@ -702,3 +702,29 @@ class DividendsOut(BaseModel):
 class DividendsEnvelope(BaseModel):
     data: DividendsOut
     meta: Meta
+
+
+class InsiderPerson(BaseModel):
+    cik: str
+    name: str
+    title: str | None
+    officer: bool
+    director: bool
+    ten_percent: bool
+    other: str | None
+    last_filed: str
+    filings: int
+
+
+class ManagementOut(BaseModel):
+    security_id: str
+    officers: list[InsiderPerson]
+    directors: list[InsiderPerson]
+    owners: list[InsiderPerson]
+    filings_read: int
+    proxy_url: str | None
+
+
+class ManagementEnvelope(BaseModel):
+    data: ManagementOut
+    meta: Meta
