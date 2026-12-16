@@ -14,6 +14,7 @@
   "dependencies": {
     "@kuber/core": "*",
     "@kuber/ui": "*",
+    "@tanstack/react-query": "^5.108.7",
     "lightweight-charts": "^5.4.0",
     "next": "^15.1.0",
     "react": "^19.0.0",

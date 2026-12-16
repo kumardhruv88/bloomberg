@@ -2,7 +2,7 @@
 
 import { parseCommand, type PanelId } from '@kuber/core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { findSecurity } from '../data/sample';
+import { useSearch } from '../data/hooks';
 import { suggest, type Suggestion } from '../data/search';
 import { commandInputs, useTerminal } from '../store';
 
@@ -17,7 +17,10 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
   const back = useTerminal((s) => s.back);
   const focus = useTerminal((s) => s.focus);
 
-  const items = useMemo(() => (open ? suggest(text) : []), [open, text]);
+  const query = useDebounced(text, 120);
+  const search = useSearch(open ? query : '');
+  const securities = useMemo(() => search.data ?? [], [search.data]);
+  const items = useMemo(() => (open ? suggest(text, securities) : []), [open, text, securities]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -71,10 +74,13 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
           break;
         }
         const parsed = parseCommand(text);
-        const unknownSecurity =
-          parsed.kind === 'run' && parsed.security !== undefined && !findSecurity(parsed.security);
+        const typedTicker = parsed.kind === 'run' ? parsed.security?.ticker : undefined;
+        // Only second-guess the user when search results are current for what they typed.
+        const resultsCurrent = query === text && !search.isFetching;
+        const known =
+          !typedTicker || !resultsCurrent || securities.some((s) => s.ticker === typedTicker);
         // Free text like "apple" or "reliance" → take the best suggestion.
-        if ((parsed.kind === 'error' || unknownSecurity) && items[0]) choose(items[0]);
+        if ((parsed.kind === 'error' || !known) && items[0]) choose(items[0]);
         else submit(text);
         break;
       }
@@ -148,7 +154,7 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
                   item.type === 'function' ? 'text-blue-600' : 'text-amber-text'
                 }`}
               >
-                {item.type === 'function' ? 'Func' : item.sec.assetClass}
+                {item.type === 'function' ? 'Func' : item.info.assetClass}
               </span>
               <span className="w-36 shrink-0 truncate font-mono text-[12px] font-semibold">
                 {item.label}
@@ -163,4 +169,13 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
       )}
     </div>
   );
+}
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
 }

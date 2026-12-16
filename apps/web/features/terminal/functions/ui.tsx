@@ -3,17 +3,58 @@
 import { direction, formatChange, formatPercent, type PanelId } from '@kuber/core';
 import { PANEL_IDS, visiblePanels } from '@kuber/core';
 import { SAMPLE_SOURCE } from '../data/sample';
+import { useDataMode } from '../data/mode';
 import { useTerminal } from '../store';
 
 export const DIR_TEXT = { up: 'text-up', down: 'text-down', flat: 'text-flat' } as const;
 export const ARROW = { up: '▲', down: '▼', flat: '' } as const;
 
-export function ViewFooter({ source = SAMPLE_SOURCE, note }: { source?: string; note?: string }) {
+export function ViewFooter({
+  source,
+  note,
+  asOf,
+  sample: forceSample = false,
+}: {
+  source?: string;
+  note?: string | undefined;
+  asOf?: string | null | undefined;
+  /** Force the SAMPLE label (views not yet connected to live data). */
+  sample?: boolean;
+}) {
+  const mode = useDataMode((s) => s.mode);
+  const sample = forceSample || mode !== 'live';
   return (
     <div className="sticky bottom-0 mt-auto flex h-5 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 font-mono text-[10px] text-text-3">
-      <span>Source: {source}</span>
-      {note && <span>· {note}</span>}
-      <span className="ml-auto font-semibold text-warn">SAMPLE</span>
+      <span className="truncate">Source: {source ?? (sample ? SAMPLE_SOURCE : '—')}</span>
+      {asOf && <span>· As of {asOf}</span>}
+      {note && <span className="truncate">· {note}</span>}
+      <span className={`ml-auto font-semibold ${sample ? 'text-warn' : 'text-text-2'}`}>
+        {sample ? 'SAMPLE' : 'EOD'}
+      </span>
+    </div>
+  );
+}
+
+export function ViewMessage({
+  tone = 'muted',
+  children,
+}: {
+  tone?: 'muted' | 'error';
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`p-6 font-mono text-[12px] ${tone === 'error' ? 'text-down' : 'text-text-2'}`}>
+      {children}
+    </div>
+  );
+}
+
+export function ViewLoading() {
+  return (
+    <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading">
+      {[60, 85, 40, 70].map((w) => (
+        <div key={w} className="h-3 animate-pulse rounded-sm bg-line" style={{ width: `${w}%` }} />
+      ))}
     </div>
   );
 }
@@ -28,7 +69,7 @@ export function ViewShell({
   return (
     <div className="flex min-h-full flex-col">
       <div className="flex-1">{children}</div>
-      {footer ?? <ViewFooter />}
+      {footer ?? <ViewFooter sample />}
     </div>
   );
 }

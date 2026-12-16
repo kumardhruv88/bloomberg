@@ -83,7 +83,7 @@ function SentimentDot({ v }: { v: number }) {
 
 export function TopView() {
   return (
-    <ViewShell footer={<ViewFooter note="Live RSS + GDELT news arrives in Sprint 4" />}>
+    <ViewShell footer={<ViewFooter sample note="Live RSS + GDELT news arrives in Sprint 4" />}>
       <ul className="divide-y divide-line">
         {SAMPLE_NEWS.map((n) => (
           <li
@@ -203,7 +203,9 @@ const SAMPLE_ECO: {
 
 export function EcoView() {
   return (
-    <ViewShell footer={<ViewFooter note="Times UTC · FRED release calendar arrives in Sprint 4" />}>
+    <ViewShell
+      footer={<ViewFooter sample note="Times UTC · FRED release calendar arrives in Sprint 4" />}
+    >
       <table className="w-full text-[12px]">
         <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-line text-[10px] uppercase tracking-[0.06em] text-text-2">

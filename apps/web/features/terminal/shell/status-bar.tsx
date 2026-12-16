@@ -1,10 +1,42 @@
-export function StatusBar() {
+'use client';
+
+import { useDataMode } from '../data/mode';
+
+function ModeBadge() {
+  const mode = useDataMode((s) => s.mode);
+  const apiVersion = useDataMode((s) => s.apiVersion);
+
+  if (mode === null) {
+    return (
+      <span className="flex items-center gap-1.5 font-semibold text-text-3">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-3" aria-hidden /> CONNECTING
+      </span>
+    );
+  }
+  if (mode === 'live') {
+    return (
+      <>
+        <span className="flex items-center gap-1.5 font-semibold text-up">
+          <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden /> LIVE · EOD
+        </span>
+        <span>KUBER API{apiVersion ? ` v${apiVersion}` : ''} · end-of-day prices</span>
+      </>
+    );
+  }
   return (
-    <footer className="flex h-5 shrink-0 items-center gap-4 border-t border-line-strong bg-surface px-3 font-mono text-[10px] text-text-3">
+    <>
       <span className="flex items-center gap-1.5 font-semibold text-warn">
         <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden /> SAMPLE DATA
       </span>
-      <span>Live feeds connect in Sprint 2</span>
+      <span>API offline · showing the built-in sample universe</span>
+    </>
+  );
+}
+
+export function StatusBar() {
+  return (
+    <footer className="flex h-5 shrink-0 items-center gap-4 border-t border-line-strong bg-surface px-3 font-mono text-[10px] text-text-3">
+      <ModeBadge />
       <span className="ml-auto hidden md:inline">
         Ctrl+K command · Alt+1–4 panel · Alt+Shift+1/2/4 layout · Esc back · FN? help
       </span>

@@ -13,15 +13,16 @@ import {
   type Time,
 } from 'lightweight-charts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { findSecurity, priceDecimals, sampleBars, type SampleBar } from '../data/sample';
+import { useSecurityData } from '../data/hooks';
+import { priceDecimalsFor, type Bar } from '../data/source';
 import { useTerminal } from '../store';
-import { ChangeText, ViewFooter } from './ui';
+import { ChangeText, ViewFooter, ViewLoading, ViewMessage } from './ui';
 
 const RANGES = ['1M', '3M', '6M', 'YTD', '1Y', '2Y', 'MAX'] as const;
 type Range = (typeof RANGES)[number];
 type ChartType = 'candle' | 'line';
 
-function sliceRange(bars: SampleBar[], range: Range): SampleBar[] {
+function sliceRange(bars: Bar[], range: Range): Bar[] {
   const last = bars.at(-1);
   if (!last) return bars;
   if (range === 'MAX') return bars;
@@ -46,18 +47,18 @@ function normaliseRange(v: string | undefined): Range {
 }
 
 export function GpView({ panel }: { panel: PanelState }) {
-  const sec = findSecurity(panel.security);
+  const { info: sec, series, isLoading, notFound, error } = useSecurityData(panel.security);
   const [range, setRange] = useState<Range>(() => normaliseRange(panel.args.period));
   const [type, setType] = useState<ChartType>('candle');
   const [showMa, setShowMa] = useState(true);
-  const [hover, setHover] = useState<SampleBar | null>(null);
+  const [hover, setHover] = useState<Bar | null>(null);
   const theme = useTerminal((s) => s.theme);
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
   useEffect(() => setRange(normaliseRange(panel.args.period)), [panel.args.period]);
 
-  const bars = useMemo(() => (sec ? sliceRange(sampleBars(sec), range) : []), [sec, range]);
+  const bars = useMemo(() => (series ? sliceRange(series.bars, range) : []), [series, range]);
   const ret = periodReturn(bars.map((b) => b.close));
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function GpView({ panel }: { panel: PanelState }) {
       timeScale: { borderColor: cssVar('--line-strong') },
       crosshair: { mode: CrosshairMode.Normal },
       localization: {
-        priceFormatter: (p: number) => formatNumber(p, { decimals: priceDecimals(sec) }),
+        priceFormatter: (p: number) => formatNumber(p, { decimals: priceDecimalsFor(sec, p) }),
       },
     });
     chartRef.current = chart;
@@ -128,7 +129,7 @@ export function GpView({ panel }: { panel: PanelState }) {
       }
     }
 
-    if (sec.assetClass !== 'FX' && sec.assetClass !== 'GOVT' && sec.assetClass !== 'INDEX') {
+    if (bars.some((b) => b.volume !== null && b.volume > 0)) {
       const volume = chart.addSeries(HistogramSeries, {
         priceFormat: { type: 'volume' },
         priceScaleId: '',
@@ -139,7 +140,7 @@ export function GpView({ panel }: { panel: PanelState }) {
       volume.setData(
         bars.map((b) => ({
           time: b.time as Time,
-          value: b.volume,
+          value: b.volume ?? 0,
           color: b.close >= b.open ? `${up}55` : `${down}55`,
         })),
       );
@@ -157,16 +158,18 @@ export function GpView({ panel }: { panel: PanelState }) {
     };
   }, [bars, sec, type, showMa, theme]);
 
-  if (!sec) {
+  if (!panel.security) return <ViewMessage>Load a security first, e.g. TCS IN GP.</ViewMessage>;
+  if (isLoading) return <ViewLoading />;
+  if (error) return <ViewMessage tone="error">Could not load data: {String(error)}</ViewMessage>;
+  if (notFound || !sec) return <ViewMessage tone="error">No matching security.</ViewMessage>;
+  if (series && series.bars.length === 0) {
     return (
-      <div className="p-6 font-mono text-[12px] text-text-2">
-        No price data for this security in the sample universe.
-      </div>
+      <ViewMessage>{series.note ?? 'No price history loaded for this security yet.'}</ViewMessage>
     );
   }
 
   const shown = hover ?? bars.at(-1);
-  const dec = priceDecimals(sec);
+  const dec = priceDecimalsFor(sec, shown?.close);
 
   return (
     <div className="flex h-full min-h-[260px] flex-col">
@@ -217,12 +220,15 @@ export function GpView({ panel }: { panel: PanelState }) {
           <span>H {formatNumber(shown.high, { decimals: dec })}</span>
           <span>L {formatNumber(shown.low, { decimals: dec })}</span>
           <span className="text-text">C {formatNumber(shown.close, { decimals: dec })}</span>
-          <span>Vol {formatCompact(shown.volume)}</span>
+          {shown.volume !== null && <span>Vol {formatCompact(shown.volume)}</span>}
         </div>
       )}
 
       <div ref={containerRef} className="min-h-0 flex-1" />
-      <ViewFooter note="Synthetic history · Charts by TradingView Lightweight Charts" />
+      <ViewFooter
+        {...(series ? { source: series.source, asOf: series.asOf } : {})}
+        note="Charts by TradingView Lightweight Charts"
+      />
     </div>
   );
 }

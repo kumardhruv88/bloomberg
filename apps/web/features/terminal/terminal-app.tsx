@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useDataMode } from './data/mode';
 import { AppBar } from './shell/app-bar';
 import { PanelGrid } from './shell/panel-grid';
 import { StatusBar } from './shell/status-bar';
@@ -9,6 +11,27 @@ import { useHotkeys } from './shell/use-hotkeys';
 import { useTerminal } from './store';
 
 export default function TerminalApp() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 60_000 },
+        },
+      }),
+  );
+
+  useEffect(() => {
+    void useDataMode.getState().detect();
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TerminalShell />
+    </QueryClientProvider>
+  );
+}
+
+function TerminalShell() {
   const theme = useTerminal((s) => s.theme);
   useHotkeys();
 

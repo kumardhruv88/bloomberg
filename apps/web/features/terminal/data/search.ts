@@ -1,5 +1,9 @@
-import { FUNCTIONS, getFunction, type FunctionMeta } from '@kuber/core';
-import { UNIVERSE, securityLabel, toRef, type SampleSecurity } from './sample';
+/**
+ * Command-line autocomplete. Pure: security results come from the active DataSource
+ * (live API or sample), so this logic is identical online and offline.
+ */
+import { ASSET_CLASSES, FUNCTIONS, MARKETS, getFunction, type FunctionMeta } from '@kuber/core';
+import { commandRef, type SecurityInfo } from './source';
 
 export type Suggestion =
   | {
@@ -8,7 +12,7 @@ export type Suggestion =
       label: string;
       detail: string;
       command: string;
-      sec: SampleSecurity;
+      info: SecurityInfo;
     }
   | {
       type: 'function';
@@ -20,28 +24,13 @@ export type Suggestion =
     };
 
 const MAX = 8;
+const isMarket = (w?: string) => !!w && (MARKETS as readonly string[]).includes(w);
+const isClass = (w?: string) => !!w && (ASSET_CLASSES as readonly string[]).includes(w);
 
-function matchSecurities(q: string): SampleSecurity[] {
-  const query = q.toUpperCase();
-  if (!query) return [];
-  const scored = UNIVERSE.map((s) => {
-    const label = securityLabel(s).toUpperCase();
-    const name = s.name.toUpperCase();
-    let score = 0;
-    if (s.ticker === query || label === query) score = 100;
-    else if (s.ticker.startsWith(query) || label.startsWith(query)) score = 80;
-    else if (name.startsWith(query)) score = 60;
-    else if (name.includes(query)) score = 40;
-    return { s, score };
-  }).filter((x) => x.score > 0);
-  scored.sort((a, b) => b.score - a.score || (b.s.mktCap ?? 0) - (a.s.mktCap ?? 0));
-  return scored.map((x) => x.s);
-}
-
-function matchFunctions(q: string, requireGlobal: boolean): FunctionMeta[] {
+function matchFunctions(q: string, globalOnly: boolean): FunctionMeta[] {
   const query = q.toUpperCase();
   const lower = q.toLowerCase();
-  const scored = FUNCTIONS.filter((f) => !requireGlobal || !f.requiresSecurity)
+  return FUNCTIONS.filter((f) => !globalOnly || !f.requiresSecurity)
     .map((f) => {
       let score = 0;
       if (!query) score = f.phase === 'P0' ? 10 : 1;
@@ -51,53 +40,34 @@ function matchFunctions(q: string, requireGlobal: boolean): FunctionMeta[] {
       else if (f.keywords?.some((k) => k.includes(lower))) score = 30;
       return { f, score };
     })
-    .filter((x) => x.score > 0);
-  scored.sort((a, b) => b.score - a.score);
-  return scored.map((x) => x.f);
-}
-
-/** Try to resolve leading words ("AAPL US", "BTCUSD") to a known security. */
-function resolvePrefix(words: string[]): { sec: SampleSecurity; used: number } | undefined {
-  const [first, second] = words;
-  if (!first) return undefined;
-  const t = first.toUpperCase();
-  if (second) {
-    const m = second.toUpperCase();
-    const withMarket = UNIVERSE.find((s) => s.ticker === t && s.market === m);
-    if (withMarket) return { sec: withMarket, used: 2 };
-  }
-  const plain = UNIVERSE.find((s) => s.ticker === t);
-  return plain ? { sec: plain, used: 1 } : undefined;
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.f);
 }
 
 function fnSuggestion(fn: FunctionMeta, prefix: string): Suggestion {
+  const command = `${prefix}${fn.mnemonic}`;
+  return { type: 'function', key: `fn:${command}`, label: command, detail: fn.name, command, fn };
+}
+
+function secSuggestion(info: SecurityInfo): Suggestion {
   return {
-    type: 'function',
-    key: `fn:${prefix}${fn.mnemonic}`,
-    label: `${prefix}${fn.mnemonic}`,
-    detail: fn.name,
-    command: `${prefix}${fn.mnemonic}`,
-    fn,
+    type: 'security',
+    key: `sec:${info.id}`,
+    label: info.display,
+    detail: info.name,
+    command: commandRef(info),
+    info,
   };
 }
 
-export function suggest(input: string): Suggestion[] {
-  const text = input.trimStart();
-  const words = text.split(/\s+/).filter(Boolean);
-  const endsWithSpace = /\s$/.test(input);
-
-  // "AAPL US " or "AAPL US F" → functions for that security
-  const prefix = resolvePrefix(words);
-  if (prefix && (words.length > prefix.used || endsWithSpace)) {
-    const rest = words.slice(prefix.used);
-    if (rest.length <= 1) {
-      const head = `${securityLabel(prefix.sec)} `;
-      return matchFunctions(rest[0] ?? '', false)
-        .slice(0, MAX)
-        .map((f) => fnSuggestion(f, head));
-    }
-    return [];
-  }
+/**
+ * @param input       raw command-line text
+ * @param securities  search results for `input` from the active data source
+ */
+export function suggest(input: string, securities: SecurityInfo[]): Suggestion[] {
+  const words = input.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  const trailingSpace = /\s$/.test(input);
 
   if (words.length === 0) {
     return matchFunctions('', true)
@@ -105,22 +75,27 @@ export function suggest(input: string): Suggestion[] {
       .map((f) => fnSuggestion(f, ''));
   }
 
-  const query = words.join(' ');
-  const secs = matchSecurities(query)
-    .slice(0, 5)
-    .map<Suggestion>((s) => ({
-      type: 'security',
-      key: `sec:${securityLabel(s)}`,
-      label: securityLabel(s),
-      detail: s.name,
-      command: securityLabel(s) + (s.assetClass === 'EQUITY' ? '' : ` ${toRef(s).assetClass}`),
-      sec: s,
-    }));
-  const fns = words.length === 1 ? matchFunctions(query, false).slice(0, MAX - secs.length) : [];
-  const exactFn = words.length === 1 ? getFunction(query) : undefined;
-  const fnSuggestions = fns.map((f) => fnSuggestion(f, ''));
-  // Exact mnemonic first, then securities, then other functions.
-  return exactFn
-    ? [...fnSuggestions.slice(0, 1), ...secs, ...fnSuggestions.slice(1)]
-    : [...secs, ...fnSuggestions];
+  // Security context: "AAPL US " or "TCS IN F" → functions for that security.
+  const [first, second] = words;
+  const hasMarket = isMarket(second);
+  const match = securities.find((s) => s.ticker === first && (!hasMarket || s.market === second));
+  if (match) {
+    let used = hasMarket ? 2 : 1;
+    if (isClass(words[used])) used += 1;
+    const rest = words.slice(used);
+    if ((rest.length === 0 && trailingSpace) || (rest.length === 1 && !trailingSpace)) {
+      return matchFunctions(rest[0] ?? '', false)
+        .slice(0, MAX)
+        .map((f) => fnSuggestion(f, `${commandRef(match)} `));
+    }
+    if (rest.length > 1) return [];
+  }
+
+  const secs = securities.slice(0, 5).map(secSuggestion);
+  const fns = words.length === 1 ? matchFunctions(first!, false) : [];
+  const fnItems = fns.slice(0, MAX - secs.length).map((f) => fnSuggestion(f, ''));
+  // An exact mnemonic ("FA") goes first; otherwise securities lead.
+  return getFunction(first!) && words.length === 1
+    ? [...fnItems.slice(0, 1), ...secs, ...fnItems.slice(1)]
+    : [...secs, ...fnItems];
 }
