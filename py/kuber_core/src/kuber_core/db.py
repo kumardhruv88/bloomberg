@@ -74,6 +74,16 @@ bars_1d = Table(
     Index("ix_bars_1d_date", "date"),
 )
 
+# Parsed SEC EDGAR payloads (profile + filings, financial statements), refreshed on a TTL.
+edgar_cache = Table(
+    "edgar_cache",
+    metadata,
+    Column("cik", Integer, primary_key=True),
+    Column("kind", String(20), primary_key=True),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+    Column("payload", Text, nullable=False),
+)
+
 ingest_runs = Table(
     "ingest_runs",
     metadata,

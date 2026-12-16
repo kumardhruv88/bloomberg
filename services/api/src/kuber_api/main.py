@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from kuber_core.db import init_db, make_engine
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_api import __version__
 from kuber_api.errors import install_error_handlers
-from kuber_api.routers import health, markets, prices, securities
+from kuber_api.routers import fundamentals, health, markets, prices, securities
 from kuber_api.settings import get_settings
 
 
@@ -21,7 +22,13 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = engine or make_engine(settings.database_url)
         await init_db(app.state.engine)
+        app.state.http = httpx.AsyncClient(
+            timeout=settings.http_timeout,
+            headers={"User-Agent": settings.sec_user_agent, "Accept-Encoding": "gzip, deflate"},
+            follow_redirects=True,
+        )
         yield
+        await app.state.http.aclose()
         if engine is None:
             await app.state.engine.dispose()
 
@@ -45,6 +52,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(securities.router, prefix="/v1")
     app.include_router(prices.router, prefix="/v1")
     app.include_router(markets.router, prefix="/v1")
+    app.include_router(fundamentals.router, prefix="/v1")
     return app
 
 

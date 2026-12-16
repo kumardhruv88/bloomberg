@@ -97,3 +97,88 @@ class MonitorRow(BaseModel):
 class MonitorEnvelope(BaseModel):
     data: list[MonitorRow]
     meta: Meta
+
+
+# ── Fundamentals (SEC EDGAR) ──────────────────────────────────────────────────
+
+
+class FormerName(BaseModel):
+    name: str | None
+    until: str | None
+
+
+class ProfileOut(BaseModel):
+    security_id: str
+    cik: int
+    legal_name: str | None
+    industry: str | None
+    sic: str | None
+    category: str | None
+    fiscal_year_end: str | None
+    state_of_incorporation: str | None
+    ein: str | None
+    phone: str | None
+    website: str | None
+    business_address: str | None
+    exchanges: list[str]
+    tickers: list[str]
+    former_names: list[FormerName]
+    shares_outstanding: float | None = None
+    shares_as_of: str | None = None
+    public_float: float | None = None
+    public_float_as_of: str | None = None
+
+
+class ProfileEnvelope(BaseModel):
+    data: ProfileOut
+    meta: Meta
+
+
+class StatementColumn(BaseModel):
+    end: str
+    label: str
+
+
+class StatementLine(BaseModel):
+    key: str
+    label: str
+    unit: str
+    values: list[float | None]
+
+
+class FinancialsOut(BaseModel):
+    security_id: str
+    period: str
+    currency: str
+    columns: list[StatementColumn]
+    statements: dict[str, list[StatementLine]]
+
+
+class FinancialsEnvelope(BaseModel):
+    data: FinancialsOut
+    meta: Meta
+
+
+class FilingOut(BaseModel):
+    form: str
+    group: str
+    filing_date: str | None
+    report_date: str | None
+    accession: str
+    description: str
+    items: str | None
+    size: int | None
+    url: str
+    index_url: str
+
+
+class FilingsOut(BaseModel):
+    security_id: str
+    total: int
+    groups: dict[str, int]
+    filings: list[FilingOut]
+
+
+class FilingsEnvelope(BaseModel):
+    data: FilingsOut
+    meta: Meta

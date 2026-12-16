@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     env: str = Field(default="local", alias="KUBER_ENV")
     database_url: str = DEFAULT_DATABASE_URL
     redis_url: str = "redis://localhost:6379/0"
+    # SEC fair-access policy asks for a descriptive User-Agent with contact details.
+    sec_user_agent: str = "KUBER-Research/0.1 (open-source terminal; configure SEC_USER_AGENT)"
+    http_timeout: float = 30.0
     cors_origins: list[str] = Field(default=["http://localhost:8732"], alias="KUBER_CORS_ORIGINS")
 
 
