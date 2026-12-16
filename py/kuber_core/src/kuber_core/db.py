@@ -74,12 +74,47 @@ bars_1d = Table(
     Index("ix_bars_1d_date", "date"),
 )
 
+# Countries (World Bank) and their annual indicators (see kuber_core.indicators).
+countries = Table(
+    "countries",
+    metadata,
+    Column("iso3", String(3), primary_key=True),
+    Column("iso2", String(2), nullable=False),
+    Column("name", String(120), nullable=False),
+    Column("region", String(60)),
+    Column("income_level", String(40)),
+    Column("lending_type", String(40)),
+    Column("capital", String(80)),
+    Column("latitude", Float),
+    Column("longitude", Float),
+    Column("source", String(40), nullable=False),
+)
+
+country_indicators = Table(
+    "country_indicators",
+    metadata,
+    Column("iso3", String(3), primary_key=True),
+    Column("indicator", String(40), primary_key=True),
+    Column("year", Integer, primary_key=True),
+    Column("value", Float, nullable=False),
+    Index("ix_country_indicators_indicator_year", "indicator", "year"),
+)
+
 # Parsed SEC EDGAR payloads (profile + filings, financial statements), refreshed on a TTL.
 edgar_cache = Table(
     "edgar_cache",
     metadata,
     Column("cik", Integer, primary_key=True),
     Column("kind", String(20), primary_key=True),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+    Column("payload", Text, nullable=False),
+)
+
+# Third-party API responses (parsed) cached on a TTL; stale copies serve when a provider fails.
+api_cache = Table(
+    "api_cache",
+    metadata,
+    Column("key", String(160), primary_key=True),
     Column("fetched_at", DateTime(timezone=True), nullable=False),
     Column("payload", Text, nullable=False),
 )

@@ -6,6 +6,7 @@ import { CompView, CorrView, StatView, TechView, WcrsView, YcView } from './anal
 import { DesView, HpView, QView } from './company';
 import { CfView, FaView } from './fundamentals';
 import { GpView } from './gp';
+import { CrypView, EcstView, GlcoView } from './global';
 import { EcoView, HelpView, SetView, TopView } from './info';
 import { MostView, WeiView, WView } from './markets';
 import { ComingSoon } from './ui';
@@ -23,6 +24,9 @@ const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   YC: YcView,
   WCRS: WcrsView,
   STAT: StatView,
+  CRYP: CrypView,
+  GLCO: GlcoView,
+  ECST: EcstView,
   CF: CfView,
   W: WView,
   WEI: WeiView,

@@ -5,7 +5,7 @@ import asyncio
 import logging
 import sys
 
-from kuber_ingest.jobs import PRICE_SOURCES, load_prices, load_security_master
+from kuber_ingest.jobs import PRICE_SOURCES, load_countries, load_prices, load_security_master
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,6 +17,9 @@ def main(argv: list[str] | None = None) -> int:
     prices.add_argument(
         "--source", choices=[*PRICE_SOURCES, "all"], default="all", help="Provider group"
     )
+    ctry = sub.add_parser("countries", help="Countries + indicators from the World Bank (slow)")
+    ctry.add_argument("--since", type=int, default=2000, help="First year (default 2000)")
+    ctry.add_argument("--only", default="", help="Comma-separated indicator keys to refresh")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -27,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "prices":
         sources = PRICE_SOURCES if args.source == "all" else (args.source,)
         results = asyncio.run(load_prices(args.days, sources))
+    elif args.command == "countries":
+        only = tuple(k.strip() for k in args.only.split(",") if k.strip())
+        results = asyncio.run(load_countries(args.since, only))
     else:
         return 2
     for source, count in results.items():

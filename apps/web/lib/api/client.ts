@@ -164,6 +164,92 @@ export interface ApiStatus {
   securities_by_class: Record<string, number>;
 }
 
+export interface ApiCoin {
+  id: string;
+  symbol: string;
+  name: string | null;
+  rank: number | null;
+  image: string | null;
+  price: number | null;
+  market_cap: number | null;
+  volume_24h: number | null;
+  high_24h: number | null;
+  low_24h: number | null;
+  change_1h: number | null;
+  change_24h: number | null;
+  change_7d: number | null;
+  change_30d: number | null;
+  change_1y: number | null;
+  ath: number | null;
+  ath_change: number | null;
+  circulating_supply: number | null;
+  max_supply: number | null;
+  spark_7d: number[];
+}
+
+export interface ApiCrypto {
+  global: {
+    total_market_cap: number | null;
+    total_volume: number | null;
+    market_cap_change_24h: number | null;
+    btc_dominance: number | null;
+    eth_dominance: number | null;
+    active_cryptocurrencies: number | null;
+    markets: number | null;
+  };
+  coins: ApiCoin[];
+}
+
+export interface ApiCommodity {
+  key: string;
+  name: string;
+  unit: string;
+  proxy: string;
+  price: number;
+  change_pct: number | null;
+  high_52w: number;
+  low_52w: number;
+  return_1y: number | null;
+  dates: string[];
+  closes: number[];
+}
+
+export interface ApiCommodities {
+  items: ApiCommodity[];
+  usdinr: number | null;
+  gold_silver_ratio: number | null;
+  gold_inr_10g: number | null;
+  silver_inr_kg: number | null;
+}
+
+export interface ApiIndicatorMeta {
+  key: string;
+  label: string;
+  /** usd | pct | count | years | score | index */
+  unit: string;
+  category: string;
+  better: 'higher' | 'lower' | 'neutral';
+}
+
+export interface ApiCountry {
+  iso3: string;
+  iso2: string;
+  name: string;
+  region: string | null;
+  income_level: string | null;
+  capital: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  latest: Record<string, { value: number; year: number }>;
+}
+
+export interface ApiCountryDetail extends Omit<ApiCountry, 'latest'> {
+  lending_type: string | null;
+  categories: string[];
+  series: (ApiIndicatorMeta & { years: number[]; values: number[] })[];
+  securities_listed: number;
+}
+
 export type MoverSort = 'gainers' | 'losers' | 'active';
 
 export class ApiError extends Error {
@@ -236,6 +322,16 @@ export const api = {
     get<Envelope<ApiCloseSeries[]>>('/closes', { symbols: symbols.join(','), days }, signal),
 
   status: (signal?: AbortSignal) => get<Envelope<ApiStatus>>('/status', {}, signal),
+
+  crypto: (signal?: AbortSignal) => get<Envelope<ApiCrypto>>('/crypto', {}, signal),
+
+  commodities: (signal?: AbortSignal) => get<Envelope<ApiCommodities>>('/commodities', {}, signal),
+
+  countries: (signal?: AbortSignal) =>
+    get<Envelope<ApiCountry[]> & { indicators: ApiIndicatorMeta[] }>('/countries', {}, signal),
+
+  country: (code: string, signal?: AbortSignal) =>
+    get<Envelope<ApiCountryDetail>>(`/countries/${encodeURIComponent(code)}`, {}, signal),
 
   movers: (
     params: { market: string; sort: MoverSort; limit?: number; minValue?: number },

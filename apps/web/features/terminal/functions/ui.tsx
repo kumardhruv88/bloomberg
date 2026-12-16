@@ -113,7 +113,7 @@ export function KpiTile({
   sub,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   sub?: React.ReactNode;
 }) {
   return (

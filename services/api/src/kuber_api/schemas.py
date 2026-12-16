@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Meta(BaseModel):
@@ -230,4 +230,138 @@ class StatusOut(BaseModel):
 
 class StatusEnvelope(BaseModel):
     data: StatusOut
+    meta: Meta
+
+
+# ── Crypto & commodities ──────────────────────────────────────────────────────
+
+
+class CryptoCoin(BaseModel):
+    id: str
+    symbol: str
+    name: str | None
+    rank: int | None
+    image: str | None
+    price: float | None
+    market_cap: float | None
+    volume_24h: float | None
+    high_24h: float | None
+    low_24h: float | None
+    change_1h: float | None
+    change_24h: float | None
+    change_7d: float | None
+    change_30d: float | None
+    change_1y: float | None
+    ath: float | None
+    ath_change: float | None
+    circulating_supply: float | None
+    max_supply: float | None
+    spark_7d: list[float]
+
+
+class CryptoGlobal(BaseModel):
+    total_market_cap: float | None
+    total_volume: float | None
+    market_cap_change_24h: float | None
+    btc_dominance: float | None
+    eth_dominance: float | None
+    active_cryptocurrencies: int | None
+    markets: int | None
+
+
+class CryptoOut(BaseModel):
+    model_config = {"populate_by_name": True}
+
+    global_: CryptoGlobal = Field(alias="global")
+    coins: list[CryptoCoin]
+
+
+class CryptoEnvelope(BaseModel):
+    data: CryptoOut
+    meta: Meta
+
+
+class Commodity(BaseModel):
+    key: str
+    name: str
+    unit: str
+    proxy: str
+    price: float
+    change_pct: float | None
+    high_52w: float
+    low_52w: float
+    return_1y: float | None
+    dates: list[str]
+    closes: list[float]
+
+
+class CommoditiesOut(BaseModel):
+    items: list[Commodity]
+    usdinr: float | None
+    gold_silver_ratio: float | None
+    gold_inr_10g: float | None
+    silver_inr_kg: float | None
+
+
+class CommoditiesEnvelope(BaseModel):
+    data: CommoditiesOut
+    meta: Meta
+
+
+# ── Countries ─────────────────────────────────────────────────────────────────
+
+
+class IndicatorMeta(BaseModel):
+    key: str
+    label: str
+    unit: str
+    category: str
+    better: str
+
+
+class LatestValue(BaseModel):
+    value: float
+    year: int
+
+
+class CountryOut(BaseModel):
+    iso3: str
+    iso2: str
+    name: str
+    region: str | None
+    income_level: str | None
+    capital: str | None
+    latitude: float | None
+    longitude: float | None
+    latest: dict[str, LatestValue]
+
+
+class CountriesEnvelope(BaseModel):
+    data: list[CountryOut]
+    indicators: list[IndicatorMeta]
+    meta: Meta
+
+
+class IndicatorSeries(IndicatorMeta):
+    years: list[int]
+    values: list[float]
+
+
+class CountryDetailOut(BaseModel):
+    iso3: str
+    iso2: str
+    name: str
+    region: str | None
+    income_level: str | None
+    lending_type: str | None
+    capital: str | None
+    latitude: float | None
+    longitude: float | None
+    categories: list[str]
+    series: list[IndicatorSeries]
+    securities_listed: int
+
+
+class CountryDetailEnvelope(BaseModel):
+    data: CountryDetailOut
     meta: Meta

@@ -6,11 +6,29 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-from kuber_core.db import bars_1d, ingest_runs, init_db, make_engine, securities, upsert
-from sqlalchemy import update
+from kuber_core.db import (
+    bars_1d,
+    countries,
+    country_indicators,
+    ingest_runs,
+    init_db,
+    make_engine,
+    securities,
+    upsert,
+)
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from kuber_ingest.providers import binance, ecb, nse, nse_prices, reference, sec, treasury
+from kuber_ingest.providers import (
+    binance,
+    ecb,
+    nse,
+    nse_prices,
+    reference,
+    sec,
+    treasury,
+    worldbank,
+)
 from kuber_ingest.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -131,3 +149,45 @@ async def _stream_save(
     async for rows in chunks:
         total += await save(rows)
     return total
+
+
+async def load_countries(
+    start_year: int = 2000,
+    only: tuple[str, ...] = (),
+    engine: AsyncEngine | None = None,
+) -> dict[str, int]:
+    """Country master + annual indicators from the World Bank (slow API: minutes, not seconds)."""
+    from datetime import date
+
+    settings = get_settings()
+    engine = engine or make_engine(settings.database_url)
+    await init_db(engine)
+    results: dict[str, int] = {}
+
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+
+        async def master() -> int:
+            rows = await worldbank.fetch_countries(client)
+            async with engine.begin() as conn:
+                return await upsert(conn, countries, rows)
+
+        async def indicators() -> int:
+            async with engine.connect() as conn:
+                iso3s = set((await conn.execute(select(countries.c.iso3))).scalars())
+
+            async def save(rows: list[dict[str, Any]]) -> int:
+                async with engine.begin() as conn:
+                    return await upsert(conn, country_indicators, rows)
+
+            return await _stream_save(
+                worldbank.iter_indicators(client, iso3s, start_year, date.today().year, only=only),
+                save,
+            )
+
+        for name, fn in (("countries", master), ("indicators", indicators)):
+            try:
+                results[name] = await record_run(engine, "countries", f"worldbank:{name}", fn)
+            except Exception:
+                log.exception("countries/%s failed", name)
+                results[name] = -1
+    return results

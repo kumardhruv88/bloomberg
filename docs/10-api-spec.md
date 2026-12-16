@@ -28,6 +28,10 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/movers?market=IN&sort=gainers\|losers\|active&limit=25&min_value=` | Equity movers between the market's last two sessions; `min_value` = traded-value floor. MOST |
 | GET | `/closes?symbols=&days=365` | Daily closes per symbol (≤ 20), each on its own calendar. COMP, CORR, YC |
 | GET | `/status` | Latest ingest run per job/provider, price coverage per source, securities by class. STAT |
+| GET | `/crypto` | Top 250 coins (price, 1h-1Y change, market cap, volume, ATH, 7-day spark) + global stats; CoinGecko, 5-min cache. CRYP |
+| GET | `/commodities` | Gold and silver (metal-backed token proxies) with 1Y history, gold/silver ratio, ₹/10 g and ₹/kg. GLCO |
+| GET | `/countries?region=&income=&q=` | ~217 economies with latest key indicators (World Bank WDI/WGI). ECST |
+| GET | `/countries/{iso3\|iso2}` | Full annual history of 37 indicators by category, securities listed. ECST |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
 | GET | `/securities/{id}/options?expiry=` | OMON (P2) |

@@ -154,3 +154,51 @@ export function useStatus() {
     refetchInterval: 60_000,
   });
 }
+
+// ── Crypto, commodities, countries (live API) ─────────────────────────────────
+
+function useLive() {
+  return useDataMode((s) => s.mode) === 'live';
+}
+
+export function useCrypto() {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['crypto'],
+    queryFn: () => api.crypto(),
+    enabled: live,
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+  });
+}
+
+export function useCommodities() {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['commodities'],
+    queryFn: () => api.commodities(),
+    enabled: live,
+    refetchInterval: 10 * 60_000,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCountries() {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['countries'],
+    queryFn: () => api.countries(),
+    enabled: live,
+    staleTime: 60 * 60_000,
+  });
+}
+
+export function useCountry(code: string | null) {
+  const live = useLive();
+  return useQuery({
+    queryKey: ['country', code],
+    queryFn: () => api.country(code!),
+    enabled: live && !!code,
+    staleTime: 60 * 60_000,
+  });
+}

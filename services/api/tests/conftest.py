@@ -7,7 +7,15 @@ import pytest
 from fastapi.testclient import TestClient
 from kuber_api.main import create_app
 from kuber_core import AssetClass, Market
-from kuber_core.db import bars_1d, init_db, make_engine, securities, upsert
+from kuber_core.db import (
+    bars_1d,
+    countries,
+    country_indicators,
+    init_db,
+    make_engine,
+    securities,
+    upsert,
+)
 from kuber_core.symbology import make_security_id
 
 
@@ -104,6 +112,34 @@ IN_BARS = [
 ]
 
 
+COUNTRIES = [
+    {
+        "iso3": "IND",
+        "iso2": "IN",
+        "name": "India",
+        "region": "South Asia",
+        "income_level": "Lower middle income",
+        "capital": "New Delhi",
+        "source": "World Bank",
+    },
+    {
+        "iso3": "NOR",
+        "iso2": "NO",
+        "name": "Norway",
+        "region": "Europe & Central Asia",
+        "income_level": "High income",
+        "capital": "Oslo",
+        "source": "World Bank",
+    },
+]
+COUNTRY_VALUES = [
+    {"iso3": "IND", "indicator": "gdp_growth", "year": 2023, "value": 8.2},
+    {"iso3": "IND", "indicator": "gdp_growth", "year": 2024, "value": 6.5},
+    {"iso3": "IND", "indicator": "inflation", "year": 2024, "value": 4.9},
+    {"iso3": "NOR", "indicator": "gdp_growth", "year": 2024, "value": 2.1},
+]
+
+
 @pytest.fixture()
 def client(tmp_path: Path) -> Iterator[TestClient]:
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'api.db').as_posix()}")
@@ -113,6 +149,8 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         async with engine.begin() as conn:
             await upsert(conn, securities, SEED)
             await upsert(conn, bars_1d, BARS + IN_BARS)
+            await upsert(conn, countries, COUNTRIES)
+            await upsert(conn, country_indicators, COUNTRY_VALUES)
 
     asyncio.run(seed())
     with TestClient(create_app(engine), raise_server_exceptions=False) as c:
