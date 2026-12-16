@@ -245,9 +245,11 @@ async def country(conn: Conn, code: str) -> CountryDetailEnvelope:
 
 
 async def imf_vintage(conn: Conn) -> str | None:
-    return await conn.scalar(
+    vintage = await conn.scalar(
         select(dataset_vintages.c.vintage).where(dataset_vintages.c.source == VINTAGE_SOURCE)
     )
+    # Typed explicitly: newer SQLAlchemy stubs return Any from scalar().
+    return str(vintage) if vintage is not None else None
 
 
 @router.get("/{code}/outlook", response_model=CountryOutlookEnvelope)
