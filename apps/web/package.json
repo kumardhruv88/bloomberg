@@ -14,19 +14,28 @@
   "dependencies": {
     "@kuber/core": "*",
     "@kuber/ui": "*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.108.7",
+    "d3-geo": "^3.1.2",
     "lightweight-charts": "^5.4.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-resizable-panels": "^3.0.6",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
+    "@types/d3-geo": "^3.1.1",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "@types/topojson-client": "^3.1.5",
     "tailwindcss": "^4.0.0",
     "vitest": "^2.1.9"
   }

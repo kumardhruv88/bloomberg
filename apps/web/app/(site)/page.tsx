@@ -1,32 +1,64 @@
-import Link from 'next/link';
+import type { CSSProperties } from 'react';
+import { ROUTES, type RouteKey } from '@/features/site/routes';
+import { ButtonLink, Card, Container, PageHeader } from '@/features/site/ui';
+
+/**
+ * Interim homepage. Step 1 of the build plan (docs/21 §5) replaces it with the full home: globe
+ * hero, market tape, world map, movers and headlines. Until then it routes readers to what exists.
+ */
+
+const ENTRIES: RouteKey[] = [
+  'countries',
+  'housing',
+  'rates',
+  'trade',
+  'invest',
+  'markets',
+  'news',
+  'tools',
+];
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen flex-col">
-      <header className="bg-ink-900 text-white">
-        <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-6">
-          <span className="font-display text-xl font-bold tracking-tight">KUBER</span>
-          <nav className="flex items-center gap-6 text-sm font-semibold">
-            <Link href="/design" className="text-white/80 hover:text-white">
-              Design system
-            </Link>
-            <Link href="/terminal" className="rounded bg-blue-600 px-5 py-2.5 hover:bg-blue-700">
-              Open Terminal
-            </Link>
-          </nav>
-        </div>
-      </header>
-      <section className="bg-slate-700 text-white">
-        <div className="mx-auto max-w-[1280px] px-6 py-24">
-          <div className="rule-tape mb-10 w-80" />
-          <h1 className="font-display text-6xl font-bold tracking-tight">
-            The terminal, opened up.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg text-white/80">
-            Scaffold in progress. The marketing site and terminal land in the next steps.
-          </p>
-        </div>
-      </section>
-    </main>
+    <>
+      <PageHeader
+        eyebrow="217 economies · official sources"
+        live={false}
+        title="Judge any country on the numbers."
+        lede="Growth, inflation, house prices, interest rates, trade, markets and news for every economy, joined up per country, with the source beside every number."
+        actions={
+          <>
+            <ButtonLink href="/countries" size="lg" arrow>
+              Explore countries
+            </ButtonLink>
+            <ButtonLink href="/terminal" size="lg" variant="white">
+              Open terminal
+            </ButtonLink>
+          </>
+        }
+      />
+      <Container size="content" className="pt-[clamp(32px,5vw,56px)]">
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {ENTRIES.map((k, i) => {
+            const r = ROUTES[k];
+            return (
+              <li key={k} data-reveal style={{ '--i': i % 4 } as CSSProperties}>
+                <Card href={r.href} interactive tilt className="flex h-full min-h-[200px] flex-col">
+                  <span className="text-[13px] text-site-ink-faint">
+                    {r.live ? 'Open now' : 'Coming soon'}
+                  </span>
+                  <span className="mt-auto pt-8 font-serif text-[23px] leading-tight text-site-ink">
+                    {r.label}
+                  </span>
+                  <span className="mt-1.5 line-clamp-3 min-h-[4.2em] text-[14px] leading-[1.4] text-site-ink-muted">
+                    {r.summary}
+                  </span>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      </Container>
+    </>
   );
 }
