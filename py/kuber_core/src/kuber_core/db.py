@@ -18,6 +18,7 @@ from sqlalchemy import (
     Float,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Table,
@@ -144,6 +145,43 @@ api_cache = Table(
     Column("key", String(160), primary_key=True),
     Column("fetched_at", DateTime(timezone=True), nullable=False),
     Column("payload", Text, nullable=False),
+)
+
+# Retrieval (RAG): documents indexed for Ask KUBER and their chunks. A chunk's embedding is
+# float32 bytes (Gemini, ~256 dims); it stays NULL until embedded, and keyword search still finds
+# it meanwhile. Portable across SQLite and Postgres: vectors are scored in the API, not in SQL.
+rag_documents = Table(
+    "rag_documents",
+    metadata,
+    Column("doc_id", String(120), primary_key=True),
+    Column("kind", String(12), nullable=False),
+    Column("security_id", String(12)),
+    Column("title", String(300), nullable=False),
+    Column("url", Text),
+    Column("published", String(25)),
+    Column("chunks", Integer, nullable=False, default=0),
+    Column("indexed_at", DateTime(timezone=True), nullable=False),
+    Index("ix_rag_documents_security", "security_id", "kind"),
+)
+
+rag_chunks = Table(
+    "rag_chunks",
+    metadata,
+    Column("chunk_id", String(40), primary_key=True),
+    Column("doc_id", String(120), nullable=False),
+    Column("kind", String(12), nullable=False),
+    Column("security_id", String(12)),
+    Column("country", String(2)),
+    Column("title", String(300), nullable=False),
+    Column("section", String(80)),
+    Column("url", Text),
+    Column("published", String(25)),
+    Column("ordinal", Integer, nullable=False, default=0),
+    Column("text", Text, nullable=False),
+    Column("embedding", LargeBinary),
+    Index("ix_rag_chunks_doc", "doc_id"),
+    Index("ix_rag_chunks_security", "security_id"),
+    Index("ix_rag_chunks_kind_published", "kind", "published"),
 )
 
 ingest_runs = Table(

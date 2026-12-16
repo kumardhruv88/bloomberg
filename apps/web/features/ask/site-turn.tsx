@@ -78,6 +78,12 @@ export function SiteTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void })
                           </Link>
                         </>
                       )}
+                      {c.url && (
+                        <>
+                          {' · '}
+                          <SourceLink url={c.url} />
+                        </>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -105,5 +111,15 @@ function CiteMark({ citation, n }: { citation: AskCitation; n: number }) {
         {n}
       </a>
     </sup>
+  );
+}
+
+/** External link to a cited document. Only http(s) URLs are rendered. */
+export function SourceLink({ url }: { url: string }) {
+  if (!/^https?:\/\//i.test(url)) return null;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="link-slide text-site-tide">
+      read the source
+    </a>
   );
 }

@@ -36,7 +36,9 @@ factors and data that matter instead, and say the decision is the user's.
 under 200 words unless asked for more. Always give units (%, USD, INR) and the year or date.
 6. Symbols look like 'AAPL US', 'TCS IN', 'NIFTY', 'BTCUSD', 'EURUSD'. Countries use ISO alpha-3 \
 codes (IND, USA, VNM). Use search_securities when unsure of a symbol.
-7. When a KUBER terminal view would help, offer it with open_function (at most two)."""
+7. For why/what questions (risks, strategy, guidance, what management or the news said), use \
+search_documents and cite the passages you rely on; quote briefly, never invent wording.
+8. When a KUBER terminal view would help, offer it with open_function (at most two)."""
 
 REPAIR_PROMPT = """These figures in your answer do not appear in any tool result: {figures}. \
 Rewrite the answer: keep only figures that are in the tool results (cite them), call a tool if \
@@ -51,6 +53,7 @@ class Citation:
     source: str | None
     as_of: str | None
     command: str | None
+    url: str | None = None
 
 
 @dataclass
@@ -68,7 +71,9 @@ class Ledger:
     def add(self, name: str, result: ToolResult) -> str:
         cid = f"c{len(self.citations) + 1}"
         self.citations.append(
-            Citation(cid, name, result.label, result.source, result.as_of, result.command)
+            Citation(
+                cid, name, result.label, result.source, result.as_of, result.command, result.url
+            )
         )
         self.results.append(result.data)
         if self.on_tool:

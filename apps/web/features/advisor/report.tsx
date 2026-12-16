@@ -1,7 +1,7 @@
 'use client';
 
 import { AnswerBody, citationTitle } from '@/features/ask/answer-view';
-import { terminalHref } from '@/features/ask/site-turn';
+import { SourceLink, terminalHref } from '@/features/ask/site-turn';
 import { cx } from '@/features/site/ui';
 import type { AdvisorResult, Stance } from '@/lib/api/advisor';
 import type { AskCitation } from '@/lib/api/ask';
@@ -211,6 +211,12 @@ export function AdvisorReportView({
                       <Link href={terminalHref(c.command)} className="link-slide text-site-tide">
                         open in terminal
                       </Link>
+                    </>
+                  )}
+                  {c.url && (
+                    <>
+                      {', '}
+                      <SourceLink url={c.url} />
                     </>
                   )}
                 </span>

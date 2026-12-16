@@ -46,6 +46,7 @@ class CitationOut(BaseModel):
     source: str | None
     as_of: str | None
     command: str | None
+    url: str | None = None
 
 
 class ActionOut(BaseModel):

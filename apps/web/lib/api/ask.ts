@@ -21,6 +21,8 @@ export interface AskCitation {
   as_of: string | null;
   /** Terminal command that shows the cited data, e.g. "TCS IN GP". */
   command: string | null;
+  /** A page to read the source itself: a filing or a news article. */
+  url?: string | null;
 }
 
 export interface AskAction {

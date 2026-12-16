@@ -68,6 +68,7 @@ ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "get_peers",
             "get_dividends",
             "get_analyst_ratings",
+            "search_documents",
             "calculate",
         ),
     ),
@@ -85,7 +86,7 @@ ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "news": (
         "recent news and what it means for the question",
-        ("search_news", "get_company_news", "search_securities"),
+        ("search_news", "get_company_news", "search_documents", "search_securities"),
     ),
     "portfolio": (
         "the user's own holdings: value, weights, concentration, risk and drawdown",
