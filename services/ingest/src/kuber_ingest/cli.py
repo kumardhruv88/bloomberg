@@ -10,6 +10,8 @@ from kuber_ingest.jobs import (
     TWELVEDATA_SETS,
     SymbolResult,
     load_countries,
+    load_housing,
+    load_imf,
     load_prices,
     load_security_master,
     load_twelvedata,
@@ -28,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     ctry = sub.add_parser("countries", help="Countries + indicators from the World Bank (slow)")
     ctry.add_argument("--since", type=int, default=2000, help="First year (default 2000)")
     ctry.add_argument("--only", default="", help="Comma-separated indicator keys to refresh")
+    sub.add_parser("imf", help="IMF World Economic Outlook history + projections (DataMapper)")
+    sub.add_parser("housing", help="BIS residential property prices via FRED (needs key)")
     td = sub.add_parser(
         "twelvedata", help="Daily bars from Twelve Data: country/US ETFs, US stocks, gold"
     )
@@ -47,6 +51,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "countries":
         only = tuple(k.strip() for k in args.only.split(",") if k.strip())
         results = asyncio.run(load_countries(args.since, only))
+    elif args.command == "imf":
+        results = asyncio.run(load_imf())
+    elif args.command == "housing":
+        results = asyncio.run(load_housing())
+        if not results:
+            print("housing skipped: FRED_API_KEY is not set")
+            return 1
     elif args.command == "twelvedata":
         sets = TWELVEDATA_SETS if args.set == "all" else (args.set,)
         symbols, ok = asyncio.run(load_twelvedata(sets, full=args.full))

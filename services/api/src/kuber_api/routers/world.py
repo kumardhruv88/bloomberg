@@ -314,8 +314,29 @@ async def _market(conn: Conn, row: Any) -> CountryMarketHistory | None:
 # ── FRED monthly macro ────────────────────────────────────────────────────────
 
 
+class Pacer:
+    """Spaces request starts at least `interval` seconds apart (FRED allows ~120/minute)."""
+
+    def __init__(self, interval: float) -> None:
+        self.interval = interval
+        self._lock = asyncio.Lock()
+        self._next = 0.0
+
+    async def wait(self) -> None:
+        async with self._lock:
+            loop = asyncio.get_running_loop()
+            delay = self._next - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            self._next = loop.time() + self.interval
+
+
 async def _fred_series(
-    http: httpx.AsyncClient, key: str, s: MacroSeries, sem: asyncio.Semaphore
+    http: httpx.AsyncClient,
+    key: str,
+    s: MacroSeries,
+    sem: asyncio.Semaphore,
+    pacer: Pacer | None = None,
 ) -> dict[str, Any] | None:
     """One series as a MacroPoint dict; None if FRED has no such series or it is stale."""
     start = date.today() - timedelta(days=365 * MACRO_YEARS + 31)
@@ -329,6 +350,8 @@ async def _fred_series(
     if s.frequency:
         params |= {"frequency": s.frequency, "aggregation_method": "eop"}
     async with sem:
+        if pacer is not None:
+            await pacer.wait()
         res = await http.get(FRED, params=params)
     if res.status_code == 400:  # unknown series id
         return None
@@ -354,11 +377,17 @@ async def _fred_series(
     }
 
 
-async def fetch_macro(http: httpx.AsyncClient, key: str, iso2: str) -> list[dict[str, Any]]:
+async def fetch_macro(
+    http: httpx.AsyncClient,
+    key: str,
+    iso2: str,
+    sem: asyncio.Semaphore | None = None,
+    pacer: Pacer | None = None,
+) -> list[dict[str, Any]]:
     series = macro_series(iso2)
-    sem = asyncio.Semaphore(FRED_CONCURRENCY)
+    sem = sem or asyncio.Semaphore(FRED_CONCURRENCY)
     results = await asyncio.gather(
-        *(_fred_series(http, key, s, sem) for s in series), return_exceptions=True
+        *(_fred_series(http, key, s, sem, pacer) for s in series), return_exceptions=True
     )
     errors = [r for r in results if isinstance(r, BaseException)]
     points = [r for r in results if isinstance(r, dict)]

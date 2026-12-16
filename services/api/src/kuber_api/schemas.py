@@ -317,6 +317,7 @@ class IndicatorMeta(BaseModel):
     unit: str
     category: str
     better: str
+    source: str
 
 
 class LatestValue(BaseModel):
@@ -521,4 +522,145 @@ class Fx(BaseModel):
 
 class FxEnvelope(BaseModel):
     data: Fx
+    meta: Meta
+
+
+# ── Country pillars: housing, rates, trade, outlook ───────────────────────────
+
+
+class HousingRow(BaseModel):
+    """BIS residential property prices (index 2010 = 100). Growth figures are percent."""
+
+    iso3: str
+    iso2: str
+    name: str
+    coverage: str | None  # city name when BIS only has a city index, else None (national)
+    date: str | None
+    nominal: float | None
+    real: float | None
+    nominal_yoy: float | None
+    real_yoy: float | None
+    nominal_cagr_5y: float | None
+    real_cagr_5y: float | None
+    nominal_cagr_10y: float | None
+    real_cagr_10y: float | None
+    spark_dates: list[str]
+    spark_nominal: list[float | None]
+    spark_real: list[float | None]
+
+
+class HousingEnvelope(BaseModel):
+    data: list[HousingRow]
+    meta: Meta
+
+
+class HousingHistory(BaseModel):
+    dates: list[str]
+    nominal: list[float | None]
+    real: list[float | None]
+
+
+class CountryHousing(HousingRow):
+    history: HousingHistory
+
+
+class CountryHousingEnvelope(BaseModel):
+    data: CountryHousing
+    meta: Meta
+
+
+class RatePoint(BaseModel):
+    """A FRED series' latest value (percent), the previous one and recent history."""
+
+    value: float
+    date: str
+    previous: float | None
+    series_id: str
+    label: str
+    dates: list[str]
+    values: list[float]
+
+
+class CountryRates(BaseModel):
+    iso3: str
+    iso2: str
+    name: str
+    policy_rate: RatePoint | None
+    yield_10y: RatePoint | None
+    cpi_yoy: RatePoint | None
+    real_policy_rate: float | None  # policy rate minus CPI YoY, percentage points
+    lending_rate: LatestValue | None
+    real_interest: LatestValue | None
+    interest_spread: LatestValue | None
+    private_credit: LatestValue | None
+
+
+class RatesOut(BaseModel):
+    countries: list[CountryRates]
+    us_mortgage_30y: RatePoint | None
+
+
+class RatesEnvelope(BaseModel):
+    data: RatesOut
+    meta: Meta
+
+
+class TradePartner(BaseModel):
+    code: int  # Comtrade partner code (M49 variant)
+    iso3: str | None
+    name: str
+    value: float  # USD
+    share: float  # fraction of the flow total
+
+
+class TradeProduct(BaseModel):
+    code: str  # HS chapter, 2 digits
+    name: str
+    value: float
+    share: float
+
+
+class TradeFlow(BaseModel):
+    total: float  # USD
+    partners: list[TradePartner]
+    products: list[TradeProduct]
+    partner_hhi: float | None  # Herfindahl-Hirschman index of partner shares, 0-1
+    product_hhi: float | None  # same over HS chapters
+    share_china: float | None
+    share_us: float | None
+    share_eu27: float | None
+
+
+class CountryTrade(BaseModel):
+    iso3: str
+    name: str
+    year: int
+    reporter_code: int
+    exports: TradeFlow | None
+    imports: TradeFlow | None
+    balance: float | None  # exports minus imports, USD
+
+
+class CountryTradeEnvelope(BaseModel):
+    data: CountryTrade
+    meta: Meta
+
+
+class OutlookSeries(IndicatorMeta):
+    code: str
+    years: list[int]
+    values: list[float]
+    is_forecast: list[bool]
+
+
+class CountryOutlook(BaseModel):
+    iso3: str
+    name: str
+    vintage: str | None
+    forecast_from: int
+    series: list[OutlookSeries]
+
+
+class CountryOutlookEnvelope(BaseModel):
+    data: CountryOutlook
     meta: Meta

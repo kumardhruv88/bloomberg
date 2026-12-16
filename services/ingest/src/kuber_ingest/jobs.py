@@ -11,6 +11,8 @@ from kuber_core.db import (
     bars_1d,
     countries,
     country_indicators,
+    dataset_vintages,
+    house_prices,
     index_members,
     ingest_runs,
     init_db,
@@ -18,12 +20,16 @@ from kuber_core.db import (
     securities,
     upsert,
 )
+from kuber_core.imf import VINTAGE_SOURCE
+from kuber_core.indicators import IMF
 from sqlalchemy import bindparam, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_ingest.providers import (
     binance,
+    bis_housing,
     ecb,
+    imf,
     nse,
     nse_indices,
     nse_prices,
@@ -204,7 +210,97 @@ async def load_countries(
             except Exception:
                 log.exception("countries/%s failed", name)
                 results[name] = -1
+    if not only:
+        # The full country refresh also brings the IMF outlook and house prices up to date.
+        results |= await load_imf(engine)
+        results |= await load_housing(engine)
     return results
+
+
+async def _iso3s(engine: AsyncEngine) -> set[str]:
+    async with engine.connect() as conn:
+        return set((await conn.execute(select(countries.c.iso3))).scalars())
+
+
+async def load_imf(engine: AsyncEngine | None = None) -> dict[str, int]:
+    """IMF WEO history + projections (DataMapper, keyless) into country_indicators."""
+    settings = get_settings()
+    engine = engine or make_engine(settings.database_url)
+    await init_db(engine)
+
+    async def run() -> int:
+        iso3s = await _iso3s(engine)
+        if not iso3s:
+            raise RuntimeError("no countries loaded; run `kuber-ingest countries` first")
+        total = 0
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            vintage = await imf.fetch_vintage(client)
+            for ind in IMF:
+                try:
+                    rows = await imf.fetch_indicator(client, ind, iso3s)
+                except Exception as exc:  # one indicator must not sink the job
+                    log.warning("imf %s failed: %s", ind.code, exc)
+                    continue
+                if not rows:
+                    continue
+                # Replace the key wholesale: a new vintage may revise or drop years.
+                async with engine.begin() as conn:
+                    await conn.execute(
+                        delete(country_indicators).where(country_indicators.c.indicator == ind.key)
+                    )
+                    total += await upsert(conn, country_indicators, rows)
+        if vintage:
+            async with engine.begin() as conn:
+                await upsert(
+                    conn,
+                    dataset_vintages,
+                    [
+                        {
+                            "source": VINTAGE_SOURCE,
+                            "vintage": vintage,
+                            "updated_at": datetime.now(UTC),
+                        }
+                    ],
+                )
+        if total == 0:
+            raise RuntimeError("IMF DataMapper returned no rows")
+        return total
+
+    try:
+        return {"imf": await record_run(engine, "countries", "imf:weo", run)}
+    except Exception:
+        log.exception("countries/imf failed")
+        return {"imf": -1}
+
+
+async def load_housing(engine: AsyncEngine | None = None) -> dict[str, int]:
+    """BIS residential property prices (nominal + real, quarterly) from FRED."""
+    settings = get_settings()
+    engine = engine or make_engine(settings.database_url)
+    await init_db(engine)
+    if not settings.fred_api_key:
+        log.warning("housing skipped: FRED_API_KEY is not set")
+        return {}
+
+    async def run() -> int:
+        async with engine.connect() as conn:
+            iso2_to_iso3 = {
+                r.iso2: r.iso3
+                for r in (await conn.execute(select(countries.c.iso2, countries.c.iso3))).all()
+            }
+        async with httpx.AsyncClient(timeout=settings.http_timeout) as client:
+            rows, loaded = await bis_housing.fetch(client, settings.fred_api_key, iso2_to_iso3)
+        if not rows:
+            raise RuntimeError("FRED returned no BIS house price data")
+        async with engine.begin() as conn:
+            await conn.execute(delete(house_prices).where(house_prices.c.iso3.in_(loaded)))
+            return await upsert(conn, house_prices, rows)
+
+    try:
+        return {"housing": await record_run(engine, "countries", "bis:housing", run)}
+    except Exception:
+        log.exception("countries/housing failed")
+        return {"housing": -1}
 
 
 async def _save_index_members(engine: AsyncEngine, client: httpx.AsyncClient) -> int:

@@ -40,7 +40,9 @@ Data lands in a local SQLite file, `var/kuber.db` (git-ignored).
 python -m kuber_ingest master                       # ~10k securities (SEC, NSE, reference) + NIFTY index members & sectors
 python -m kuber_ingest prices --days 365            # daily bars: crypto, FX, US Treasury yields, NSE
 python -m kuber_ingest prices --days 5 --source nse # later: quick top-up of recent NSE sessions
-python -m kuber_ingest countries                    # ~217 economies x 37 World Bank indicators (slow: ~30 min)
+python -m kuber_ingest countries                    # ~217 economies x 43 World Bank indicators (slow), then imf + housing
+python -m kuber_ingest imf                          # IMF WEO history + projections to ~2030 (keyless, ~10 s)
+python -m kuber_ingest housing                      # BIS house prices for 58 economies via FRED (needs FRED_API_KEY, ~70 s)
 ```
 
 The NSE backfill fetches one file per trading day and is throttled, so `--days 365` takes a while.

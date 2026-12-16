@@ -108,6 +108,25 @@ country_indicators = Table(
     Index("ix_country_indicators_indicator_year", "indicator", "year"),
 )
 
+# BIS residential property price indices (2010 = 100), quarterly; see kuber_core.housing.
+house_prices = Table(
+    "house_prices",
+    metadata,
+    Column("iso3", String(3), primary_key=True),
+    Column("date", Date, primary_key=True),
+    Column("nominal", Float),
+    Column("real", Float),
+)
+
+# Which release of a dataset is loaded (e.g. imf_weo → "October 2026").
+dataset_vintages = Table(
+    "dataset_vintages",
+    metadata,
+    Column("source", String(40), primary_key=True),
+    Column("vintage", String(60), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
 # Parsed SEC EDGAR payloads (profile + filings, financial statements), refreshed on a TTL.
 edgar_cache = Table(
     "edgar_cache",

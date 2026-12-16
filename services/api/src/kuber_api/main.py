@@ -14,15 +14,19 @@ from kuber_api import __version__
 from kuber_api.errors import install_error_handlers
 from kuber_api.routers import (
     analytics,
+    company,
     countries,
     crypto,
     fundamentals,
     health,
+    housing,
     markets,
     news,
     prices,
+    rates,
     screener,
     securities,
+    trade,
     world,
 )
 from kuber_api.settings import get_settings
@@ -72,8 +76,12 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(crypto.router, prefix="/v1")
     app.include_router(world.router, prefix="/v1")
     app.include_router(countries.router, prefix="/v1")
+    app.include_router(housing.router, prefix="/v1")
+    app.include_router(rates.router, prefix="/v1")
+    app.include_router(trade.router, prefix="/v1")
     app.include_router(news.router, prefix="/v1")
     app.include_router(screener.router, prefix="/v1")
+    app.include_router(company.router, prefix="/v1")
     return app
 
 

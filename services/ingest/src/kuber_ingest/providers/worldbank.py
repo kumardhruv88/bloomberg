@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
-from kuber_core.indicators import INDICATORS, Indicator
+from kuber_core.indicators import WORLD_BANK, Indicator
 
 from kuber_ingest.http import get_with_retry
 
@@ -88,7 +88,7 @@ async def iter_indicators(
 ) -> AsyncIterator[list[dict[str, Any]]]:
     """Yield parsed rows per indicator as each finishes (failures are logged and skipped)."""
     sem = asyncio.Semaphore(concurrency)
-    todo = [i for i in INDICATORS if not only or i.key in only]
+    todo = [i for i in WORLD_BANK if not only or i.key in only]
 
     async def one(ind: Indicator) -> list[dict[str, Any]]:
         params = {

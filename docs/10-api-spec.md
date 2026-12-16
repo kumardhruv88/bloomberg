@@ -30,8 +30,8 @@ Rate limits: anon 30/min, user 120/min, token 60/min; headers `X-RateLimit-*`.
 | GET | `/status` | Latest ingest run per job/provider, price coverage per source, securities by class. STAT |
 | GET | `/crypto` | Top 250 coins (price, 1h-1Y change, market cap, volume, ATH, 7-day spark) + global stats; CoinGecko, 5-min cache. CRYP |
 | GET | `/commodities` | Gold and silver with 1Y history, gold/silver ratio, ₹/10 g and ₹/kg. Spot `XAU/USD`/`XAG/USD` daily bars when loaded (≥ 20 bars), else metal-backed token proxies (CoinGecko). GLCO |
-| GET | `/countries?region=&income=&q=&keys=` | 217 economies with latest indicator values (World Bank WDI/WGI). `keys=all` → every catalog indicator, `keys=a,b` → those (unknown key → 422), default the 12 list keys; `indicators` meta matches. `name` is the common name (`COMMON_NAMES`); `q` matches World Bank and common names and ISO codes. ECST |
-| GET | `/countries/{iso3\|iso2}` | Full annual history of 37 indicators by category, securities listed. ECST |
+| GET | `/countries?region=&income=&q=&keys=` | 217 economies with latest indicator values from the catalog (`kuber_core.indicators`: World Bank WDI/WGI, IMF WEO, BIS house prices). `keys=all` → every catalog indicator, `keys=a,b` → those (unknown key → 422), default the 12 list keys; `indicators` meta `{key, label, unit, category, better, source}` matches. `latest[key] = {value, year}`: World Bank → latest reported year; `imf_*` → the **current calendar year's** WEO estimate; `housing_*` → from the latest BIS quarter (`year` = that quarter's year). `name` is the common name (`COMMON_NAMES`); `q` matches World Bank and common names and ISO codes. Screener, ECST |
+| GET | `/countries/{iso3\|iso2}` | Full annual history of the World Bank and IMF indicators by category (IMF up to the current year; projections are in `/outlook`; housing is quarterly, see `/housing`), securities listed. ECST |
 | GET | `/snapshot?market=IN` | Per-security returns (1D-1Y, YTD), 52W range, RSI, SMA gaps, traded value, sector, index membership; cached per session. EQS, SECT, IMAP |
 | GET | `/markets/heatmap?market=US&group=sector` | IMAP |
 | GET | `/fx/matrix?ccys=` | WCRS |
@@ -57,6 +57,30 @@ All return the standard envelope. Market `change_pct` and `return_*` are **fract
 | `cpi_yoy` | Eurostat HICP `CP0000{ISO2}M086NEST` with `units=pc1` (EU/EEA, CH, TR); else OECD MEI `CPALTT01{ISO2}M659N` (discontinued early 2025: BR CA CN GB ID IL IN ZA); US `CPIAUCSL` `pc1` | 40 |
 | `unemployment` | `LRHUTTTT{ISO2}M156S` (OECD harmonised, SA); US `UNRATE` | 32 |
 | `policy_rate` | `IRSTCI01{ISO2}M156N` (OECD immediate/overnight rate, a policy-rate proxy; euro members show the euro rate); US `FEDFUNDS` | 39 |
+
+### Country pillars: housing, rates and loans, trade, outlook
+Standard envelope. Growth rates, yields and rates are **percent** (3.2 = 3.2%); trade shares and HHI are **fractions** (0.25 = 25%); money is USD.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/housing` | `HousingRow[]`, one per economy with BIS data (58), by name: `{iso3, iso2, name, coverage, date, nominal, real, nominal_yoy, real_yoy, nominal_cagr_5y, real_cagr_5y, nominal_cagr_10y, real_cagr_10y, spark_dates, spark_nominal, spark_real}`. Index 2010 = 100; real = CPI-deflated. `coverage` is the city when BIS has only a city index (Reykjavik, Skopje, Makati, Bangkok), else null. YoY/CAGR compare the **same quarter** 1, 5 and 10 years earlier (null if that quarter is missing). Spark = last 40 quarters. `meta.as_of` = latest quarter. From the `house_prices` table (no upstream call). |
+| GET | `/countries/{code}/housing` | `HousingRow` + `history {dates, nominal, real}` (full quarterly series). 404 when BIS has no data for the country. |
+| GET | `/rates` | `{countries: CountryRates[], us_mortgage_30y: RatePoint \| null}`. `CountryRates {iso3, iso2, name, policy_rate, yield_10y, cpi_yoy, real_policy_rate, lending_rate, real_interest, interest_spread, private_credit}`; every country with at least one value (~187). FRED values are `RatePoint {value, date, previous, series_id, label, dates, values}` (last 24 months), from the series in the table above; `real_policy_rate` = policy − CPI YoY, only when the CPI reading is within 6 months of the policy reading (several OECD CPI series stopped in early 2025), else null. World Bank values are `{value, year}` (latest year). `us_mortgage_30y`: Freddie Mac `MORTGAGE30US`, weekly, ~5 years. FRED results share the per-country `fred:macro:{ISO2}` cache with `/live` (12 h); calls are paced at ≤ ~109/min with ≤ 4 in flight, so a **cold** refresh takes ~70 s, warm < 0.1 s. Without `FRED_API_KEY`: World Bank values only, note says so. |
+| GET | `/countries/{code}/trade?year=` | `CountryTrade {iso3, name, year, reporter_code, exports, imports, balance}`; each flow `TradeFlow {total, partners[15] {code, iso3, name, value, share}, products[15] {code, name, value, share}, partner_hhi, product_hhi, share_china, share_us, share_eu27}`. UN Comtrade public preview (keyless): 2 calls per year (`cmdCode=TOTAL` all partners, `cmdCode=AG2` partner World; `flowCode=X,M`). Without `year`, tries last year then up to 5 earlier and uses the first with data. Partner codes → ISO3/name via `kuber_core.comtrade` (Comtrade M49 variants, e.g. India 699, USA 842; Taiwan = 490 "Other Asia, nes"); variants of one country are merged; non-country areas keep `iso3: null`. HS chapter names are KUBER's. HHI = Σ share² over all partners/chapters (0–1). A country's share of itself is null. Cached 30 days per country and year (misses too); calls spaced 2.5 s with 429 back-off, so a cold request takes ~10–30 s. Comtrade error → stale copy (note says so), else 502; no data → 404; not a Comtrade reporter → 404. |
+| GET | `/countries/{code}/outlook` | `CountryOutlook {iso3, name, vintage, forecast_from, series[]}`; each series = indicator meta + `code` (IMF), `years`, `values`, `is_forecast`. IMF WEO via DataMapper (`kuber-ingest imf`). **Forecast rule:** DataMapper does not expose WEO's per-country "estimates start after" year, so every year ≥ the vintage's year is a projection (October 2026 WEO → 2026–2031); `forecast_from` states it. Countries without IMF data answer with `series: []`. |
+
+**Catalog additions** (`kuber_core.indicators`, provider in each entry; meta `source` is human-readable):
+
+| Category | Keys | Source |
+|---|---|---|
+| Money & loans | `lending_rate`, `real_interest`, `interest_spread` (`FR.INR.LNDP`), `private_credit` (`FS.AST.PRVT.GD.ZS`), `broad_money` | World Bank WDI |
+| Fiscal & monetary | + `reserves_months` (`FI.RES.TOTL.MO`, unit `months`) | World Bank WDI |
+| People | + `price_level` (`PA.NUS.GDP.PLI`, price level index vs US = 100, the cost-of-living proxy; replaces the archived `PA.NUS.PPPC.RF`), `remittances` (`BX.TRF.PWKR.DT.GD.ZS`) | World Bank WDI |
+| Economy | + `inflation_deflator` (`NY.GDP.DEFL.KD.ZG`) | World Bank WDI |
+| Housing | `housing_real_yoy`, `housing_nominal_yoy`, `housing_real_cagr_5y`, `housing_nominal_cagr_5y` (computed, not stored) | BIS via FRED |
+| Outlook (IMF) | `imf_gdp_growth` NGDP_RPCH, `imf_inflation` PCPIPCH, `imf_unemployment` LUR, `imf_govt_debt` GGXWDG_NGDP, `imf_fiscal_balance` GGXCNL_NGDP, `imf_current_account` BCA_NGDPD, `imf_gdp_per_capita` NGDPDPC, `imf_gdp_per_capita_ppp` PPPPC | IMF WEO |
+
+**Ingest:** `kuber-ingest imf` (DataMapper, 9 calls, ~10 s; replaces each `imf_*` key and stores the vintage in `dataset_vintages`), `kuber-ingest housing` (BIS `Q{ISO2}N628BIS`/`Q{ISO2}R628BIS` from FRED, 116 calls paced ~0.6 s, ~70 s; needs `FRED_API_KEY`), `kuber-ingest countries --only a,b` (World Bank). A full `kuber-ingest countries` (no `--only`) also runs `imf` and `housing`.
 
 ### Fundamentals
 | GET | `/securities/{id}/profile` | SEC company profile, shares outstanding, public float. DES |
@@ -103,3 +127,23 @@ Max 200 subscriptions per connection; heartbeat 20s; client reconnects with expo
 
 ## MCP (Model Context Protocol)
 `/mcp` (streamable HTTP) exposes the AI tool registry (doc 07 §4) read-only, authenticated by personal token.
+
+## Company data (Finnhub) — built
+
+Router `services/api/src/kuber_api/routers/company.py`, schemas in `schemas_company.py`. Covers US-listed stocks and
+ETFs (Finnhub free tier); any other security answers **404** "not covered". A missing `FINNHUB_API_KEY` answers
+**503**. Every upstream response is cached in `api_cache`; when Finnhub errors or rate-limits, the last good copy is
+served and `meta.note` says so (**502** only when there is no copy). Percentages are fractions (0.05 = 5%); money is
+in the listing currency (USD).
+
+| Method | Path | Cache | Returns |
+| ------ | ---- | ----- | ------- |
+| GET | `/securities/{id}/news?days=30` (1–365) | 15 min | `Article[]` (same shape as `/news/markets`), newest first |
+| GET | `/securities/{id}/earnings` | 6 h | `history[]` (EPS estimate/actual/surprise by quarter), `events[]` (report dates with EPS and revenue estimate vs actual), `next`, `eps_trend[]` (12 quarters), `beat_rate` |
+| GET | `/calendar/earnings?from=&to=&universe=all\|covered\|large` | 1 h | `rows[]` (event + `name`, `security_id`, `covered`); range ≤ 6 weeks, default the next 7 days. `covered` = has KUBER price history; `large` = quarterly revenue estimate ≥ $1B (S&P 500-size proxy) |
+| GET | `/securities/{id}/insiders` | 6 h | `summary` (6-month open-market buys/sells and net value), `monthly[]` (12 months), `holders[]` (top 20 by net value), `transactions[]` (Form 4, ≤ 250). Net activity counts only non-derivative codes P (buy) and S (sale) |
+| GET | `/securities/{id}/analysts` | 12 h | `trends[]` (strong buy … strong sell counts by month, `score` 1 = strong buy … 5 = strong sell), `latest`, `consensus` |
+| GET | `/securities/{id}/metrics` | 12 h | `groups[]` of `{key, label, items[{key, label, value, unit}]}`: valuation, profitability, growth, per share & dividends, balance sheet, price & risk. `unit` is `usd`, `x`, `pct`, `num` or `date`; missing values are omitted |
+| GET | `/securities/{id}/peers?limit=10` (1–15) | peers 24 h · quotes 10 min · metrics 12 h | `rows[]`: the security (`is_subject`) and its peers with price and change (Finnhub quote, KUBER close as fallback, see `price_source`), market cap, P/E, forward P/E, EV/EBITDA, P/S, P/B, margins, revenue and EPS growth, ROE, dividend yield, beta, 52-week return |
+
+Finnhub calls are limited to 4 in flight per process; a cold `/peers` request makes up to 2 × (limit + 1) calls.

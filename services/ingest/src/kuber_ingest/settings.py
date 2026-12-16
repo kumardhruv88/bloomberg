@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     http_timeout: float = 30.0
     # Twelve Data free plan: 8 credits/minute, 800/day. Empty disables the provider.
     twelvedata_api_key: str = ""
+    # FRED (BIS house prices). Empty skips the housing job.
+    fred_api_key: str = ""
 
     @field_validator("sec_user_agent", mode="before")
     @classmethod
