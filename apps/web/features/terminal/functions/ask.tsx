@@ -1,7 +1,7 @@
 'use client';
 
 import { AnswerBody, citationTitle } from '@/features/ask/answer-view';
-import { stopAsk, useAsk, type Turn } from '@/features/ask/thread';
+import { restoreAskHistory, stopAsk, useAsk, type Turn } from '@/features/ask/thread';
 import type { AskAnswer, AskContext } from '@/lib/api/ask';
 import { getFunction, type PanelState, type PanelView } from '@kuber/core';
 import { useEffect, useRef, useState } from 'react';
@@ -51,6 +51,7 @@ function AskThread({ panel, autoQuestion }: { panel: PanelState; autoQuestion?: 
   };
 
   useEffect(() => {
+    restoreAskHistory();
     if (autoQuestion) void send(thread, autoQuestion, context);
     // Only when the view opens with a question: re-sending on every render would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps

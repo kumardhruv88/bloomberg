@@ -754,3 +754,24 @@ html:has(.site) {
     filter: blur(0);
   }
 }
+
+/* Voice: the newest "what KUBER is reading" card settles in once, so the eye finds it. */
+@keyframes voice-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.voice-card-new {
+  animation: voice-card-in 260ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-card-new {
+    animation: none;
+  }
+}
+
+/* Ask composer: the rounded console shows focus (focus-within ring), not the bare textarea. */
+.site .ask-input:focus-visible {
+  outline: none;
+}

@@ -10,6 +10,7 @@
  */
 
 import { createVoiceSession, runVoiceTool, type VoiceSession } from '@/lib/api/voice';
+import type { ToolEvent } from './cards';
 import { ABUSE_REPLY, isAbusive, safeCaption } from './guard';
 import { base64ToFloat, INPUT_RATE, pcm16ToBase64, rateOf } from './pcm';
 
@@ -26,7 +27,8 @@ export interface Caption {
 export interface VoiceEvents {
   status: (status: VoiceStatus, detail?: string) => void;
   caption: (caption: Caption) => void;
-  tool: (name: string) => void;
+  /** A tool call starting ('reading') and finishing, with its data, for the live cards. */
+  tool: (event: ToolEvent) => void;
 }
 
 /** Calls are capped to protect the free quota; the user can start another. */
@@ -55,6 +57,9 @@ export class LiveVoice {
   private micCtx: AudioContext | null = null;
   private outCtx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private micAnalyser: AnalyserNode | null = null;
+  private inBins: Uint8Array<ArrayBuffer> | null = null;
+  private outBins: Uint8Array<ArrayBuffer> | null = null;
   private worklet: AudioWorkletNode | null = null;
   private sources = new Set<AudioBufferSourceNode>();
   private nextTime = 0;
@@ -87,7 +92,8 @@ export class LiveVoice {
       this.micCtx = new AudioContext();
       this.outCtx = new AudioContext({ sampleRate: 24_000 });
       this.analyser = this.outCtx.createAnalyser();
-      this.analyser.fftSize = 512;
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.75;
       this.analyser.connect(this.outCtx.destination);
 
       this.stream = await navigator.mediaDevices.getUserMedia({
@@ -100,6 +106,10 @@ export class LiveVoice {
       });
       await this.micCtx.audioWorklet.addModule('/voice/mic-worklet.js');
       const source = this.micCtx.createMediaStreamSource(this.stream);
+      this.micAnalyser = this.micCtx.createAnalyser();
+      this.micAnalyser.fftSize = 256;
+      this.micAnalyser.smoothingTimeConstant = 0.7;
+      source.connect(this.micAnalyser);
       this.worklet = new AudioWorkletNode(this.micCtx, 'kuber-mic-capture');
       // A silent sink keeps the worklet in the rendering graph without echoing the mic.
       const sink = this.micCtx.createGain();
@@ -152,6 +162,20 @@ export class LiveVoice {
     }
     this.ws.send(JSON.stringify({ realtimeInput: { text: t } }));
     this.on.status('thinking');
+  }
+
+  /** Frequency bins (0..255) of the user's mic and KUBER's voice, for the waveform. */
+  spectrum(): { input: Uint8Array | null; output: Uint8Array | null } {
+    if (this.micAnalyser) {
+      this.inBins ??= new Uint8Array(this.micAnalyser.frequencyBinCount);
+      this.micAnalyser.getByteFrequencyData(this.inBins);
+    }
+    if (this.analyser) {
+      this.outBins ??= new Uint8Array(this.analyser.frequencyBinCount);
+      if (this.sources.size > 0) this.analyser.getByteFrequencyData(this.outBins);
+      else this.outBins.fill(0);
+    }
+    return { input: this.inBins, output: this.outBins };
   }
 
   /** 0..1 levels for the on-screen indicator, polled by the UI each frame. */
@@ -277,16 +301,33 @@ export class LiveVoice {
     this.on.status('thinking');
     const responses = await Promise.all(
       calls.map(async (c) => {
-        this.on.tool(c.name);
+        const args = (c.args && typeof c.args === 'object' ? c.args : {}) as Record<
+          string,
+          unknown
+        >;
+        this.on.tool({ id: c.id, name: c.name, args, phase: 'reading' });
         try {
-          const out = await runVoiceTool(c.name, c.args ?? {});
+          const out = await runVoiceTool(c.name, args);
+          this.on.tool({
+            id: c.id,
+            name: c.name,
+            args,
+            phase: out.error ? 'error' : 'done',
+            label: out.label,
+            source: out.source,
+            asOf: out.as_of,
+            result: out.result,
+            error: out.error,
+          });
           return {
             id: c.id,
             name: c.name,
             response: out.error ? { error: out.error } : { result: out },
           };
         } catch {
-          return { id: c.id, name: c.name, response: { error: 'KUBER data is unavailable' } };
+          const error = 'KUBER data is unavailable right now';
+          this.on.tool({ id: c.id, name: c.name, args, phase: 'error', error });
+          return { id: c.id, name: c.name, response: { error } };
         }
       }),
     );
