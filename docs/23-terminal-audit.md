@@ -4,6 +4,27 @@ Audit of the KUBER terminal (`apps/web/features/terminal`, `packages/core-ts`) a
 ranked list of the functions still to build. How to use the terminal is in
 [22-terminal-guide.md](22-terminal-guide.md).
 
+## Update, 16 December 2026
+
+Since this audit was written, everything in Tier 1 and Tier 2 below has been built, along with five of the
+proposed new functions:
+
+- **Tier 1:** `ASK`, `SUMM`, editable `W`, live `ECO`, `FRED`, `CBNK`, `ALRT`, `LP`.
+- **Tier 2:** `PRTU`, `PORT`, `RISK`, `DVD`, `GIP`, `NOTE`, `AGNT`, `MGMT`, `VOLA`.
+- **New functions (section 7):** `ANR`, `IPO`, `SPRD`, `FEAR`.
+
+The registry now has 51 functions, and 50 of them have a working view. `OMON` is the only exception,
+because no free option-chain data exists. Findings 1, 2, 3 and 12 are closed. Some data sources differ
+from the plan:
+
+- `DVD` reads dividends per share from SEC XBRL. Alpha Vantage, Twelve Data and NSE did not offer this
+  on free terms.
+- `MGMT` builds its roster from insiders' own Forms 3, 4 and 5 rather than LLM extraction from proxies.
+- `GIP` uses Binance for crypto and Twelve Data for US stocks and FX. Indian intraday data is not free
+  from any provider.
+
+Sections 1–6 below are kept as written on the audit date.
+
 ## 1. Summary
 
 - The catalog ([03](03-function-catalog.md)) defines **55 functions**:

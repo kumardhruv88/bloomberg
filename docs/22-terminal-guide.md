@@ -146,6 +146,10 @@ Every function below works today. An example you can paste is in the right-hand 
 | `ERN` | Earnings history, surprises and next date; `view=cal` opens the market calendar (`from=YYYY-MM-DD`, `universe=large\|all\|covered`) | `AAPL US ERN view=cal` |
 | `HDS` | Insider transactions (Form 4)                                          | `TSLA US HDS`                         |
 | `RV`  | Peer comparison table, sortable                                        | `JPM US RV`                           |
+| `MGMT` | Executive officers, board and 10% owners from their own SEC Forms 3, 4 and 5 | `AAPL US MGMT`                |
+| `DVD` | Dividends per share by fiscal year and quarter, yield, payout, growth and streaks (SEC filers); `period=quarterly` | `KO US DVD` |
+| `ANR` | Analyst buy/hold/sell counts by month and the consensus (US listings)   | `MSFT US ANR`                         |
+| `IPO` | US IPO calendar: expected, priced, filed, withdrawn; `spac=0` hides SPACs. Needs no security | `IPO spac=0` |
 
 ### Price and charts (needs a security)
 
@@ -155,12 +159,14 @@ Every function below works today. An example you can paste is in the right-hand 
 | `HP`   | Daily price table                                                             | `BTCUSD HP`                  |
 | `COMP` | Compare returns of up to five securities; `with=` adds them                   | `AAPL US COMP with=MSFT,NVDA` |
 | `TECH` | Technical summary: RSI, MACD, Bollinger bands, ATR, signals                   | `RELIANCE IN TECH`           |
+| `GIP`  | Intraday candles in the market's time zone; `interval=1min\|5min\|15min\|1h`, `days=5`. Crypto, US stocks and ETFs, currency pairs | `BTCUSD GIP interval=1min` |
+| `VOLA` | Realised volatility from 2 weeks to a year against its three-year cone        | `NVDA US VOLA`               |
 
 ### Markets and monitors (global)
 
 | Code   | What it shows                                        | Example |
 | ------ | ---------------------------------------------------- | ------- |
-| `W`    | Core watchlist (fixed list for now)                  | `W`     |
+| `W`    | Your watchlists: tabs, add, remove, reorder. `list=`, `add=`, `remove=` take comma lists | `W add=TCS_IN,BTCUSD` |
 | `WEI`  | World equity indices and country proxies             | `WEI`   |
 | `MOST` | Most active, gainers and losers                      | `MOST`  |
 | `IMAP` | Market heatmap (India)                               | `IMAP`  |
@@ -176,7 +182,11 @@ Every function below works today. An example you can paste is in the right-hand 
 | ------ | ----------------------------------------------------------------------------------- | ------------------ |
 | `ECST` | Economic statistics for 217 countries; `country=` takes a three-letter code        | `ECST country=IND` |
 | `YC`   | US Treasury yield curve, 11 tenors                                                  | `YC`               |
-| `ECO`  | Economic calendar. **Example data only** until live release dates are connected     | `ECO`              |
+| `ECO`  | US economic release calendar by week, with the headline figure; `from=YYYY-MM-DD`, `all=1` adds minor releases | `ECO all=1` |
+| `FRED` | Any FRED series charted: `id=`, `units=lin\|chg\|pch\|pc1`, or search with `q=`   | `FRED id=CPIAUCSL units=pc1` |
+| `CBNK` | Policy rates by country, last move, real rate; `sort=rate\|real\|name\|recent`    | `CBNK sort=recent` |
+| `SPRD` | Rate spreads: 2s10s, 3m10y, India–US 10-year, mortgage, credit, breakeven          | `SPRD`             |
+| `FEAR` | Risk gauges (VIX, high-yield spread, Fed stress indices, dollar) and a stress level | `FEAR`             |
 
 ### News (global)
 
@@ -186,20 +196,42 @@ Every function below works today. An example you can paste is in the right-hand 
 | `N`   | Search all news; `q=` (use `_` or `+` for spaces) and `topic=`                                                    | `N q=rate_cut`            |
 | `NI`  | News by topic or industry, e.g. `topic=banks\|semis\|ai\|energy\|pharma\|autos`                                   | `NI topic=semis`          |
 
+### Portfolio (global)
+
+Holdings are kept in this browser. Cost is per unit, in the security's own currency.
+
+| Code   | What it shows                                                                          | Example                         |
+| ------ | -------------------------------------------------------------------------------------- | ------------------------------- |
+| `PRTU` | Edit holdings, import or download CSV, choose INR or USD. `qty=` and `cost=` add a position | `TCS IN PRTU qty=10 cost=3450` |
+| `PORT` | Value, day and unrealised P&L, weights, splits by asset class and currency, a year of today's mix vs NIFTY or SPX | `PORT` |
+| `RISK` | One-day VaR 95/99, expected shortfall, volatility, drawdown, beta, who adds the risk, stress tests | `RISK` |
+
+### Ask KUBER and agents (global)
+
+These answer through Groq or Gemini on KUBER's own data, with numbered sources. They need a key in `.env`.
+
+| Code   | What it does                                                                         | Example                          |
+| ------ | ------------------------------------------------------------------------------------ | -------------------------------- |
+| `ASK`  | Ask a question; `q=` asks straight away (use `_` for spaces)                         | `ASK q=compare_India_and_Vietnam` |
+| `SUMM` | Summarise what the other panel shows                                                 | `SUMM`                           |
+| `AGNT` | Standing questions run on a schedule while the terminal is open: morning note, watchlist digest, portfolio check, macro wrap, or your own | `AGNT` |
+| `NOTE` | The inbox of agent answers, with unread markers and sources                          | `NOTE`                           |
+
 ### Analytics and utility
 
 | Code   | What it shows                                          | Example |
 | ------ | ------------------------------------------------------ | ------- |
 | `CORR` | Correlation matrix across asset sets and windows       | `CORR`  |
 | `STAT` | Data sources, coverage and ingest runs                 | `STAT`  |
+| `ALRT` | Price and daily-move alerts; `above=`, `below=`, `move=` (percent) | `TCS IN ALRT above=4000` |
+| `LP`   | Layouts: five ready-made, plus your own; `save=` and `load=` | `LP load=morning` |
 | `HELP` | Function list and per-function help                    | `HELP`  |
 | `SET`  | Theme, text size, data mode, reset workspace           | `SET`   |
 
-### Not built yet
+### Not built
 
-The following functions are in the catalog but not built yet. Running one shows a short note instead of
-data: `ASK`, `MGMT`, `DVD`, `GIP`, `FRED`, `PORT`, `PRTU`, `RISK`, `OMON`, `NOTE`, `AGNT`, `SUMM`, `ALRT`,
-`LP`. Their order is set out in [23-terminal-audit.md](23-terminal-audit.md).
+`OMON` (option chains) is in the catalog but has no free data source, so it shows a short note instead.
+Everything else in `HELP` runs. What could come next is in [23-terminal-audit.md](23-terminal-audit.md).
 
 ## 8. Three short workflows
 
@@ -213,6 +245,9 @@ data: `ASK`, `MGMT`, `DVD`, `GIP`, `FRED`, `PORT`, `PRTU`, `RISK`, `OMON`, `NOTE
 **Morning scan.** Run `WEI` and `MOST` in panels 1 and 2, then `TOP topic=markets` and `YC` in panels 3 and 4.
 Click any mover in MOST to open it in the linked panel.
 
+**Your portfolio.** Run `PRTU` and add holdings, or paste a CSV of `symbol,quantity,cost`. Then run `PORT`
+for value and P&L, Ctrl+Enter on `RISK` for VaR and stress tests, and `ALRT` on anything you want watched.
+
 **India sector check.** In panel 1, run `SECT`. Click a sector, then run `IMAP` in panel 2. Use `EQS` to
 filter by valuation, and Ctrl+Enter on `TECH` to open a technical view in another panel.
 
@@ -224,4 +259,7 @@ filter by valuation, and Ctrl+Enter on `TECH` to open a technical view in anothe
 | "no matching security"               | Search by name with Ctrl+K. If nothing matches, load the security master: `python -m kuber_ingest master`. |
 | A chart with no bars                 | No prices for that symbol yet: run `python -m kuber_ingest prices --days 365`.                 |
 | News, earnings or peers show an error | That source needs a free key in the repo-root `.env` (see [06-data-sources.md](06-data-sources.md)); restart the API after adding it. |
+| "Ask KUBER is not set up on this server" | Add `GROQ_API_KEY` or `GEMINI_API_KEY` to `.env` and restart the API. ASK, SUMM and AGNT need one. |
+| GIP says there is no intraday data   | Intraday covers crypto, US stocks and ETFs, and currency pairs. US data needs `TWELVEDATA_API_KEY`; Indian intraday is not free anywhere. |
+| An agent did not run                 | Agents run only while the terminal is open and the API is reachable, one a minute at most. Run it from `AGNT` with Run now. |
 | The layout looks wrong after an update | Run `SET`, then Reset panels to default.                                                    |

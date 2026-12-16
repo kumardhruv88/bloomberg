@@ -33,21 +33,23 @@ ARGS      := key=value pairs  e.g.  GP period=5Y interval=1W
 | `FA` | Financial analysis (IS/BS/CF + ratios) | S | EDGAR XBRL (US), FMP/others (non-US) | P0 |
 | `CF` | Company filings | S | EDGAR submissions, NSE/BSE announcements | P0 |
 | `CN` | Company news | S | News pipeline | P0 |
-| `MGMT` | Management & board | S | EDGAR DEF 14A (LLM-extracted), profile APIs | P1 |
+| `MGMT` | Management & board | S | EDGAR Forms 3/4/5 (insider roster); DEF 14A linked | P1 |
 | `HDS` | Holders (13F) & insiders (Form 4) | S | EDGAR | P1 |
 | `ERN` | Earnings history & calendar | S | Finnhub/FMP free, EDGAR 8-K | P1 |
-| `DVD` | Dividends & splits | S | Price provider corporate actions | P1 |
+| `DVD` | Dividends per share, yield, payout, growth | S | EDGAR XBRL (dividends declared per share) | P1 |
 | `RV` | Relative value / peer comps | S | Fundamentals store | P1 |
+| `ANR` | Analyst recommendations by month | S | Finnhub recommendation trends | P2 |
+| `IPO` | IPO calendar (US) | — | Finnhub IPO calendar | P2 |
 | `SPLC` | Supply chain (AI-extracted) | S | 10-K text + LLM | P2 |
 | `TRAN` | Earnings call transcript Q&A | S | Free transcript sources where licensed / user upload | P2 |
 
 ### Price and charts
 | `GP` | Price graph (daily+) | S | OHLCV store | P0 |
-| `GIP` | Intraday graph | S | Intraday provider | P1 |
+| `GIP` | Intraday graph | S | Binance klines (crypto), Twelve Data (US stocks, FX) | P1 |
 | `HP` | Historical prices table | S | OHLCV store | P0 |
 | `COMP` | Compare returns (≤5) | S | OHLCV store | P1 |
 | `TECH` | Technical summary (signals, levels) | S | Computed | P1 |
-| `VOLA` | Realised vs implied volatility | S | Computed | P2 |
+| `VOLA` | Realised volatility and cone (implied is not free) | S | Computed from closes | P2 |
 
 ### Markets and monitors
 | `WEI` | World equity indices | — | Index quotes | P0 |
@@ -65,6 +67,8 @@ ARGS      := key=value pairs  e.g.  GP period=5Y interval=1W
 | `YC` | Yield curve (UST, IN G-Sec where available) | — | US Treasury, FRED, RBI | P1 |
 | `CBNK` | Central bank policy rates | — | FRED, BIS | P2 |
 | `FRED` | Any FRED series by ID | — | FRED | P1 |
+| `SPRD` | Rate spreads (2s10s, 3m10y, India–US, credit) | — | FRED | P2 |
+| `FEAR` | Risk gauges and stress level | — | FRED (VIX, HY spread, STLFSI, NFCI, dollar) | P2 |
 
 ### News and research
 | `TOP` | Top headlines | — | News pipeline | P0 |
