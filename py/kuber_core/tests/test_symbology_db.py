@@ -59,3 +59,29 @@ async def test_upsert_inserts_then_updates() -> None:
         count = (await conn.execute(select(func.count()).select_from(bars_1d))).scalar_one()
         assert count == 10
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_upsert_handles_rows_with_different_columns() -> None:
+    engine = make_engine("sqlite+aiosqlite:///:memory:")
+    await init_db(engine)
+    base = {"asset_class": "index", "currency": "USD", "is_active": True, "source": "t"}
+    rows = [
+        {
+            **base,
+            "security_id": "KUBAAAAAAAAA",
+            "ticker": "SPX",
+            "name": "S&P",
+            "region": "Americas",
+        },
+        {**base, "security_id": "KUBBBBBBBBBB", "ticker": "EURUSD", "name": "EUR/USD"},
+    ]
+    async with engine.begin() as conn:
+        assert await upsert(conn, securities, rows) == 2
+        # Updating without "region" must not wipe the stored value.
+        await upsert(conn, securities, [{k: v for k, v in rows[0].items() if k != "region"}])
+        region = (
+            await conn.execute(select(securities.c.region).where(securities.c.ticker == "SPX"))
+        ).scalar_one()
+    assert region == "Americas"
+    await engine.dispose()

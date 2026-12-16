@@ -39,11 +39,11 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: '**/pyproject.toml'
-      - run: pip install -e "py/kuber_core[dev]" -e "services/api[dev]"
+      - run: pip install -e "py/kuber_core[dev]" -e "services/api[dev]" -e "services/ingest[dev]"
       - run: ruff format --check py services
       - run: ruff check py services
-      - run: mypy py/kuber_core/src services/api/src
-      - run: pytest -q py/kuber_core/tests services/api/tests
+      - run: mypy py/kuber_core/src services/api/src services/ingest/src
+      - run: pytest -q py services
 
   secrets:
     name: Secret scan

@@ -18,8 +18,9 @@ npx turbo run typecheck test         # all TS checks
 
 # Python services (3.12) — one root venv for all packages
 python -m venv .venv && source .venv/Scripts/activate   # macOS/Linux: .venv/bin/activate
-pip install -e "py/kuber_core[dev]" -e "services/api[dev]"
+pip install -e "py/kuber_core[dev]" -e "services/api[dev]" -e "services/ingest[dev]"
 pytest py services
+python -m kuber_ingest master                          # load ~10k US + India securities into var/kuber.db
 uvicorn kuber_api.main:app --reload --port 8000           # http://localhost:8000/docs
 
 # Local infra (optional, needs Docker)
@@ -34,6 +35,7 @@ packages/core-ts    @kuber/core: command parser, function registry, formatters
 packages/ui         @kuber/ui: Ledger design tokens + components
 py/kuber_core       canonical Python models shared by services
 services/api        FastAPI REST API
+services/ingest     data ingestion: provider adapters, jobs, CLI
 infra/              docker compose (TimescaleDB, Valkey, Qdrant, Meilisearch)
 docs/               planning set + ADRs
 ```

@@ -1,0 +1,8 @@
+{"fields":["cik","name","ticker","exchange"],"data":[
+[320193,"Apple Inc.","AAPL","Nasdaq"],
+[1067983,"BERKSHIRE HATHAWAY INC","BRK-B","NYSE"],
+[1067983,"BERKSHIRE HATHAWAY INC","BRK-B","NYSE"],
+[19617,"JPMORGAN CHASE & CO","JPM","NYSE"],
+[1000045,"Tiny OTC Corp","TOTC","OTC"],
+[99999,"Missing Exchange Co","MEX",null]
+]}

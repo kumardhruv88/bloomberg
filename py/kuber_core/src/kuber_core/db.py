@@ -106,23 +106,29 @@ async def upsert(
     chunk: int = 500,
 ) -> int:
     """Insert-or-update by primary key, portable across SQLite and Postgres."""
-    batch = [dict(r) for r in rows]
-    if not batch:
+    # Multi-row VALUES needs identical columns per statement, so group rows by column set.
+    # (Padding with NULLs instead would overwrite existing values on update.)
+    groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+    for r in rows:
+        row = dict(r)
+        groups.setdefault(tuple(sorted(row)), []).append(row)
+    if not groups:
         return 0
     dialect = conn.dialect.name
     insert_fn: Any = postgresql.insert if dialect == "postgresql" else sqlite.insert
     keys = [c.name for c in table.primary_key.columns]
     total = 0
-    # SQLite caps bound parameters per statement; keep batches modest.
-    for start in range(0, len(batch), chunk):
-        part = batch[start : start + chunk]
-        stmt = insert_fn(table).values(part)
-        update_cols = {c: stmt.excluded[c] for c in part[0] if c not in keys}
-        stmt = (
-            stmt.on_conflict_do_update(index_elements=keys, set_=update_cols)
-            if update_cols
-            else stmt.on_conflict_do_nothing(index_elements=keys)
-        )
-        await conn.execute(stmt)
-        total += len(part)
+    for cols, batch in groups.items():
+        # SQLite caps bound parameters per statement; keep batches modest.
+        for start in range(0, len(batch), chunk):
+            part = batch[start : start + chunk]
+            stmt = insert_fn(table).values(part)
+            update_cols = {c: stmt.excluded[c] for c in cols if c not in keys}
+            stmt = (
+                stmt.on_conflict_do_update(index_elements=keys, set_=update_cols)
+                if update_cols
+                else stmt.on_conflict_do_nothing(index_elements=keys)
+            )
+            await conn.execute(stmt)
+            total += len(part)
     return total
