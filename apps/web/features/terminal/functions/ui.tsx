@@ -1,10 +1,9 @@
 'use client';
 
 import { direction, formatChange, formatPercent, type PanelId } from '@kuber/core';
-import { PANEL_IDS, visiblePanels } from '@kuber/core';
 import { SAMPLE_SOURCE } from '../data/sample';
 import { useDataMode } from '../data/mode';
-import { useTerminal } from '../store';
+import { targetPanel, useTerminal } from '../store';
 
 export const DIR_TEXT = { up: 'text-up', down: 'text-down', flat: 'text-flat' } as const;
 export const ARROW = { up: '▲', down: '▼', flat: '' } as const;
@@ -178,19 +177,7 @@ export function RangeBar({ low, high, value }: { low: number; high: number; valu
  */
 export function useOpenElsewhere(from: PanelId) {
   const run = useTerminal((s) => s.run);
-  return (command: string) => {
-    const { workspace } = useTerminal.getState();
-    const visible = visiblePanels(workspace.layout);
-    const link = workspace.panels[from].link;
-    const linked = link
-      ? PANEL_IDS.find(
-          (id) => id !== from && visible.includes(id) && workspace.panels[id].link === link,
-        )
-      : undefined;
-    const others = visible.filter((id) => id !== from);
-    const target = linked ?? others[0] ?? from;
-    run(target, command);
-  };
+  return (command: string) => run(targetPanel(from), command);
 }
 
 export function ComingSoon({ fn, detail }: { fn: string; detail: string }) {

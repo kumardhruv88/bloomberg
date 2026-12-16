@@ -4,7 +4,7 @@ import { parseCommand, type PanelId } from '@kuber/core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSearch } from '../data/hooks';
 import { suggest, type Suggestion } from '../data/search';
-import { commandInputs, useTerminal } from '../store';
+import { commandInputs, targetPanel, useTerminal } from '../store';
 
 export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: string }) {
   const [text, setText] = useState('');
@@ -36,8 +36,12 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
     setNavigated(false);
   }, [text]);
 
+  /** Ctrl/⌘+Enter runs in another panel (the linked one first) and leaves this panel as it is. */
+  const elsewhere = useRef(false);
+
   function submit(command: string) {
-    run(id, command);
+    run(elsewhere.current ? targetPanel(id) : id, command);
+    elsewhere.current = false;
     setText('');
     setOpen(false);
     inputRef.current?.blur();
@@ -68,6 +72,7 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
         break;
       case 'Enter': {
         e.preventDefault();
+        elsewhere.current = e.ctrlKey || e.metaKey;
         const item = items[active];
         if (navigated && item) {
           choose(item);
@@ -163,7 +168,7 @@ export function CommandInput({ id, placeholder }: { id: PanelId; placeholder: st
             </li>
           ))}
           <li className="mt-1 border-t border-line px-3 pt-1 font-mono text-[0.625rem] text-text-3">
-            ↑↓ select · Enter run · Tab complete · Esc back
+            ↑↓ select · Enter run · Ctrl+Enter other panel · Tab complete · Esc back
           </li>
         </ul>
       )}

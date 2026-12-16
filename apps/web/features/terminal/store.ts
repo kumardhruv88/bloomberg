@@ -8,6 +8,8 @@ import {
   goBack,
   parseCommand,
   setLayout,
+  visiblePanels,
+  PANEL_IDS,
   type Layout,
   type PanelId,
   type Workspace,
@@ -69,4 +71,20 @@ export function focusCommandInput(id: PanelId) {
   const el = commandInputs.get(id);
   el?.focus();
   el?.select();
+}
+
+/**
+ * Where "open elsewhere" sends a command from panel `from`: the first other visible panel with the
+ * same link colour, else the first other visible panel, else `from` itself (single layout).
+ */
+export function targetPanel(from: PanelId): PanelId {
+  const { workspace } = useTerminal.getState();
+  const visible = visiblePanels(workspace.layout);
+  const link = workspace.panels[from].link;
+  const linked = link
+    ? PANEL_IDS.find(
+        (id) => id !== from && visible.includes(id) && workspace.panels[id].link === link,
+      )
+    : undefined;
+  return linked ?? visible.find((id) => id !== from) ?? from;
 }
