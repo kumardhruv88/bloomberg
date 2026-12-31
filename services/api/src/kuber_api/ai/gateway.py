@@ -47,6 +47,8 @@ T = TypeVar("T")
 FAILURES_TO_OPEN = 3
 OPEN_FOR_S = 30.0
 MAX_OPEN_FOR_S = 120.0
+# A spent daily quota says so ("try again in 13m"); believe it, up to this long.
+MAX_STATED_WAIT_S = 900.0
 CONCURRENCY_PER_MODEL = 2
 CACHE_TTL_S = 600.0
 CACHE_MAX_ENTRIES = 256
@@ -96,7 +98,7 @@ class Breaker:
     def failure(self, now: float, status: int | None, wait: float | None = None) -> None:
         self.failures += 1
         if status == 429:
-            self.open_until = now + min(wait or OPEN_FOR_S, MAX_OPEN_FOR_S)
+            self.open_until = now + min(wait or OPEN_FOR_S, MAX_STATED_WAIT_S)
         elif status in (401, 403, 404):
             # Bad key or retired model: no point asking again soon.
             self.open_until = now + MAX_OPEN_FOR_S
@@ -299,7 +301,7 @@ class Gateway:
                 except LlmUnavailable as exc:
                     route.usage.failures += 1
                     route.usage.last_error = str(exc)
-                    route.breaker.failure(self._clock(), exc.status)
+                    route.breaker.failure(self._clock(), exc.status, exc.wait)
                     # A failed call still counted against the provider's window.
                     route.budget.spend(estimate // 2, self._clock())
                     s.set(http_status=exc.status)

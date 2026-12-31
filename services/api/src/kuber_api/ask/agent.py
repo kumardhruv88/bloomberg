@@ -245,6 +245,7 @@ class Agent:
             args = json.loads(raw) if isinstance(raw, str) else dict(raw)
             if not isinstance(args, dict):
                 raise ValueError
+            args = {k: v for k, v in args.items() if v is not None}
         except (ValueError, TypeError):
             return json.dumps({"error": "Arguments must be a JSON object"})
         self.ledger.calls += 1

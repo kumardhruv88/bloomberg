@@ -206,3 +206,11 @@ async def test_patience_waits_for_a_quota_to_refill(monkeypatch: pytest.MonkeyPa
     clock.t += 200
     reply = await g.complete(MSG, use_cache=False, patience=60)
     assert reply.model == "openai/gpt-oss-20b" and a.calls == 3
+
+
+def test_a_stated_wait_keeps_a_spent_model_out_of_the_pool() -> None:
+    b = Breaker()
+    b.failure(0.0, 429, 832.0)
+    assert b.is_open(800.0) and not b.is_open(833.0)
+    b.failure(0.0, 429, 90_000.0)
+    assert not b.is_open(901.0)  # capped, in case the provider is wrong

@@ -25,7 +25,9 @@ CLOUDFLARE_BASE_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/a
 
 # A rate-limited provider that asks us to wait this long or less gets one retry.
 MAX_RETRY_WAIT_S = 20.0
-RETRY_IN_RE = re.compile(r"try again in ([\d.]+)\s*(ms|s)", re.IGNORECASE)
+RETRY_IN_RE = re.compile(
+    r"try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -66,8 +68,16 @@ class Reply:
 class LlmUnavailable(Exception):
     """No provider is configured, or a provider failed."""
 
-    def __init__(self, message: str, configured: bool, status: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        configured: bool,
+        status: int | None = None,
+        wait: float | None = None,
+    ) -> None:
         super().__init__(message)
+        # Seconds the provider asked us to stay away, when it said.
+        self.wait = wait
         self.configured = configured
         # HTTP status from the provider, when there was one (429 = rate limited).
         self.status = status
@@ -101,10 +111,33 @@ def retry_after(res: httpx.Response) -> float | None:
         except ValueError:
             pass
     m = RETRY_IN_RE.search(res.text)
-    if m:
-        value = float(m.group(1))
-        return value / 1000 if m.group(2).lower() == "ms" else value
+    if m and any(m.groups()):
+        hours, minutes, value, unit = m.groups()
+        seconds = float(value or 0) / (1000 if (unit or "").lower() == "ms" else 1)
+        return int(hours or 0) * 3600 + int(minutes or 0) * 60 + seconds
     return None
+
+
+def nullable_optionals(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The same tools with optional parameters allowed to be null.
+
+    Models often send null for a field they mean to leave out. Groq checks calls against the
+    schema and rejects the whole reply for it, so the schema has to allow it.
+    """
+    out = []
+    for tool in tools:
+        fn = tool["function"]
+        params = fn["parameters"]
+        required = params.get("required") or []
+        props = {}
+        for name, spec in (params.get("properties") or {}).items():
+            if name not in required and isinstance(spec.get("type"), str):
+                spec = {**spec, "type": [spec["type"], "null"]}
+                if "enum" in spec:
+                    spec["enum"] = [*spec["enum"], None]
+            props[name] = spec
+        out.append({**tool, "function": {**fn, "parameters": {**params, "properties": props}}})
+    return out
 
 
 class ProviderClient:
@@ -146,7 +179,7 @@ class ProviderClient:
             # Current models reason before answering; keep it short and cheap.
             body["reasoning_effort"] = p.reasoning_effort
         if tools:
-            body["tools"] = tools
+            body["tools"] = nullable_optionals(tools) if p.name == "Groq" else tools
             body["tool_choice"] = "auto"
         if json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -170,13 +203,19 @@ class ProviderClient:
                 # "High demand" on a free tier usually clears within seconds.
                 await asyncio.sleep(min(2.0, self._max_wait))
                 continue
+            if res.status_code == 400 and attempt == 1 and "tool_use_failed" in res.text:
+                # The model wrote a malformed tool call; a second try usually gets it right.
+                continue
             if res.status_code >= 400:
                 # Quota, auth, retired model or outage. These bodies hold no secrets.
                 log.warning(
                     "Ask provider %s answered %s: %s", p.name, res.status_code, res.text[:300]
                 )
                 raise LlmUnavailable(
-                    f"{p.name}: HTTP {res.status_code}", configured=True, status=res.status_code
+                    f"{p.name}: HTTP {res.status_code}",
+                    configured=True,
+                    status=res.status_code,
+                    wait=retry_after(res) if res.status_code == 429 else None,
                 )
             try:
                 body_out = res.json()

@@ -7,8 +7,15 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from kuber_api.ask.llm import LlmUnavailable, Provider, ProviderClient, Reply, retry_after
-from kuber_api.ask.tools import ToolError, safe_eval
+from kuber_api.ask.llm import (
+    LlmUnavailable,
+    Provider,
+    ProviderClient,
+    Reply,
+    nullable_optionals,
+    retry_after,
+)
+from kuber_api.ask.tools import TOOLS, ToolError, safe_eval
 from kuber_api.ask.verify import normalise, unsupported_figures
 from kuber_api.routers.ask import RateLimiter, get_llms
 
@@ -238,6 +245,33 @@ def test_retry_after_parsing() -> None:
     assert retry_after(httpx.Response(429, text="try again in 13.83s.")) == 13.83
     assert retry_after(httpx.Response(429, text="try again in 250ms")) == 0.25
     assert retry_after(httpx.Response(429, text="slow down")) is None
+    assert retry_after(httpx.Response(429, text="try again in 13m52.464s.")) == pytest.approx(
+        832.464
+    )
+    assert retry_after(httpx.Response(429, text="try again in 1h2m")) == 3720
+
+
+def test_a_malformed_tool_call_is_tried_once_more() -> None:
+    seen: list[int] = []
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        seen.append(1)
+        if len(seen) == 1:
+            return httpx.Response(400, json={"error": {"code": "tool_use_failed"}})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    assert _provider_run(handler).content == "ok"
+    assert len(seen) == 2
+
+
+def test_optional_tool_parameters_may_be_null_but_required_ones_may_not() -> None:
+    schema = next(t.schema for t in TOOLS if t.name == "analyse_industry")
+    before = json.dumps(schema)
+    props = nullable_optionals([schema])[0]["function"]["parameters"]["properties"]
+    assert props["industry"]["type"] == ["string", "null"]
+    assert None in props["industry"]["enum"]
+    assert props["country"]["type"] == "string"
+    assert json.dumps(schema) == before  # the shared schema is not changed
 
 
 def test_normalise_citations_and_typography() -> None:
