@@ -84,7 +84,7 @@ export function LpView({ panel }: { panel: PanelState }) {
       footer={
         <ViewFooter
           source="Your layouts (this browser)"
-          note="Opening a layout replaces all four panels"
+          note="Opening a layout replaces every panel"
         />
       }
     >

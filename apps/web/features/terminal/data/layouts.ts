@@ -2,6 +2,7 @@
 
 import {
   createWorkspace,
+  LAYOUTS,
   PANEL_IDS,
   type Layout,
   type LinkColor,
@@ -23,7 +24,8 @@ export interface SavedLayout {
   name: string;
   description?: string;
   layout: Layout;
-  panels: Record<PanelId, SavedPanel>;
+  /** Panels the layout does not list open with their default view. */
+  panels: Partial<Record<PanelId, SavedPanel>>;
   savedAt?: string;
 }
 
@@ -34,19 +36,11 @@ const sec = (ticker: string, market?: string) => ({
   ...(market ? { market: market as 'US' | 'IN' } : {}),
 });
 
-function preset(
-  id: string,
-  name: string,
-  description: string,
-  views: [SavedPanel, SavedPanel, SavedPanel, SavedPanel],
-): SavedLayout {
-  return {
-    id,
-    name,
-    description,
-    layout: '4',
-    panels: { 1: views[0], 2: views[1], 3: views[2], 4: views[3] },
-  };
+function preset(id: string, name: string, description: string, views: SavedPanel[]): SavedLayout {
+  const layout = LAYOUTS.find((l) => Number(l) === views.length);
+  if (!layout) throw new Error(`No layout has ${views.length} panels`);
+  const panels = Object.fromEntries(views.map((v, i) => [i + 1, v]));
+  return { id, name, description, layout, panels };
 }
 
 const p = (fn: string, extra: Partial<SavedPanel> = {}): SavedPanel => ({
@@ -56,42 +50,81 @@ const p = (fn: string, extra: Partial<SavedPanel> = {}): SavedPanel => ({
   ...extra,
 });
 
-/** Ready-made layouts for common jobs. */
+const index = (ticker: string) => ({ ticker, assetClass: 'INDEX' as const });
+const coin = (ticker: string) => ({ ticker, assetClass: 'CRYPTO' as const });
+/** One company followed by every panel through the amber link. */
+const follow = (security: SavedPanel['security'], fns: string[]) =>
+  fns.map((fn) => p(fn, { security, link: 'amber' }));
+
+/** Ready-made desks for common jobs. */
 export const PRESETS: readonly SavedLayout[] = [
   preset(
     'research',
     'Company research',
-    'Profile, chart, financials and news, linked: load a ticker in panel 1 and all four follow.',
+    'Eight linked panels on one company. Load a ticker in any of them and all follow.',
+    follow(sec('AAPL', 'US'), ['DES', 'GP', 'FA', 'CN', 'ERN', 'RV', 'PERF', 'HDS']),
+  ),
+  preset('morning', 'Morning scan', 'World markets, movers, stories, rates and the calendar.', [
+    p('WEI'),
+    p('MOST'),
+    p('TOP', { args: { topic: 'markets' } }),
+    p('CMKT'),
+    p('YC'),
+    p('ECO'),
+  ]),
+  preset(
+    'trading',
+    'Trading desk',
+    'Ranked ideas, then the view, chart, options and news of the one you pick.',
     [
-      p('DES', { security: sec('AAPL', 'US'), link: 'amber' }),
-      p('GP', { security: sec('AAPL', 'US'), link: 'amber' }),
-      p('FA', { security: sec('AAPL', 'US'), link: 'amber' }),
-      p('CN', { security: sec('AAPL', 'US'), link: 'amber' }),
+      p('RANK', { link: 'amber' }),
+      ...follow(sec('AAPL', 'US'), ['TSIG', 'GP', 'OVME', 'OMON', 'CN']),
     ],
   ),
-  preset(
-    'morning',
-    'Morning scan',
-    'World markets, today’s movers, top stories and the US yield curve.',
-    [p('WEI'), p('MOST'), p('TOP', { args: { topic: 'markets' } }), p('YC')],
-  ),
-  preset('india', 'India markets', 'Sector board, heatmap, screener and NIFTY chart.', [
-    p('SECT'),
+  preset('india', 'India markets', 'Sensex and NIFTY companies, industries, heatmap and movers.', [
+    p('MEMB'),
+    p('INDS', { args: { country: 'IND' } }),
+    p('GP', { security: index('NIFTY') }),
     p('IMAP'),
+    p('SECT'),
     p('EQS'),
-    p('GP', { security: { ticker: 'NIFTY', assetClass: 'INDEX' } }),
+    p('MOST'),
+    p('TRDE', { args: { country: 'IND' } }),
   ]),
-  preset('macro', 'Macro desk', 'Country statistics, yield curve, currencies and commodities.', [
-    p('ECST'),
+  preset('macro', 'Macro desk', 'Rates, forecasts, currencies, commodities and the calendar.', [
+    p('WB'),
     p('YC'),
+    p('WEO'),
+    p('ECST'),
     p('WCRS'),
     p('GLCO'),
+    p('ECO'),
+    p('CBNK'),
   ]),
-  preset('crypto', 'Crypto', 'Crypto monitor, Bitcoin and Ether charts, and crypto news.', [
+  preset('options', 'Options', 'A chain, a position builder, volatility and the chart, linked.', [
+    ...follow(sec('SPY', 'US'), ['OMON', 'OVME', 'VOLA', 'GP']),
+  ]),
+  preset('risk', 'Risk and history', 'How a security behaves: falls, seasons, beta and swings.', [
+    ...follow(sec('AAPL', 'US'), ['PERF', 'SEAG', 'BETA', 'VOLA', 'COMP', 'TECH']),
+  ]),
+  preset('world', 'World economy', 'Markets, house prices, trade and forecasts by country.', [
+    p('CMKT'),
+    p('HPI'),
+    p('TRDE'),
+    p('WEO'),
+    p('ECST'),
+    p('NI', { args: { topic: 'world' } }),
+  ]),
+  preset('crypto', 'Crypto', 'Crypto monitor, Bitcoin and Ether charts, ranking and news.', [
     p('CRYP'),
-    p('GP', { security: { ticker: 'BTCUSD', assetClass: 'CRYPTO' } }),
-    p('GP', { security: { ticker: 'ETHUSD', assetClass: 'CRYPTO' } }),
+    p('GP', { security: coin('BTCUSD') }),
+    p('GP', { security: coin('ETHUSD') }),
+    p('RANK', { args: { group: 'crypto' } }),
+    p('SEAG', { security: coin('BTCUSD') }),
     p('NI', { args: { topic: 'crypto' } }),
+  ]),
+  preset('focus', 'Chart and news', 'Two linked panels with room to read.', [
+    ...follow(sec('AAPL', 'US'), ['GP', 'CN']),
   ]),
 ];
 
@@ -126,8 +159,9 @@ export function restore(saved: SavedLayout): Workspace {
   const ws = createWorkspace(init);
   for (const pid of PANEL_IDS) {
     const v = saved.panels[pid];
-    ws.panels[pid] = { ...ws.panels[pid], link: v ? v.link : null };
-    if (v && !v.security) delete ws.panels[pid].security;
+    if (!v) continue; // saved with fewer panels: the rest keep their defaults
+    ws.panels[pid] = { ...ws.panels[pid], link: v.link };
+    if (!v.security) delete ws.panels[pid].security;
   }
   return { ...ws, layout: saved.layout, focused: 1 };
 }
