@@ -8,3 +8,7 @@ docs
 
 # Raw upstream payloads used as test fixtures
 **/tests/fixtures/
+
+# Written by services/ml/train_risk.py
+services/ml/report.json
+services/api/src/kuber_api/trading/volatility_model.json
