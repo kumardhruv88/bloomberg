@@ -84,7 +84,7 @@ async def industries(
         )
     ).first()
     note = "Where no companies are listed here, the analyst team studies the industry from "
-    note += "economic data and cited web pages."
+    note += "economic data and cited web pages"
     if group == "india_stocks":
         note = f"Prices are at least {cfg.india_price_lag_days} days old. {note}"
     return TradingEnvelope(

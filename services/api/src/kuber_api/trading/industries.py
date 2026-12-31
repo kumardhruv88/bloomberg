@@ -40,7 +40,7 @@ INDUSTRIES: tuple[Industry, ...] = (
     ),
     Industry(
         "telecom",
-        "Telecom and media",
+        "Telecom, media and internet",
         "subscribers, revenue per user, spectrum costs, advertising and regulation",
         ("Telecommunication", "Media Entertainment & Publication"),
         ("GOOGL", "META"),

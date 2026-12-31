@@ -73,6 +73,7 @@ def team(desk: TestClient, monkeypatch: pytest.MonkeyPatch) -> Team:  # noqa: F8
         return Cached({"provider": "Test", "results": [PAGE]}, datetime.now(UTC))
 
     monkeypatch.setattr("kuber_api.routers.web.search_web", search)
+    monkeypatch.setattr("kuber_api.trading.analyst.PATIENCE", 0.0)
     return use(desk, Team())
 
 
@@ -143,6 +144,8 @@ def test_thin_results_are_not_kept(desk: TestClient, team: Team) -> None:  # noq
     team.fail = ("rivals", "world")
     out = desk.get("/v1/trading/analysis?symbol=USG US").json()["data"]
     assert out["missing_desks"] == ["Rivals", "World"]
+    # Two reports are too few to mark a company down on.
+    assert out["research_score"] is None and out["view"] in (out["price_view"], "watch")
     use(desk, team).fail = ()
     assert not desk.get("/v1/trading/analysis?symbol=USG US").json()["data"]["missing_desks"]
 

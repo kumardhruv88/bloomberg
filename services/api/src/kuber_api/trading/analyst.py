@@ -69,7 +69,9 @@ DESKS: dict[Desk, tuple[str, str]] = {
 DESK_WEIGHTS: dict[Desk, float] = {"business": 0.3, "rivals": 0.2, "finances": 0.3, "world": 0.2}
 
 # Free models allow 6-8K tokens a minute; this keeps one desk well inside that.
-MAX_EVIDENCE = 11_000
+MAX_EVIDENCE = 9_000
+# Seconds a desk may wait for a model when every free quota is spent for the minute.
+PATIENCE = 70.0
 
 SPECIALIST_PROMPT = """You are one analyst on a stock research team. You study one area only. \
 You get numbered evidence from data feeds and web pages. Think it through before you answer: what \
@@ -243,8 +245,8 @@ def evidence_plan(s: Subject, today: date) -> list[Step]:
 
 
 def research_score(reports: dict[Desk, DeskReport]) -> float | None:
-    """The desks' stances as 0-100 (50 is balanced), or None if fewer than two reported."""
-    if len(reports) < 2:
+    """The desks' stances as 0-100 (50 is balanced), or None if fewer than three reported."""
+    if len(reports) < 3:
         return None
     weight = sum(DESK_WEIGHTS[d] for d in reports)
     mean = sum(DESK_WEIGHTS[d] * r.stance for d, r in reports.items()) / weight
@@ -390,7 +392,7 @@ class Analyst:
         try:
             with span("agent", desk, evidence=len(evidence)):
                 reply = await self._gw.complete(
-                    messages, max_tokens=1300, json_mode=True, prefer=prefer
+                    messages, max_tokens=1300, json_mode=True, prefer=prefer, patience=PATIENCE
                 )
             report = DeskReport.model_validate(parse_json(normalise(reply.content)))
         except (LlmUnavailable, ValueError, ValidationError) as exc:
@@ -450,7 +452,7 @@ class Analyst:
         for attempt in (1, 2):
             try:
                 reply = await self._gw.complete(
-                    messages, max_tokens=1700, json_mode=True, prefer=self._lead
+                    messages, max_tokens=1700, json_mode=True, prefer=self._lead, patience=PATIENCE
                 )
                 lead = LeadReport.model_validate(parse_json(normalise(reply.content)))
             except (LlmUnavailable, ValueError, ValidationError) as exc:
@@ -485,7 +487,7 @@ class Analyst:
         return LeadReport.model_validate(
             {
                 "headline": "What the specialists found",
-                "thesis": " ".join(r.summary for r in reports.values() if r.summary)[:700],
+                "thesis": " ".join(r.summary for r in reports.values() if r.summary),
                 "for": pick("helps"),
                 "against": pick("hurts"),
             }
@@ -508,7 +510,7 @@ class Analyst:
 
         out = {
             "headline": _safe(lead.headline, 120),
-            "thesis": _safe(lead.thesis, 900),
+            "thesis": _safe(lead.thesis, 1500),
             "for": cases(lead.for_),
             "against": cases(lead.against),
             "decides": _safe(lead.decides, 240),
