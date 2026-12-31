@@ -147,6 +147,19 @@ api_cache = Table(
     Column("payload", Text, nullable=False),
 )
 
+# Every view the trading desk publishes, written once and never changed, so it can be graded later
+# against what the price then did. `source` is "rules" or "analysts".
+trading_calls = Table(
+    "trading_calls",
+    metadata,
+    Column("source", String(12), primary_key=True),
+    Column("made_on", Date, primary_key=True),
+    Column("security_id", String(12), primary_key=True),
+    Column("group_code", String(20), nullable=False),
+    Column("view", String(12), nullable=False),
+    Column("score", Float, nullable=False),
+)
+
 # Retrieval (RAG): documents indexed for Ask KUBER and their chunks. A chunk's embedding is
 # float32 bytes (Gemini, ~256 dims); it stays NULL until embedded, and keyword search still finds
 # it meanwhile. Portable across SQLite and Postgres: vectors are scored in the API, not in SQL.
