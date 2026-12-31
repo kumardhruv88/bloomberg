@@ -34,8 +34,8 @@ LABELS = {
     "trend": "One-year trend",
 }
 
-View = Literal["buy_candidate", "watch", "neutral", "avoid"]
-VIEW_ORDER: tuple[View, ...] = ("avoid", "neutral", "watch", "buy_candidate")
+View = Literal["shortlist", "watch", "neutral", "avoid"]
+VIEW_ORDER: tuple[View, ...] = ("avoid", "neutral", "watch", "shortlist")
 
 
 @dataclass(frozen=True)
@@ -164,7 +164,7 @@ def view_for(
 ) -> Verdict:
     """The view from the score, then caps that can only lower it."""
     view: View = (
-        "buy_candidate"
+        "shortlist"
         if score >= 80
         else "watch"
         if score >= 60

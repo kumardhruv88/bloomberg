@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     # Live web search: Tavily when a key is set, else Groq's built-in browser on this model.
     tavily_api_key: str | None = None
     web_search_model: str = "openai/gpt-oss-20b"
+    # Trading desk. SEBI requires a 30-day lag on market prices used for education, and warned in
+    # November 2024 about apps that offer paper trading on listed Indian shares, so simulated
+    # Indian orders and per-stock views stay off unless the site owner turns them on (docs/26).
+    india_price_lag_days: int = Field(default=30, ge=0, alias="KUBER_INDIA_PRICE_LAG_DAYS")
+    india_paper_trading: bool = Field(default=False, alias="KUBER_INDIA_PAPER_TRADING")
     # Tracing: finished AI traces go to Langfuse (free cloud tier or self-hosted) when both keys
     # are set. GET /v1/ai/traces shows questions and answers only with KUBER_ADMIN_TOKEN.
     langfuse_public_key: str | None = None
