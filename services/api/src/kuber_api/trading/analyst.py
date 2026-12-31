@@ -22,7 +22,7 @@ import json
 import logging
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
 
@@ -105,12 +105,48 @@ Rules:
 - Use only facts and figures in the reports and keep their citation ids.
 - A price ranking computed by code is included. You may explain it. You may not overrule it, \
 predict a price, or tell the reader to buy or sell.
+- If the company has several main businesses, say how each is doing and how its rivals compare.
 - Weigh facts about the business above general facts about the country.
 - Keep the dates given for past events. Put citation ids only in "cite".
 - Plain words, short sentences, no abbreviations left unexplained. Say what is not known."""
 
 # Part of every cache key, so a changed prompt never serves a reading made with the old one.
-PROMPT_VERSION = hashlib.sha256((SPECIALIST_PROMPT + LEAD_PROMPT).encode()).hexdigest()[:8]
+MAP_PROMPT = """You help plan research on a listed company. From general knowledge, name its main \
+businesses and who competes with each. Reply with JSON only:
+{"lines": [{"name": "what it sells, 2-4 words, with the brand if known", "rivals": ["company", \
+"company"]}]}
+Rules: at most 3 businesses, largest first, only ones that matter to its profit. Two or three \
+rivals each, from the same country where there are any. One business is fine. If you do not know \
+the company, return {"lines": []}."""
+
+PROMPT_VERSION = hashlib.sha256(
+    (MAP_PROMPT + SPECIALIST_PROMPT + LEAD_PROMPT).encode()
+).hexdigest()[:8]
+
+
+_NAME_RE = re.compile(r"[^\w &.'()/-]")
+
+
+class Line(BaseModel):
+    """One of a company's businesses. It steers the searches; it is never evidence."""
+
+    name: str
+    rivals: list[str] = Field(default_factory=list)
+
+    @field_validator("name")
+    @classmethod
+    def _short(cls, v: str) -> str:
+        return " ".join(_NAME_RE.sub(" ", v).split())[:50]
+
+    @field_validator("rivals")
+    @classmethod
+    def _few(cls, v: list[str]) -> list[str]:
+        names = (" ".join(_NAME_RE.sub(" ", r).split())[:40] for r in v[:3])
+        return [n for n in names if len(n) > 1]
+
+
+class BusinessMap(BaseModel):
+    lines: list[Line] = Field(default_factory=list)
 
 
 class Point(BaseModel):
@@ -161,6 +197,8 @@ class Subject:
     kind: Literal["company", "industry", "fund", "coin", "currency"]
     # What moves this industry, from the shared list in industries.py.
     drivers: str = ""
+    # Its main businesses, once mapped.
+    lines: list[Line] = field(default_factory=list)
 
 
 @dataclass
@@ -168,10 +206,11 @@ class Step:
     desks: tuple[Desk, ...]
     tool: str
     args: dict[str, Any]
+    pages: int = 5  # most web pages to keep
 
 
 def evidence_plan(s: Subject, today: date) -> list[Step]:
-    """Which sources each desk reads. Fixed by code from the subject alone."""
+    """Which sources each desk reads. Fixed before any web text is read, from the subject alone."""
     # "Reliance Industries Limited" searches better as "Reliance Industries".
     name = s.name
     for tail in (" Limited", " Ltd", ", Inc.", " Inc.", " Inc", " Corp", " Corporation", " Co"):
@@ -201,16 +240,33 @@ def evidence_plan(s: Subject, today: date) -> list[Step]:
             ),
         ]
     elif s.kind == "company":
+        if len(s.lines) > 1:
+            # A group such as Reliance sells fuel, phone plans and groceries: one search each.
+            steps += [
+                Step(
+                    ("business", "rivals"),
+                    "web_search",
+                    {
+                        "query": f"{name} {line.name} vs {', '.join(line.rivals) or 'rivals'} "
+                        f"market share growth {where} {today.year}"
+                    },
+                    pages=2,
+                )
+                for line in s.lines[:3]
+            ]
+        else:
+            rivals = ", ".join(s.lines[0].rivals) if s.lines else "rivals"
+            steps.append(
+                Step(
+                    ("business", "rivals", "finances"),
+                    "web_search",
+                    {
+                        "query": f"{name} business divisions vs {rivals} market share production "
+                        f"capacity results {where} {today.year}"
+                    },
+                )
+            )
         steps += [
-            Step(
-                ("business", "rivals", "finances"),
-                "web_search",
-                # No sector here: groups like Reliance span several, and one label hides the rest.
-                {
-                    "query": f"{name} all business divisions rivals market share production "
-                    f"capacity results {where} {today.year}"
-                },
-            ),
             Step(
                 ("world", "business"),
                 "web_search",
@@ -282,10 +338,15 @@ class Analyst:
         price: dict[str, Any] | None,
         peers: list[dict[str, Any]],
         emit: Emit,
+        listed: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """`price` is the computed signal, cited by the lead like any other evidence. `peers` are
-        KUBER's ranked companies in the same industry, for the rivals desk."""
+        KUBER's ranked companies in the same industry, for the rivals desk. `listed` is everything
+        ranked in this market, to find rivals from the company's other businesses."""
         ledger = Ledger()
+        if subject.kind == "company":
+            subject.lines = await self._map(subject)
+            peers = peers + rivals_in(subject.lines, listed or [], peers)
         evidence = await self._gather(subject, ledger, emit)
         if peers:
             label = f"Listed companies: {subject.industry}, {subject.country_name}"
@@ -314,6 +375,25 @@ class Analyst:
         await emit("stage", {"stage": "lead"})
         lead = await self._lead_report(subject, reports, price_line, ledger)
         return self._dossier(reports, lead, ledger)
+
+    async def _map(self, subject: Subject) -> list[Line]:
+        """The company's main businesses, asked before any outside text is read. Optional: without
+        it the plan searches for the company as a whole."""
+        place = f"{subject.name} ({subject.symbol}), {subject.country_name}"
+        messages = [
+            {"role": "system", "content": MAP_PROMPT},
+            {"role": "user", "content": place},
+        ]
+        try:
+            with span("agent", "map"):
+                reply = await self._gw.complete(
+                    messages, max_tokens=500, json_mode=True, prefer=self._fast, patience=PATIENCE
+                )
+            found = BusinessMap.model_validate(parse_json(normalise(reply.content)))
+        except (LlmUnavailable, ValueError, ValidationError) as exc:
+            log.warning("Could not map %s: %s", subject.symbol, exc)
+            return []
+        return [line for line in found.lines if line.name][:3]
 
     async def _gather(self, subject: Subject, ledger: Ledger, emit: Emit) -> dict[Desk, list[str]]:
         """Run the plan; returns each desk's evidence as numbered JSON lines."""
@@ -355,7 +435,7 @@ class Analyst:
             data = json.dumps(result.data, default=str)[:3500]
             return [f"[{cid}] {result.label} ({result.source}): {data}"]
         lines = []
-        for page in (result.data.get("pages") or [])[:5]:
+        for page in (result.data.get("pages") or [])[: step.pages]:
             if not isinstance(page, dict):
                 continue
             one = ToolResult(
@@ -384,7 +464,8 @@ class Analyst:
             {
                 "role": "user",
                 "content": f"Today is {self._today.isoformat()}. {_describe(subject)}\n"
-                f"Your area: {area}.\n\nEvidence:\n" + "\n".join(evidence)[:MAX_EVIDENCE],
+                f"Your area: {area}.\n\nEvidence:\n"
+                + "\n".join(fair_share(evidence, MAX_EVIDENCE)),
             },
         ]
         # Start each desk on a different model so one free quota is not hit four times at once.
@@ -531,6 +612,43 @@ class Analyst:
         return out
 
 
+def fair_share(items: list[str], limit: int) -> list[str]:
+    """Trim the longest items first, so late evidence is shortened and never dropped."""
+    left, cap = limit, 0
+    for n, size in enumerate(sorted(len(i) for i in items)):
+        cap = left // (len(items) - n)
+        if size > cap:
+            break
+        left -= size
+        cap = size
+    return [i[:cap] for i in items]
+
+
+_TAIL_RE = re.compile(r"\b(limited|ltd|inc|corp|corporation|company|co|plc)\b\.?")
+
+
+def _plain(name: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", _TAIL_RE.sub(" ", name.lower())).split())
+
+
+def rivals_in(
+    lines: list[Line], listed: list[dict[str, Any]], known: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The mapped rivals KUBER has prices for, labelled with the business they compete in."""
+    have = {p.get("symbol") for p in known}
+    out = []
+    for line in lines:
+        for rival in line.rivals:
+            want = _plain(rival)
+            for row in listed:
+                name = _plain(str(row.get("name") or ""))
+                if want and row["symbol"] not in have and f"{name} ".startswith(f"{want} "):
+                    have.add(row["symbol"])
+                    out.append({**row, "competes_in": line.name})
+                    break
+    return out
+
+
 def _describe(s: Subject) -> str:
     if s.kind == "industry":
         return (
@@ -541,7 +659,15 @@ def _describe(s: Subject) -> str:
     place = f", {s.country_name}" if s.country_name else ""
     trade = f" Industry: {s.industry}." if s.industry else ""
     drivers = f" The industry is driven by {s.drivers}." if s.drivers else ""
-    return f"Subject: {s.name} ({s.symbol}){place}.{trade}{drivers}"
+    lines = "; ".join(
+        f"{n.name}" + (f" (rivals: {', '.join(n.rivals)})" if n.rivals else "") for n in s.lines
+    )
+    mapped = (
+        f" Main businesses to cover, from general knowledge and not evidence: {lines}."
+        if lines
+        else ""
+    )
+    return f"Subject: {s.name} ({s.symbol}){place}.{trade}{drivers}{mapped}"
 
 
 def _cite_id(raw: str) -> str:

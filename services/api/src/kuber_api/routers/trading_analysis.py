@@ -11,7 +11,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
@@ -119,6 +119,7 @@ class Job:
     ttl: timedelta
     signal: dict[str, Any] | None
     peers: list[dict[str, Any]]
+    listed: list[dict[str, Any]] = field(default_factory=list)
 
 
 class Thin(Exception):
@@ -146,9 +147,16 @@ async def _company_job(conn: Conn, api: InternalApi, data: TradingData, symbol: 
     industry = industry_of(name, sec.sector) if kind == "company" else None
     peers: list[dict[str, Any]] = []
     group = group_of(sec.asset_class, sec.market)
-    if industry and group:
-        for row in scan((await data.ranking(group)).payload["items"], top=12):
-            if row["key"] == industry.key:
+    listed: list[dict[str, Any]] = []
+    if kind == "company" and group:
+        items = (await data.ranking(group)).payload["items"]
+        listed = [
+            {"symbol": i["symbol"], "name": i["name"], "return_1y": i["raw"]["trend_return"]}
+            for i in items
+            if i["symbol"] != name
+        ]
+        for row in scan(items, top=12) if industry else []:
+            if industry and row["key"] == industry.key:
                 peers = [
                     {k: c[k] for k in ("symbol", "name", "return_1y")} for c in row["companies"]
                 ]
@@ -162,9 +170,8 @@ async def _company_job(conn: Conn, api: InternalApi, data: TradingData, symbol: 
         kind=kind,
         drivers=industry.drivers if industry else "",
     )
-    return Job(
-        subject, f"trading:analysis:{PROMPT_VERSION}:{sec.security_id}", COMPANY_TTL, signal, peers
-    )
+    key = f"trading:analysis:{PROMPT_VERSION}:{sec.security_id}"
+    return Job(subject, key, COMPANY_TTL, signal, peers, listed)
 
 
 async def _industry_job(conn: Conn, data: TradingData, country: str, key: str) -> Job:
@@ -270,7 +277,7 @@ async def run_job(
             today=today,
         )
         seen = {k: job.signal[k] for k in SIGNAL_KEYS if k in job.signal} if job.signal else None
-        dossier = await analyst.run(job.subject, seen, job.peers, emit)
+        dossier = await analyst.run(job.subject, seen, job.peers, emit, job.listed)
         if len(dossier["desks"]) < 3:
             raise Thin(dossier)
         return dossier
