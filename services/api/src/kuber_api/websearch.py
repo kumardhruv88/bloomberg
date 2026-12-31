@@ -22,6 +22,7 @@ import re
 import time
 import unicodedata
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -209,12 +210,14 @@ async def _tavily(http: httpx.AsyncClient, cfg: Settings, query: str) -> list[di
     return parse_tavily(res.json())
 
 
-async def _groq(http: httpx.AsyncClient, cfg: Settings, query: str) -> list[dict[str, Any]]:
+async def _groq(
+    http: httpx.AsyncClient, cfg: Settings, query: str, model: str
+) -> list[dict[str, Any]]:
     today = datetime.now(UTC).date().isoformat()
     res = await http.post(
         GROQ,
         json={
-            "model": cfg.web_search_model,
+            "model": model,
             "messages": [
                 {
                     "role": "user",
@@ -274,7 +277,9 @@ async def search_web(
         if cfg.tavily_api_key:
             chain.append(("Tavily", lambda: _tavily(http, cfg, query)))
         if cfg.groq_api_key:
-            chain.append(("Groq browser search", lambda: _groq(http, cfg, query)))
+            # Each model has its own free quota, so a second one takes over when the first is spent.
+            for model in dict.fromkeys(m.strip() for m in cfg.web_search_model.split(",")):
+                chain.append(("Groq browser search", partial(_groq, http, cfg, query, model)))
         chain.append(("GDELT", lambda: _gdelt(http, query)))
         failures = []
         for name, call in chain:
