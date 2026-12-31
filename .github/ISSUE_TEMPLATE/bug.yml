@@ -1,0 +1,22 @@
+name: Bug report
+description: Something is broken or a number looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a wrong number, include where you saw it and a source for the right one.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Page or terminal command
+      placeholder: 'AAPL US FA, or /countries/india'
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
