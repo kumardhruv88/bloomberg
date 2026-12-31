@@ -11,6 +11,7 @@ const TOC = [
   { id: 'rankings', label: 'The five rankings' },
   { id: 'compare', label: 'Comparing countries' },
   { id: 'markets', label: 'Markets and returns' },
+  { id: 'trading', label: 'Trading views' },
   { id: 'housing', label: 'House prices' },
   { id: 'rates', label: 'Rates and freshness' },
   { id: 'trade', label: 'Trade' },
@@ -159,6 +160,26 @@ export function Methodology() {
           The heatmap’s colours are scaled to the 90th percentile of the moves in the chosen period,
           with a minimum, so a single extreme market does not wash out the rest and a quiet day is
           not painted as a crash.
+        </p>
+      </ProseSection>
+
+      <ProseSection id="trading" title="Trading views">
+        <p>
+          On the <Link href={ROUTES.trading}>trading desk</Link>, each share is ranked against its
+          group on past returns, how calm it is, its one-year trend and how close it is to its
+          yearly high. The weights are fixed in advance and the arithmetic is done in code. An AI
+          analyst team then studies the business, its rivals, its finances and the world around it
+          from cited sources. Its reading can lower a view but never raise it.
+        </p>
+        <p>
+          The rules have been tested on past prices after costs. They did not do better than simply
+          owning every US share in the group, and the desk shows that result. New views are recorded
+          on the day they are made and graded later. Option prices are model estimates, not market
+          quotes.
+        </p>
+        <p>
+          For Indian shares, prices are at least 30 days old and no view is given, in line with our
+          reading of SEBI’s rules. Nothing here is investment advice.
         </p>
       </ProseSection>
 
