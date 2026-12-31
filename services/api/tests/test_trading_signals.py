@@ -42,7 +42,7 @@ def raw(**kw: float) -> s.Raw:
 
 
 def test_cautions_only_ever_lower_the_view() -> None:
-    assert s.view_for(90, raw()).view == "buy_candidate"
+    assert s.view_for(90, raw()).view == "shortlist"
     assert s.view_for(90, raw(trend_return=-0.1)).view == "neutral"
     assert s.view_for(90, raw(), s.Regime(True, True)).view == "watch"
     assert s.view_for(90, raw(r1=0.3)).view == "watch"

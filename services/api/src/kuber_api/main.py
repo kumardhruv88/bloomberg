@@ -33,6 +33,7 @@ from kuber_api.routers import (
     screener,
     securities,
     trade,
+    trading,
     voice,
     web,
     world,
@@ -92,6 +93,7 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     app.include_router(rates.router, prefix="/v1")
     app.include_router(trade.router, prefix="/v1")
     app.include_router(news.router, prefix="/v1")
+    app.include_router(trading.router, prefix="/v1")
     app.include_router(web.router, prefix="/v1")
     app.include_router(screener.router, prefix="/v1")
     app.include_router(company.router, prefix="/v1")
