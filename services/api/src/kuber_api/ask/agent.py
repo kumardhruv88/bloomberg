@@ -196,6 +196,9 @@ class Agent:
         known = {c.id for c in self._citations}
         used = [c for c in cited_ids(answer) if c in known]
         citations = [c for c in self._citations if c.id in used]
+        if not citations:
+            # The model forgot its markers. The reader still gets to see what was consulted.
+            citations = self._citations[:6]
         return AskOutcome(
             answer=answer or "I could not produce an answer. Try rephrasing the question.",
             citations=citations,
