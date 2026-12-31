@@ -197,6 +197,27 @@ export const ROUTES = {
     ],
     keywords: ['stocks', 'etf', 'crypto', 'gold', 'silver', 'fx', 'currency', 'bitcoin'],
   },
+  trading: {
+    href: '/trading',
+    label: 'Trading',
+    title: 'Trading desk',
+    summary:
+      'Ranked stocks and industries by country, AI analysts who weigh both sides, option prices and a practice account.',
+    live: true,
+    keywords: [
+      'stocks',
+      'buy',
+      'sell',
+      'options',
+      'calls',
+      'puts',
+      'industry',
+      'sector',
+      'paper trading',
+      'practice',
+      'backtest',
+    ],
+  },
   news: {
     href: '/news',
     label: 'News',
@@ -318,6 +339,7 @@ export const NAV: readonly NavItem[] = [
   { kind: 'menu', label: 'Economy', keys: ECONOMY_KEYS },
   { kind: 'menu', label: 'Rankings', keys: RANKING_KEYS },
   { kind: 'link', key: 'markets' },
+  { kind: 'link', key: 'trading' },
   { kind: 'link', key: 'news' },
   { kind: 'link', key: 'ask' },
 ];
