@@ -73,6 +73,17 @@ ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "calculate",
         ),
     ),
+    "trading": (
+        "which stocks or industries look strong, whether and when to buy or sell one, options",
+        (
+            "stock_ideas",
+            "analyse_stock",
+            "analyse_industry",
+            "option_chain",
+            "search_securities",
+            "calculate",
+        ),
+    ),
     "macro": (
         "economies, growth, inflation, debt, central bank rates and market stress",
         (
@@ -116,10 +127,13 @@ PLANNER_PROMPT = """You plan research for KUBER's team of financial specialists.
 user's question and reply with JSON only:
 {"intent": "market|company|macro|portfolio|planning|education|off_topic",
  "symbols": ["AAPL US", "TCS IN", ...], "countries": ["IND", ...],
- "specialists": [{"role": "market|fundamentals|macro|news|portfolio|planner", "brief": "..."}]}
+ "specialists": [{"role": "market|fundamentals|trading|macro|news|portfolio|planner",
+   "brief": "..."}]}
 Rules: pick 1 to 3 specialists, the fewest that can answer well. Each brief is one sentence \
 naming exactly what to look up. Use "portfolio" only if the user has holdings and asks about \
-them. Use "planner" for goals, savings, retirement, SIPs or allocation. Stocks are written \
+them. Use "planner" for goals, savings, retirement, SIPs or allocation. Use \
+"trading" for stock picks, when to buy or sell, or strong industries; it already covers rivals, \
+results, politics and the economy, so send it alone. Stocks are written \
 ticker plus market ('AAPL US', 'RELIANCE IN'); countries as ISO alpha-3. Questions outside \
 finance, money and the economy are "off_topic" with no specialists."""
 
@@ -238,6 +252,9 @@ _PLAN_WORDS = re.compile(
     r"\b(retire\w*|sip|goal|save|saving|emergency|allocat\w*|plan\w*|invest \d|corpus)\b", re.I
 )
 _COMPANY = re.compile(r"\b[A-Z]{2,10}\s+(US|IN|LN|JP)\b|\b(earnings|revenue|profit|dividend)", re.I)
+_TRADE = re.compile(
+    r"\b(buy|sell|trade|trading|options?|which (stocks?|shares?|industr\w+|sectors?))\b", re.I
+)
 _MACRO = re.compile(
     r"\b(econom\w*|gdp|inflation|rates?|recession|central bank|fed|rbi|country|countries)\b", re.I
 )
@@ -250,7 +267,9 @@ def heuristic_plan(question: str, has_holdings: bool) -> Plan:
         roles.append("portfolio")
     if _PLAN_WORDS.search(question):
         roles.append("planner")
-    if _COMPANY.search(question):
+    if _TRADE.search(question):
+        roles.append("trading")
+    elif _COMPANY.search(question):
         roles.append("fundamentals")
     if _MACRO.search(question):
         roles.append("macro")
