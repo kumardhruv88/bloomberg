@@ -62,6 +62,7 @@ const TITLES: Record<string, string> = {
   get_commodities: 'Commodities',
   get_crypto: 'Crypto',
   search_news: 'News',
+  web_search: 'Web search',
   calculate: 'Calculation',
 };
 

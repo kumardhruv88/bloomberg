@@ -83,6 +83,7 @@ VOICE_TOOL_NAMES = (
     "get_commodities",
     "get_crypto",
     "search_news",
+    "web_search",
     "calculate",
 )
 VOICE_TOOLS: dict[str, Tool] = {t.name: t for t in TOOLS if t.name in VOICE_TOOL_NAMES}
