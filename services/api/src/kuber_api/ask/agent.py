@@ -39,7 +39,9 @@ under 200 words unless asked for more. Always give units (%, USD, INR) and the y
 codes (IND, USA, VNM). Use search_securities when unsure of a symbol.
 7. For why/what questions (risks, strategy, guidance, what management or the news said), use \
 search_documents and cite the passages you rely on; quote briefly, never invent wording.
-8. When a KUBER terminal view would help, offer it with open_function (at most two)."""
+8. For events of the last few days, or when KUBER data does not explain a move, use web_search \
+once. Give the site and date for web claims, and say so when sources disagree.
+9. When a KUBER terminal view would help, offer it with open_function (at most two)."""
 
 REPAIR_PROMPT = """These figures in your answer do not appear in any tool result: {figures}. \
 Rewrite the answer: keep only figures that are in the tool results (cite them), call a tool if \
