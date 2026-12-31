@@ -34,6 +34,7 @@ from kuber_api.trading.signals import (
     raw_factors,
     score_absolute,
     score_group,
+    timing_rules,
     view_for,
 )
 
@@ -243,6 +244,7 @@ async def signal(
             "sma200": ind.sma(closes, 200),
             "corporate_actions": [asdict(a) for a in past.actions],
             "plan": asdict(plan) if plan else None,
+            "timing": asdict(timing_rules(past.bars, scored.score, raw)) if rated else None,
             "account": account,
             "risk": risk,
             "closes": closes[-252:],

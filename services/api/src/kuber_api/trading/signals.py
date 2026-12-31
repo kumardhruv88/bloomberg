@@ -262,20 +262,18 @@ class Timing:
     leave: list[Rule]
 
 
-def timing_rules(
-    bars: Sequence[Bar], score: float, raw: Raw, results_in_days: int | None = None
-) -> Timing:
+def timing_rules(bars: Sequence[Bar], score: float, raw: Raw) -> Timing:
     """Rules for when a purchase would fit the method, and when a holding would no longer."""
     closes = [b.close for b in bars]
     price = closes[-1]
     average = ind.sma(closes, 200)
     atr = atr_of(bars)
     enter = [
-        Rule("It ranks in the top fifth of its group", score >= 80, 80.0),
+        Rule("Its score is 80 or more", score >= 80, 80.0),
         Rule("It is higher than a year ago", raw.trend_return > 0),
         Rule("It has not risen more than 20% in a month", raw.r1 <= 0.20),
     ]
-    leave = [Rule("It drops out of the top two fifths of its group", score < 60, 60.0)]
+    leave = [Rule("Its score falls below 60", score < 60, 60.0)]
     if average:
         enter.insert(1, Rule("The price is above its 200-day average", price > average, average))
         leave.append(Rule("The price falls below its 200-day average", price < average, average))
@@ -283,6 +281,4 @@ def timing_rules(
         # Chandelier exit: a stop that follows the 22-day high up and never moves down with price.
         stop = max(b.high for b in bars[-22:]) - STOP_ATRS * atr
         leave.append(Rule("The price falls below its trailing stop", price < stop, stop))
-    if results_in_days is not None:
-        enter.append(Rule("No results are due within a week", not 0 <= results_in_days <= 7))
     return Timing(enter, leave)

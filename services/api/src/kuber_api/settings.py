@@ -58,9 +58,10 @@ class Settings(BaseSettings):
     rag_embedding_dims: int = 256
     # Chunks embedded per search request when older chunks still lack vectors.
     rag_embed_backfill: int = 40
-    # Live web search: Tavily when a key is set, else Groq's built-in browser on this model.
+    # Live web search: Tavily when a key is set, else Groq's built-in browser on these models.
     tavily_api_key: str | None = None
-    web_search_model: str = "openai/gpt-oss-20b"
+    web_search_model: str = "openai/gpt-oss-20b,openai/gpt-oss-120b"
+    analyses_per_minute: int = 3
     # Trading desk. SEBI requires a 30-day lag on market prices used for education, and warned in
     # November 2024 about apps that offer paper trading on listed Indian shares, so simulated
     # Indian orders and per-stock views stay off unless the site owner turns them on (docs/26).
