@@ -13,7 +13,12 @@ proposed new functions:
 - **Tier 2:** `PRTU`, `PORT`, `RISK`, `DVD`, `GIP`, `NOTE`, `AGNT`, `MGMT`, `VOLA`.
 - **New functions (section 7):** `ANR`, `IPO`, `SPRD`, `FEAR`.
 
-The registry now has 51 functions, and 50 of them have a working view. `OMON` is the only exception,
+**Update, January 2027.** The terminal grew to 70 functions, all with a working view, and to eight panels.
+It gained function menus, ten desks, zoom and a one-panel phone view. This closes finding 5 (phone) and the
+version half of finding 8: saved workspaces are now versioned and migrated. `OMON` works with model prices,
+because free option quotes still do not exist.
+
+Before that update: the registry now has 51 functions, and 50 of them have a working view. `OMON` is the only exception,
 because no free option-chain data exists. Findings 1, 2, 3 and 12 are closed. Some data sources differ
 from the plan:
 

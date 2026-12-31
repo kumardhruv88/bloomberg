@@ -36,21 +36,27 @@ it is offline.
 ## 2. The screen
 
 ```
-┌ KUBER▲  Workspace  [Search securities & functions… Ctrl K]   clocks   ▢ ▥ ▦   theme   Ask KUBER ┐
+┌ KUBER▲  [Search securities & functions… Ctrl K]   clocks   1 2 4 6 8   theme   Ask KUBER ────────┐
+│ Company Charts Markets Macro News Analytics Trading Derivatives Portfolio AI Utility │ Desks      │
 ├ ticker tape ─────────────────────────────────────────────────────────────────────────────────────┤
-│ ● 1 [ command line ......... ] DES ← │ ● 2 [ command line ......... ] GP  ← │
-│                                      │                                      │
-│        panel 1 view                  │        panel 2 view                  │
-├──────────────────────────────────────┼──────────────────────────────────────┤
-│ ● 3 [ command line ......... ] TOP ← │ ● 4 [ command line ......... ] W   ← │
-│        panel 3 view                  │        panel 4 view                  │
+│ ● 1 [ command ..... ] DES ← ⤢ │ ● 2 [ command ..... ] GP   ← ⤢ │ ● 3 [ command ..... ] TOP ← ⤢ │
+│        panel 1 view           │        panel 2 view            │        panel 3 view           │
+├───────────────────────────────┼────────────────────────────────┼───────────────────────────────┤
+│ ● 4 [ command ..... ] W   ← ⤢ │ ● 5 [ command ..... ] CMKT ← ⤢ │ ● 6 [ command ..... ] YC  ← ⤢ │
+│        panel 4 view           │        panel 5 view            │        panel 6 view           │
 └ LIVE · EOD   KUBER API v…          Ctrl+K command · Ctrl+Enter other panel · …   Not investment advice ┘
 ```
 
-- **Panels.** There are up to four. Each one has its own command line, its own back history, and a
+- **Function menus.** The bar under the header lists every function by category. A click runs it in the
+  focused panel, so you do not need to know the codes. Arrow keys and Esc work too.
+- **Desks.** The last menu opens a ready-made set of panels, or one you saved.
+- **Panels.** There are up to eight. Each one has its own command line, its own back history, and a
   coloured link dot.
-- **Layout.** Use the three buttons at the top right for one, two or four panels, or press
-  Alt+Shift+1/2/4.
+- **Layout.** Use the numbers at the top right for one, two, four, six or eight panels, or press
+  Alt+Shift+1/2/4/6/8. Drag the lines between panels to resize them.
+- **Zoom.** ⤢ or Alt+Z fills the screen with one panel; press it again to go back. The other panels keep
+  working behind it.
+- **Phone.** One panel shows at a time, with a tab for each of the others.
 - **Status bar.** Shows whether you are on live data (**LIVE · EOD**), on **SAMPLE DATA**, or still
   **CONNECTING**.
 - **Your setup is saved.** Your layout, each panel's view and your theme are kept in this browser. To
@@ -101,8 +107,9 @@ for later data. Currencies and crypto need no market: `EURUSD`, `BTCUSD`.
 | Tab                     | Complete the highlighted suggestion                                          |
 | Esc                     | Clear the command line; if it is already empty, go back                      |
 | Backspace on empty line | Go back                                                                      |
-| Alt+1 … Alt+4           | Focus panel 1–4                                                              |
-| Alt+Shift+1 / 2 / 4     | One, two or four panels                                                      |
+| Alt+1 … Alt+8           | Focus panel 1–8                                                              |
+| Alt+Shift+1 / 2 / 4 / 6 / 8 | That many panels                                                         |
+| Alt+Z                   | Fill the screen with the focused panel, and back                             |
 
 Alt is used for panels because browsers keep Ctrl+1–9 for switching tabs.
 
@@ -224,18 +231,60 @@ These answer through Groq or Gemini on KUBER's own data, with numbered sources. 
 | `CORR` | Correlation matrix across asset sets and windows       | `CORR`  |
 | `STAT` | Data sources, coverage and ingest runs                 | `STAT`  |
 | `ALRT` | Price and daily-move alerts; `above=`, `below=`, `move=` (percent) | `TCS IN ALRT above=4000` |
-| `LP`   | Layouts: five ready-made, plus your own; `save=` and `load=` | `LP load=morning` |
+| `LP`   | Desks: ten ready-made, plus your own; `save=` and `load=` | `LP load=morning` |
 | `HELP` | Function list and per-function help                    | `HELP`  |
 | `SET`  | Theme, text size, data mode, reset workspace           | `SET`   |
 
-### Not built
+### Trading
 
-`OMON` (option chains) is in the catalog but has no free data source, so it shows a short note instead.
-Everything else in `HELP` runs. What could come next is in [23-terminal-audit.md](23-terminal-audit.md).
+The same engine as the [trading page](27-trading-agent.md). Indian prices are at least 30 days old here,
+so Indian shares get facts but no view, timing or position size.
 
-## 8. Three short workflows
+| Code   | What it shows                                                                    | Example            |
+| ------ | -------------------------------------------------------------------------------- | ------------------ |
+| `TSIG` | Score, view, cautions, buy and sell rules, and a position size for your account  | `MSFT US TSIG`     |
+| `RANK` | US stocks, Indian stocks, country funds, coins and currencies, ranked; `group=`  | `RANK group=india` |
+| `ANLT` | Four AI analysts and a lead study a company, with sources. Runs when you press Start | `RELIANCE IN ANLT` |
+| `INDS` | Industries of a country and the companies in them; `country=`, `q=`              | `INDS country=USA` |
+| `MEMB` | Companies in the Sensex, NIFTY 50 and NIFTY 500; `index=`                        | `MEMB index=NIFTY50` |
+| `MKTS` | Hours, local time, settlement, taxes and rules of eight markets                  | `MKTS country=IN`  |
+| `BTST` | How the rules would have done, after costs, against owning everything            | `BTST`             |
+| `SCOR` | How published views turned out, and how the trained models tested                | `SCOR`             |
 
-**Look at a company in one minute (four-panel layout, panels 1–2 linked).**
+### Options
+
+Prices come from a pricing model and past volatility. No free source publishes live option quotes.
+
+| Code   | What it shows                                                              | Example        |
+| ------ | -------------------------------------------------------------------------- | -------------- |
+| `OMON` | Calls and puts by strike, with Greeks and the chance of ending with value  | `AAPL US OMON` |
+| `OVME` | Build a position of up to six parts and see its profit or loss at any price | `SPY US OVME` |
+
+### History, world and web
+
+| Code   | What it shows                                                        | Example               |
+| ------ | -------------------------------------------------------------------- | --------------------- |
+| `PERF` | Return over nine periods and every year, and falls from the peak     | `AAPL US PERF`        |
+| `SEAG` | Return of every month in every year, with averages                   | `NIFTY SEAG`          |
+| `BETA` | Weekly returns against a benchmark; `vs=`                            | `NVDA US BETA vs=QQQ` |
+| `CMKT` | Stock markets of the world by country fund                           | `CMKT`                |
+| `FXCA` | An amount in every major currency; `amount=`, `from=`                | `FXCA amount=500 from=EUR` |
+| `WB`   | Policy rate, 10-year yield and inflation by country                  | `WB`                  |
+| `WEO`  | IMF forecasts for a country; `country=`                              | `WEO country=BRA`     |
+| `HPI`  | House prices by country, before and after inflation; `country=`      | `HPI country=GBR`     |
+| `TRDE` | Exports, imports, partners and products; `country=`                  | `TRDE country=VNM`    |
+| `WEB`  | Search the web; `q=`                                                 | `WEB q=rbi_rate`      |
+
+### What is next
+
+Everything in `HELP` runs. What could come next is in [23-terminal-audit.md](23-terminal-audit.md).
+
+## 8. Short workflows
+
+**Trade research.** Open **Desks → Trading desk**. Click a name in RANK: the view, chart, options and news
+all switch to it.
+
+**Look at a company in one minute (panels 1–2 linked).**
 
 1. Panel 1: `NVDA US`. DES opens, and panel 2's chart follows.
 2. Panel 1: `4`. The financials open.

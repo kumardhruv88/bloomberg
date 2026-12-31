@@ -59,6 +59,8 @@ ARGS      := key=value pairs  e.g.  GP period=5Y interval=1W
 | `WCRS` | World currencies matrix | — | FX provider | P1 |
 | `GLCO` | Global commodities | — | Commodity ETFs/futures proxies, EIA | P1 |
 | `CRYP` | Crypto monitor | — | Exchange websockets, CoinGecko | P1 |
+| `CMKT` | Country stock markets | — | Country ETFs | P1 |
+| `FXCA` | Currency converter | — | Daily reference rates | P1 |
 | `W` | Watchlist | — | User + quotes | P0 |
 
 ### Macro and rates
@@ -69,17 +71,35 @@ ARGS      := key=value pairs  e.g.  GP period=5Y interval=1W
 | `FRED` | Any FRED series by ID | — | FRED | P1 |
 | `SPRD` | Rate spreads (2s10s, 3m10y, India–US, credit) | — | FRED | P2 |
 | `FEAR` | Risk gauges and stress level | — | FRED (VIX, HY spread, STLFSI, NFCI, dollar) | P2 |
+| `WB` | Policy rates, yields and inflation by country | — | FRED, World Bank | P1 |
+| `WEO` | IMF forecasts | — | IMF World Economic Outlook | P1 |
+| `HPI` | House prices by country | — | BIS | P1 |
+| `TRDE` | Exports, imports and partners | — | UN Comtrade | P1 |
 
 ### News and research
 | `TOP` | Top headlines | — | News pipeline | P0 |
 | `N` | All news / search | — | News pipeline | P0 |
 | `NI` | News by topic/industry | — | News pipeline + classifier | P1 |
+| `WEB` | Web search | — | Web search providers | P1 |
 | `READ` | Most read/most mentioned tickers | — | Computed from news entity counts | P2 |
 
 ### Screening and analytics
 | `EQS` | Equity screener | — | Fundamentals + price snapshot | P1 |
 | `BT` | Backtest a simple rule/screen | — | Computed (vectorbt-style) | P2 |
+| `PERF` | Returns by period and year, drawdown | S | Price store | P1 |
+| `SEAG` | Monthly seasonality | S | Price store | P1 |
+| `BETA` | Regression against a benchmark | S | Price store | P1 |
 | `CORR` | Correlation matrix | — | Computed | P1 |
+
+### Trading
+| `TSIG` | View, timing rules and position size | S | Trading engine | P1 |
+| `RANK` | Ranked ideas by group | — | Trading engine | P1 |
+| `ANLT` | AI analyst team on a company | S | AI service, web, filings | P1 |
+| `INDS` | Industries of a country and their companies | — | Trading engine | P1 |
+| `MEMB` | Sensex, NIFTY 50 and NIFTY 500 members | — | NSE, BSE lists | P1 |
+| `MKTS` | Market hours, taxes and rules | — | Exchanges, regulators | P1 |
+| `BTST` | Backtest of the trading rules | — | Trading engine | P1 |
+| `SCOR` | Track record of views and models | — | Trading engine | P1 |
 
 ### Portfolio
 | `PORT` | Portfolio analytics | — | User holdings + computed | P1 |
@@ -88,8 +108,8 @@ ARGS      := key=value pairs  e.g.  GP period=5Y interval=1W
 | `OPT` | Portfolio optimiser | — | Computed (PyPortfolioOpt) | P2 |
 
 ### Derivatives
-| `OMON` | Option monitor/chain | S | Delayed chain provider | P2 |
-| `OV` | Option valuation (BS calculator) | S | Computed | P2 |
+| `OMON` | Option chain, model prices | S | Computed (binomial and Black-Scholes) | P1 |
+| `OVME` | Option strategy, profit and loss | S | Computed | P1 |
 | `SKEW` | IV smile/surface | S | Computed | P2 |
 
 ### AI and agents
