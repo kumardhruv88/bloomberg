@@ -447,7 +447,8 @@ async def _web(api: InternalApi, a: dict[str, Any]) -> ToolResult:
 RATING_NOTE = (
     "The view is computed by fixed rules, not a forecast. State it with its main reasons for and "
     "against, never as an instruction to buy or sell. A null view means KUBER does not rate it: "
-    "give the facts only. Returns are fractions."
+    "give the facts only. Returns are fractions. The price score (from prices alone) and the "
+    "research score (from the analysts) are different numbers: do not mix them up."
 )
 IDEA_GROUPS = ["us_stocks", "country_funds", "india_stocks", "crypto", "currencies"]
 

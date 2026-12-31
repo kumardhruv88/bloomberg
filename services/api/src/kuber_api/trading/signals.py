@@ -269,11 +269,11 @@ def timing_rules(bars: Sequence[Bar], score: float, raw: Raw) -> Timing:
     average = ind.sma(closes, 200)
     atr = atr_of(bars)
     enter = [
-        Rule("Its score is 80 or more", score >= 80, 80.0),
+        Rule("Its price score is 80 or more", score >= 80, 80.0),
         Rule("It is higher than a year ago", raw.trend_return > 0),
         Rule("It has not risen more than 20% in a month", raw.r1 <= 0.20),
     ]
-    leave = [Rule("Its score falls below 60", score < 60, 60.0)]
+    leave = [Rule("Its price score falls below 60", score < 60, 60.0)]
     if average:
         enter.insert(1, Rule("The price is above its 200-day average", price > average, average))
         leave.append(Rule("The price falls below its 200-day average", price < average, average))
