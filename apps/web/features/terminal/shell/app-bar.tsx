@@ -1,16 +1,10 @@
 'use client';
 
-import type { Layout } from '@kuber/core';
+import { LAYOUTS } from '@kuber/core';
 import { THEMES, THEME_LABELS } from '@kuber/ui';
 import Link from 'next/link';
 import { focusCommandInput, useTerminal } from '../store';
 import { MarketClocks } from './market-clock';
-
-const LAYOUTS: { value: Layout; label: string; icon: string }[] = [
-  { value: '1', label: 'Single panel', icon: '▢' },
-  { value: '2', label: 'Two panels', icon: '▥' },
-  { value: '4', label: 'Four panels', icon: '▦' },
-];
 
 export function AppBar() {
   const layout = useTerminal((s) => s.workspace.layout);
@@ -26,38 +20,38 @@ export function AppBar() {
         KUBER<span className="text-amber-500">▲</span>
       </Link>
       <button
-        onClick={() => run(focused, 'LP')}
-        title="Layouts: open a ready-made or saved workspace (LP)"
-        className="font-mono text-[0.6875rem] text-chrome-muted hover:text-chrome-text"
-      >
-        Layouts
-      </button>
-
-      <button
         onClick={() => focusCommandInput(focused)}
-        className="ml-4 flex h-6 w-72 items-center justify-between rounded border border-white/15 px-2 font-mono text-[0.6875rem] text-chrome-muted hover:border-white/30"
+        className="flex h-6 min-w-0 max-w-72 flex-1 items-center justify-between gap-2 rounded border border-white/15 px-2 font-mono text-[0.6875rem] text-chrome-muted hover:border-white/30"
       >
-        <span>Search securities &amp; functions…</span>
-        <kbd className="rounded bg-white/10 px-1">Ctrl K</kbd>
+        <span className="truncate">Search securities &amp; functions…</span>
+        <kbd className="hidden shrink-0 rounded sm:inline bg-white/10 px-1">Ctrl K</kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-4">
-        <MarketClocks />
+      <div className="ml-auto flex shrink-0 items-center gap-4">
+        <div className="hidden lg:block">
+          <MarketClocks />
+        </div>
 
-        <div role="radiogroup" aria-label="Panel layout" className="flex">
+        <div
+          role="radiogroup"
+          aria-label="Number of panels"
+          className="hidden border border-white/15 md:flex"
+        >
           {LAYOUTS.map((l) => (
             <button
-              key={l.value}
+              key={l}
               role="radio"
-              aria-checked={layout === l.value}
-              aria-label={l.label}
-              title={`${l.label} (Alt+Shift+${l.value})`}
-              onClick={() => setLayout(l.value)}
-              className={`h-6 w-7 text-sm leading-none ${
-                layout === l.value ? 'text-amber-500' : 'text-chrome-muted hover:text-chrome-text'
+              aria-checked={layout === l}
+              aria-label={l === '1' ? '1 panel' : `${l} panels`}
+              title={`${l === '1' ? '1 panel' : `${l} panels`} (Alt+Shift+${l})`}
+              onClick={() => setLayout(l)}
+              className={`h-6 w-6 font-mono text-[0.6875rem] font-semibold leading-none ${
+                layout === l
+                  ? 'bg-amber-500 text-ink-900'
+                  : 'text-chrome-muted hover:text-chrome-text'
               }`}
             >
-              {l.icon}
+              {l}
             </button>
           ))}
         </div>
@@ -66,7 +60,7 @@ export function AppBar() {
           aria-label="Theme"
           value={theme}
           onChange={(e) => setTheme(e.target.value as typeof theme)}
-          className="h-6 rounded border border-white/15 bg-transparent px-1 font-mono text-[0.6875rem] text-chrome-text"
+          className="hidden h-6 rounded border border-white/15 bg-transparent sm:block px-1 font-mono text-[0.6875rem] text-chrome-text"
         >
           {THEMES.map((t) => (
             <option key={t} value={t} className="text-black">
@@ -80,7 +74,7 @@ export function AppBar() {
           title="Ask KUBER in the focused panel"
           className="flex h-6 items-center gap-1.5 rounded bg-blue-600 px-2.5 text-[0.6875rem] font-semibold text-white hover:bg-blue-700"
         >
-          ◆ Ask KUBER
+          ◆ Ask<span className="hidden sm:inline">KUBER</span>
         </button>
       </div>
     </header>

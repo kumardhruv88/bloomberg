@@ -19,6 +19,8 @@ export function Panel({ id }: { id: PanelId }) {
   const focus = useTerminal((s) => s.focus);
   const back = useTerminal((s) => s.back);
   const cycleLink = useTerminal((s) => s.cycleLink);
+  const zoomed = useTerminal((s) => s.zoomed) && isFocused;
+  const toggleZoom = useTerminal((s) => s.toggleZoom);
   const meta = getFunction(panel.fn);
 
   const title = [panel.security ? formatSecurity(panel.security) : null, meta?.name ?? panel.fn]
@@ -29,9 +31,10 @@ export function Panel({ id }: { id: PanelId }) {
     <section
       aria-label={`Panel ${id}: ${title}`}
       onMouseDown={() => !isFocused && focus(id)}
-      className={`flex h-full min-h-0 flex-col bg-surface ${
-        isFocused ? 'outline outline-1 -outline-offset-1 outline-amber-500' : ''
-      }`}
+      className={`flex min-h-0 flex-col bg-surface ${
+        // Zoomed, the panel covers the grid but stays mounted, so its work and scroll survive.
+        zoomed ? 'absolute inset-0 z-40' : 'h-full'
+      } ${isFocused ? 'outline outline-1 -outline-offset-1 outline-amber-500' : ''}`}
     >
       <header className="flex h-7 shrink-0 items-center gap-2 bg-chrome px-2 text-chrome-text">
         <button
@@ -57,6 +60,15 @@ export function Panel({ id }: { id: PanelId }) {
           className="shrink-0 px-1 font-mono text-[0.75rem] text-chrome-muted hover:text-chrome-text disabled:opacity-30"
         >
           ←
+        </button>
+        <button
+          onClick={() => toggleZoom(id)}
+          aria-pressed={zoomed}
+          title={zoomed ? 'Back to all panels (Alt+Z)' : 'Fill the screen (Alt+Z)'}
+          aria-label={zoomed ? 'Back to all panels' : 'Fill the screen with this panel'}
+          className="hidden shrink-0 px-1 font-mono text-[0.75rem] text-chrome-muted hover:text-chrome-text md:block"
+        >
+          {zoomed ? '⤡' : '⤢'}
         </button>
       </header>
 

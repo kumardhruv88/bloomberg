@@ -6,6 +6,7 @@ import { useDataMode } from './data/mode';
 import { AgentRunner } from './shell/agent-runner';
 import { AlertWatcher } from './shell/alert-watcher';
 import { AppBar } from './shell/app-bar';
+import { MenuBar } from './shell/menu-bar';
 import { PanelGrid } from './shell/panel-grid';
 import { StatusBar } from './shell/status-bar';
 import { TickerTape } from './shell/ticker-tape';
@@ -84,8 +85,9 @@ function TerminalShell() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-paper text-[0.8125rem] text-text">
       <AppBar />
+      <MenuBar />
       <TickerTape />
-      <main className="min-h-0 flex-1">
+      <main className="relative min-h-0 flex-1">
         <PanelGrid />
       </main>
       <StatusBar />

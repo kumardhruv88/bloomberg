@@ -8,6 +8,7 @@ import {
   goBack,
   parseCommand,
   setLayout,
+  upgradeWorkspace,
   visiblePanels,
   PANEL_IDS,
   type Layout,
@@ -30,6 +31,9 @@ interface TerminalState {
   workspace: Workspace;
   theme: Theme;
   uiScale: UiScale;
+  /** The focused panel fills the screen; the others stay as they are behind it. */
+  zoomed: boolean;
+  toggleZoom: (id?: PanelId) => void;
   setUiScale: (scale: UiScale) => void;
   run: (id: PanelId, text: string) => void;
   back: (id: PanelId) => void;
@@ -48,19 +52,34 @@ export const useTerminal = create<TerminalState>()(
       workspace: createWorkspace(),
       theme: 'ledger',
       uiScale: 'comfortable',
+      zoomed: false,
+      toggleZoom: (id) =>
+        set((s) => ({
+          zoomed: !s.zoomed,
+          workspace: id ? focusPanel(s.workspace, id) : s.workspace,
+        })),
       setUiScale: (uiScale) => set({ uiScale }),
       run: (id, text) =>
         set((s) => ({ workspace: executeCommand(s.workspace, id, parseCommand(text)) })),
       back: (id) => set((s) => ({ workspace: goBack(s.workspace, id) })),
       focus: (id) => set((s) => ({ workspace: focusPanel(s.workspace, id) })),
       cycleLink: (id) => set((s) => ({ workspace: cycleLink(s.workspace, id) })),
-      setLayout: (layout) => set((s) => ({ workspace: setLayout(s.workspace, layout) })),
+      setLayout: (layout) =>
+        set((s) => ({ zoomed: false, workspace: setLayout(s.workspace, layout) })),
       setTheme: (theme) => set({ theme }),
-      reset: () => set({ workspace: createWorkspace() }),
-      loadWorkspace: (workspace) => set({ workspace }),
+      reset: () => set({ zoomed: false, workspace: createWorkspace() }),
+      loadWorkspace: (workspace) => set({ zoomed: false, workspace }),
     }),
     {
       name: 'kuber.workspace.v1',
+      // v0 had four panels at most. Its four-panel screens open as six, with their panels kept.
+      version: 1,
+      migrate: (stored, version) => {
+        const s = (stored ?? {}) as Partial<TerminalState>;
+        const ws = upgradeWorkspace(s.workspace) ?? createWorkspace();
+        const layout = version === 0 && ws.layout === '4' ? '6' : ws.layout;
+        return { ...s, workspace: { ...ws, layout } } as TerminalState;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ workspace: s.workspace, theme: s.theme, uiScale: s.uiScale }),
     },
