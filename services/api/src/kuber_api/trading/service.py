@@ -25,6 +25,7 @@ from kuber_api.settings import Settings
 from kuber_api.trading import backtest as bt
 from kuber_api.trading.bars import Action, Bar, adjust
 from kuber_api.trading.costs import round_trip_rate
+from kuber_api.trading.industries import SENSEX
 from kuber_api.trading.ledger import Call, record
 from kuber_api.trading.signals import (
     Raw,
@@ -45,7 +46,7 @@ TWELVEDATA = "https://api.twelvedata.com/time_series"
 GROUPS: dict[str, dict[str, str]] = {
     "us_stocks": {"market": "US", "label": "Large US companies", "benchmark": "SPY"},
     "country_funds": {"market": "US", "label": "Country and index funds", "benchmark": "SPY"},
-    "india_stocks": {"market": "IN", "label": "NIFTY 500 companies", "benchmark": "NIFTY"},
+    "india_stocks": {"market": "IN", "label": "NIFTY Total Market companies", "benchmark": "NIFTY"},
     "crypto": {"market": "CRYPTO", "label": "Major coins", "benchmark": "BTCUSD"},
     "currencies": {"market": "FX", "label": "Major currency pairs", "benchmark": ""},
 }
@@ -180,7 +181,7 @@ class TradingData:
             conds.append(securities.c.asset_class == ("crypto" if group == "crypto" else "fx"))
         if group == "india_stocks":
             members = select(index_members.c.security_id).where(
-                index_members.c.index_code == "NIFTY500"
+                index_members.c.index_code == "NIFTYTOTAL"
             )
             conds.append(securities.c.security_id.in_(members))
         base = and_(*conds)
@@ -222,13 +223,41 @@ class TradingData:
         async def fetch() -> dict[str, Any]:
             secs, series = await self._closes(group, HISTORY_DAYS)
             ranked = await asyncio.to_thread(_rank, group, secs, series)
+            if group == "india_stocks" and ranked["as_of"]:
+                await self._describe_india(ranked)
             await self._write_down(group, ranked)
             return ranked
 
         lag = self.cfg.india_price_lag_days if group == "india_stocks" else 0
         return await cached_json(
-            self.engine, f"trading:rank:v1:{group}:{lag}", timedelta(hours=3), fetch
+            self.engine, f"trading:rank:v2:{group}:{lag}", timedelta(hours=3), fetch
         )
+
+    async def _describe_india(self, ranked: dict[str, Any]) -> None:
+        """Add each company's index membership and its usual daily trading in rupees, the best
+        measure of size the store has."""
+        as_of = date.fromisoformat(ranked["as_of"])
+        b, m = bars_1d.c, index_members.c
+        ids = [i["security_id"] for i in ranked["items"]]
+        async with self.engine.connect() as conn:
+            traded = {
+                r.security_id: r.value
+                for r in await conn.execute(
+                    select(b.security_id, func.avg(b.close * b.volume).label("value"))
+                    .where(
+                        b.security_id.in_(ids), b.date <= as_of, b.date > as_of - timedelta(days=90)
+                    )
+                    .group_by(b.security_id)
+                )
+            }
+            member: dict[str, list[str]] = defaultdict(list)
+            for r in await conn.execute(select(m.security_id, m.index_code)):
+                member[r.security_id].append(r.index_code)
+        for i in ranked["items"]:
+            i["traded"] = traded.get(i["security_id"])
+            i["indices"] = [c for c in ("NIFTY50", "NIFTY500") if c in member[i["security_id"]]]
+            if i["symbol"].removesuffix(" IN") in SENSEX:
+                i["indices"].append("SENSEX")
 
     async def _write_down(self, group: str, ranked: dict[str, Any]) -> None:
         """Put today's views on record so they can be graded later. Unrated groups have none."""

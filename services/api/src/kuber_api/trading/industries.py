@@ -96,7 +96,7 @@ INDUSTRIES: tuple[Industry, ...] = (
         "industrials",
         "Machinery, defence and transport",
         "order books, factory output, government and defence spending",
-        ("Capital Goods", "Services"),
+        ("Capital Goods", "Services", "Diversified"),
     ),
     Industry(
         "construction",
@@ -116,6 +116,15 @@ _BY_NSE = {s: i for i in INDUSTRIES for s in i.nse}
 _BY_US = {t: i for i in INDUSTRIES for t in i.us}
 
 
+def leading(items: list[dict[str, Any]], key: str, top: int = 12) -> list[dict[str, Any]]:
+    """The biggest companies of one industry: Nifty 50 members, then the most traded."""
+    members: list[dict[str, Any]] = next(
+        (r["companies"] for r in scan(items, None) if r["key"] == key), []
+    )
+    ordered = sorted(members, key=lambda c: ("NIFTY50" not in c["indices"], -(c["traded"] or 0)))
+    return [{k: c[k] for k in ("symbol", "name", "return_1y")} for c in ordered[:top]]
+
+
 def industry_of(symbol: str, sector: str | None) -> Industry | None:
     ticker, _, market = symbol.rpartition(" ")
     if market == "US":
@@ -123,7 +132,66 @@ def industry_of(symbol: str, sector: str | None) -> Industry | None:
     return _BY_NSE.get(sector or "")
 
 
-def scan(items: list[dict[str, Any]], top: int = 5) -> list[dict[str, Any]]:
+# The 30 Sensex shares from 21 Dec 2026, when Shriram Finance replaced Trent. BSE publishes no open
+# list, so this is kept by hand; BSE reviews it every June and December.
+SENSEX = frozenset(
+    [
+        "ADANIPORTS",
+        "ASIANPAINT",
+        "AXISBANK",
+        "BAJAJFINSV",
+        "BAJFINANCE",
+        "BEL",
+        "BHARTIARTL",
+        "ETERNAL",
+        "HCLTECH",
+        "HDFCBANK",
+        "HINDUNILVR",
+        "ICICIBANK",
+        "INDIGO",
+        "INFY",
+        "ITC",
+        "KOTAKBANK",
+        "LT",
+        "M&M",
+        "MARUTI",
+        "NTPC",
+        "POWERGRID",
+        "RELIANCE",
+        "SBIN",
+        "SHRIRAMFIN",
+        "SUNPHARMA",
+        "TATASTEEL",
+        "TCS",
+        "TECHM",
+        "TITAN",
+        "ULTRACEMCO",
+    ]
+)
+
+# Foreign companies with large businesses in India whose shares trade in the US, not in India.
+GLOBAL_IN_INDIA: dict[str, tuple[tuple[str, str], ...]] = {
+    "banks": (("V", "Visa"), ("MA", "Mastercard"), ("AXP", "American Express"), ("HSBC", "HSBC"),
+              ("C", "Citigroup"), ("GS", "Goldman Sachs")),
+    "technology": (("ACN", "Accenture"), ("CTSH", "Cognizant"), ("IBM", "IBM"),
+                   ("MSFT", "Microsoft"), ("ORCL", "Oracle"), ("SAP", "SAP"), ("EPAM", "EPAM")),
+    "telecom": (("GOOGL", "Google"), ("META", "Meta"), ("NFLX", "Netflix"), ("SONY", "Sony")),
+    "energy": (("SHEL", "Shell"), ("BP", "BP")),
+    "power": (("GEV", "GE Vernova"),),
+    "healthcare": (("PFE", "Pfizer"), ("ABT", "Abbott"), ("GSK", "GSK"), ("AZN", "AstraZeneca"),
+                   ("NVO", "Novo Nordisk")),
+    "autos": (("TM", "Toyota"), ("HMC", "Honda")),
+    "staples": (("PEP", "PepsiCo"), ("KO", "Coca-Cola"), ("PG", "Procter & Gamble"),
+                ("UL", "Unilever"), ("CL", "Colgate-Palmolive"), ("DEO", "Diageo")),
+    "retail": (("AMZN", "Amazon"), ("WMT", "Walmart (Flipkart)"), ("MCD", "McDonald's"),
+               ("SBUX", "Starbucks"), ("YUM", "Yum (KFC, Pizza Hut)"), ("UBER", "Uber")),
+    "industrials": (("HON", "Honeywell"), ("CMI", "Cummins"), ("CAT", "Caterpillar"),
+                    ("GE", "GE Aerospace"), ("BA", "Boeing")),
+    "chemicals": (("LIN", "Linde"), ("CTVA", "Corteva"), ("DD", "DuPont")),
+}  # fmt: skip
+
+
+def scan(items: list[dict[str, Any]], top: int | None = 5) -> list[dict[str, Any]]:
     """Ranked companies grouped by industry, the strongest industry first.
 
     `items` come from TradingData.ranking. Medians, so one runaway share does not carry a group.
@@ -147,7 +215,11 @@ def scan(items: list[dict[str, Any]], top: int = 5) -> list[dict[str, Any]]:
                 "share_rising": sum(r > 0 for r in returns) / len(returns),
                 "companies": [
                     {k: m[k] for k in ("symbol", "name", "score", "last", "currency")}
-                    | {"return_1y": m["raw"]["trend_return"]}
+                    | {
+                        "return_1y": m["raw"]["trend_return"],
+                        "traded": m.get("traded"),
+                        "indices": m.get("indices", []),
+                    }
                     for m in members[:top]
                 ],
             }

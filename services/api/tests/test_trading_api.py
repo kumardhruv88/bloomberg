@@ -66,7 +66,7 @@ def desk(client: TestClient) -> Iterator[TestClient]:
             await upsert(
                 conn,
                 index_members,
-                [{"index_code": "NIFTY500", "security_id": s["security_id"]} for s in ind],
+                [{"index_code": "NIFTYTOTAL", "security_id": s["security_id"]} for s in ind],
             )
 
     asyncio.run(seed())

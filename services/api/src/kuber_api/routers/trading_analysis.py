@@ -36,7 +36,14 @@ from kuber_api.routers.trading import DISCLAIMER, Cfg, Data, TradingEnvelope, _n
 from kuber_api.schemas import Meta
 from kuber_api.settings import Settings
 from kuber_api.trading.analyst import PROMPT_VERSION, Analyst, Emit, Subject, settle_view
-from kuber_api.trading.industries import BY_KEY, INDUSTRIES, industry_of, scan
+from kuber_api.trading.industries import (
+    BY_KEY,
+    GLOBAL_IN_INDIA,
+    INDUSTRIES,
+    industry_of,
+    leading,
+    scan,
+)
 from kuber_api.trading.ledger import Call, record
 from kuber_api.trading.service import TradingData, group_of
 
@@ -70,7 +77,12 @@ async def industries(
     as_of = None
     if group:
         body = (await data.ranking(group)).payload
-        ranked, as_of = scan(body["items"]), body["as_of"]
+        ranked, as_of = scan(body["items"], None), body["as_of"]
+    for r in ranked if row.iso3 == "IND" else []:
+        r["global"] = [
+            {"symbol": f"{ticker} US", "name": name}
+            for ticker, name in GLOBAL_IN_INDIA.get(r["key"], ())
+        ]
     covered = {r["key"] for r in ranked}
     fund = (
         await conn.execute(
@@ -155,11 +167,8 @@ async def _company_job(conn: Conn, api: InternalApi, data: TradingData, symbol: 
             for i in items
             if i["symbol"] != name
         ]
-        for row in scan(items, top=12) if industry else []:
-            if industry and row["key"] == industry.key:
-                peers = [
-                    {k: c[k] for k in ("symbol", "name", "return_1y")} for c in row["companies"]
-                ]
+        if industry:
+            peers = leading(items, industry.key)
     subject = Subject(
         symbol=name,
         name=sec.name,
@@ -181,11 +190,7 @@ async def _industry_job(conn: Conn, data: TradingData, country: str, key: str) -
     place = await find_country(conn, country)
     peers: list[dict[str, Any]] = []
     if group := RANKED.get(place.iso3):
-        for row in scan((await data.ranking(group)).payload["items"], top=12):
-            if row["key"] == key:
-                peers = [
-                    {k: c[k] for k in ("symbol", "name", "return_1y")} for c in row["companies"]
-                ]
+        peers = leading((await data.ranking(group)).payload["items"], key)
     where = common_name(place.iso3, place.name)
     subject = Subject(
         "", f"{industry.label} in {where}", place.iso3, where, industry.label, False, "industry",

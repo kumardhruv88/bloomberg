@@ -21,7 +21,7 @@ from kuber_api.trading.analyst import (
     rivals_in,
     settle_view,
 )
-from kuber_api.trading.industries import industry_of, scan
+from kuber_api.trading.industries import SENSEX, industry_of, leading, scan
 from kuber_core.db import securities
 
 from .test_trading_api import TODAY, desk  # noqa: F401  (pytest fixture)
@@ -190,9 +190,23 @@ def test_industry_scan(desk: TestClient) -> None:  # noqa: F811
     asyncio.run(label())
     out = desk.get("/v1/trading/industries?country=IN").json()["data"]
     assert [r["key"] for r in out["ranked"]] == ["telecom"] and out["ranked"][0]["count"] == 2
+    row = out["ranked"][0]
+    assert len(row["companies"]) == 2 and row["companies"][0]["traded"] is not None
+    assert {"symbol": "GOOGL US", "name": "Google"} in row["global"]
     assert "telecom" not in {o["key"] for o in out["others"]}
     norway = desk.get("/v1/trading/industries?country=NOR").json()["data"]
     assert norway["ranked"] == [] and len(norway["others"]) == 13
+
+
+def test_rivals_are_the_most_traded_companies_not_the_best_scored() -> None:
+    def item(symbol: str, score: float, traded: float) -> dict[str, Any]:
+        raw = {"trend_return": 0.1}
+        base = {"name": symbol, "sector": "Information Technology", "last": 1.0, "currency": "INR"}
+        return {"symbol": symbol, "score": score, "traded": traded, "raw": raw, **base}
+
+    items = [item("TINY IN", 99, 1), item("INFY IN", 40, 9e9), item("TCS IN", 30, 8e9)]
+    assert [c["symbol"] for c in leading(items, "technology", 2)] == ["INFY IN", "TCS IN"]
+    assert leading(items, "banks") == [] and len(SENSEX) == 30
 
 
 def test_mapping_and_plan() -> None:
