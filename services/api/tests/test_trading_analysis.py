@@ -4,10 +4,12 @@ import asyncio
 import json
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from kuber_api.ai.gateway import Gateway
 from kuber_api.ask.llm import LlmUnavailable, Reply
+from kuber_api.ask.tools import BY_NAME, InternalApi
 from kuber_api.cache import Cached
 from kuber_api.trading.analyst import DESKS, DeskReport, Subject, evidence_plan, settle_view
 from kuber_api.trading.industries import industry_of, scan
@@ -191,3 +193,30 @@ def test_mapping_and_plan() -> None:
     queries = [x.args["query"] for x in evidence_plan(s, TODAY) if x.tool == "web_search"]
     assert len(queries) == 3 and all(q.startswith("Reliance Industries ") for q in queries)
     assert DeskReport(stance=9).stance == 2
+
+
+def test_agent_tools_read_the_desk(desk: TestClient, team: Team) -> None:  # noqa: F811
+    async def go() -> dict[str, Any]:
+        out = {}
+        transport = httpx.ASGITransport(app=desk.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
+            api = InternalApi(c)
+            for name, args in {
+                "stock_ideas": {"group": "us_stocks"},
+                "analyse_stock": {"symbol": "USG US"},
+                "analyse_industry": {"country": "NOR", "industry": "energy"},
+                "option_chain": {"symbol": "USG US"},
+            }.items():
+                out[name] = await BY_NAME[name].run(api, args)
+            out["quick"] = await BY_NAME["analyse_stock"].run(
+                api, {"symbol": "USG US", "depth": "quick"}
+            )
+            out["scan"] = await BY_NAME["analyse_industry"].run(api, {"country": "NOR"})
+        return out
+
+    got = asyncio.run(go())
+    assert got["analyse_stock"].data["view"] and got["analyse_stock"].data["for"][0]["source"]
+    assert got["analyse_stock"].command == "/trading?symbol=USG%20US"
+    assert "closes" not in got["quick"].data and got["stock_ideas"].data["top"]
+    assert len(got["scan"].data["not_ranked"]) == 13
+    assert all(len(json.dumps(r.data, default=str)) < 6500 for r in got.values())

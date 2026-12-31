@@ -16,10 +16,14 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from kuber_core.indicators import INDICATORS
 
+from kuber_api.trading.industries import BY_KEY as INDUSTRIES
+
+INDUSTRY_KEYS = list(INDUSTRIES)
 MAX_LIST = 25
 MAX_CHARS = 5000
 
@@ -438,6 +442,117 @@ async def _web(api: InternalApi, a: dict[str, Any]) -> ToolResult:
     )
 
 
+# ── Trading desk ─────────────────────────────────────────────────────────────
+
+RATING_NOTE = (
+    "The view is computed by fixed rules, not a forecast. State it with its main reasons for and "
+    "against, never as an instruction to buy or sell. A null view means KUBER does not rate it: "
+    "give the facts only. Returns are fractions."
+)
+IDEA_GROUPS = ["us_stocks", "country_funds", "india_stocks", "crypto", "currencies"]
+
+
+async def _ideas(api: InternalApi, a: dict[str, Any]) -> ToolResult:
+    group = a.get("group") if a.get("group") in IDEA_GROUPS else "us_stocks"
+    limit = min(10, max(1, int(a.get("limit") or 5)))
+    body = await api.get("/trading/ideas", group=group, limit=limit)
+    d = body["data"]
+    rows = [
+        {
+            **{k: i[k] for k in ("symbol", "name", "sector", "score", "view", "cautions")},
+            "return_1y": i["raw"]["trend_return"],
+            "volatility": i["raw"]["vol"],
+        }
+        for i in d["items"]
+    ]
+    source, as_of = _meta(body)
+    label = f"Ranked: {d['label']}"
+    data = {"note": f"{RATING_NOTE} {body['meta'].get('note') or ''}", "ranked": d["count"]}
+    return ToolResult(
+        compact({**data, "top": rows}), label, source, as_of, f"/trading?group={group}"
+    )
+
+
+async def _analyse_stock(api: InternalApi, a: dict[str, Any]) -> ToolResult:
+    sec = await api.resolve(str(a.get("symbol", "")))
+    symbol = _symbol_of(sec)
+    link = f"/trading?symbol={quote(symbol)}"
+    if a.get("depth") == "quick":
+        body = await api.get("/trading/signal", symbol=symbol)
+        hidden = {"closes", "dates", "security_id", "factor_labels", "weights", "plan", "account"}
+        data = {k: v for k, v in body["data"].items() if k not in hidden}
+        source, as_of = _meta(body)
+        return ToolResult(
+            fit({"note": RATING_NOTE, **data}), f"Signal: {symbol}", source, as_of, link
+        )
+    body = await api.get("/trading/analysis", symbol=symbol)
+    return ToolResult(_dossier(body["data"]), f"Analysis: {symbol}", _meta(body)[0], None, link)
+
+
+async def _analyse_industry(api: InternalApi, a: dict[str, Any]) -> ToolResult:
+    country = str(a.get("country", "")).upper()[:3]
+    industry = str(a.get("industry") or "")
+    link = f"/trading?country={country}"
+    if industry in INDUSTRY_KEYS:
+        body = await api.get("/trading/analysis", country=country, industry=industry)
+        d = body["data"]
+        link += f"&industry={industry}"
+        return ToolResult(_dossier(d), f"Analysis: {d['name']}", _meta(body)[0], None, link)
+    body = await api.get("/trading/industries", country=country)
+    d = body["data"]
+    source, as_of = _meta(body)
+    rows = [
+        {
+            **{k: r[k] for k in ("key", "label", "count", "median_score", "median_return_1y")},
+            "share_rising": r["share_rising"],
+            "leaders": [c["symbol"] for c in r["companies"][:3]],
+        }
+        for r in d["ranked"]
+    ]
+    data = {
+        "note": f"Scores are 0-100 from price behaviour. {body['meta'].get('note') or ''}",
+        "country": d["country_name"],
+        "fund": d["fund"],
+        "industries": rows,
+        "not_ranked": [o["key"] for o in d["others"]],
+    }
+    return ToolResult(compact(data), f"Industries: {d['country_name']}", source, as_of, link)
+
+
+def _dossier(d: dict[str, Any]) -> dict[str, Any]:
+    """The analysts' result without the working, to save the answering model's quota."""
+    keep = (
+        "name", "country_name", "industry", "headline", "thesis", "for", "against", "decides",
+        "watch", "view", "price_view", "view_reason", "timing", "results_due", "missing_desks",
+        "research_score", "studied_at",
+    )  # fmt: skip
+    sources = {c["id"]: c for c in d["citations"]}
+
+    def named(items: list[dict[str, str]]) -> list[dict[str, Any]]:
+        # The analysts' own citation ids mean nothing outside their run: name the source.
+        return [
+            {"text": i["text"], "source": sources[i["cite"]]["source"]}
+            if i["cite"] in sources
+            else {"text": i["text"]}
+            for i in items
+        ]
+
+    out = {k: d.get(k) for k in keep} | {"for": named(d["for"]), "against": named(d["against"])}
+    out["unknown"] = [u for desk in d["desks"] for u in desk["unknown"]][:4]
+    return {"note": RATING_NOTE, **compact(out)}
+
+
+async def _option_chain(api: InternalApi, a: dict[str, Any]) -> ToolResult:
+    symbol = str(a.get("symbol", ""))
+    body = await api.get(
+        "/trading/options/chain", symbol=symbol, expiry=a.get("expiry") or None, strikes=3
+    )
+    source, as_of = _meta(body)
+    data = {"note": "Model prices, not market quotes. Options can lose their whole cost."}
+    link = f"/trading?symbol={quote(symbol)}&tab=options"
+    return ToolResult(fit({**data, **body["data"]}), f"Options: {symbol}", source, as_of, link)
+
+
 # ── Calculator and navigation ────────────────────────────────────────────────
 
 _OPS: dict[type, Callable[..., float]] = {
@@ -749,6 +864,51 @@ TOOLS: list[Tool] = [
             {"query": {"type": "string", "description": "Specific search, with names"}}, ["query"]
         ),
         _web,
+    ),
+    Tool(
+        "stock_ideas",
+        "KUBER's ranking of a group by momentum, trend and risk, best first. For 'what should I "
+        "look at' questions.",
+        _obj(
+            {
+                "group": {"type": "string", "enum": IDEA_GROUPS},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+            ["group"],
+        ),
+        _ideas,
+    ),
+    Tool(
+        "analyse_stock",
+        "Whether and when a stock looks worth buying or selling. 'full': analysts study its "
+        "business, rivals, finances, politics and economy (up to a minute). 'quick': price "
+        "signal only.",
+        _obj(
+            {"symbol": SYMBOL, "depth": {"type": "string", "enum": ["full", "quick"]}}, ["symbol"]
+        ),
+        _analyse_stock,
+    ),
+    Tool(
+        "analyse_industry",
+        "Industries in any country. Without `industry`: rank them. With it: analysts study that "
+        "industry there (up to a minute).",
+        _obj(
+            {
+                "country": {"type": "string", "description": "ISO alpha-3"},
+                "industry": {"type": "string", "enum": INDUSTRY_KEYS},
+            },
+            ["country"],
+        ),
+        _analyse_industry,
+    ),
+    Tool(
+        "option_chain",
+        "Theoretical call and put prices with Greeks near the current price.",
+        _obj(
+            {"symbol": SYMBOL, "expiry": {"type": "string", "description": "YYYY-MM-DD"}},
+            ["symbol"],
+        ),
+        _option_chain,
     ),
     Tool(
         "calculate",
