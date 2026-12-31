@@ -9,15 +9,17 @@ import {
   goBack,
   setLayout,
   setLink,
+  upgradeWorkspace,
+  visiblePanels,
 } from './workspace';
 
 const run = (ws: ReturnType<typeof createWorkspace>, id: 1 | 2 | 3 | 4, text: string) =>
   executeCommand(ws, id, parseCommand(text));
 
 describe('workspace engine', () => {
-  it('creates a 4-panel workspace with panels 1 and 2 linked', () => {
+  it('creates a 6-panel workspace with panels 1 and 2 linked', () => {
     const ws = createWorkspace();
-    expect(ws.layout).toBe('4');
+    expect(ws.layout).toBe('6');
     expect(ws.panels[1].link).toBe('amber');
     expect(ws.panels[2].link).toBe('amber');
     expect(ws.panels[3].link).toBeNull();
@@ -108,5 +110,35 @@ describe('workspace engine', () => {
     ws = setLayout(ws, '2');
     expect(ws.focused).toBe(1);
     expect(focusPanel(ws, 3).focused).toBe(1);
+  });
+
+  it('shows as many panels as the layout says', () => {
+    expect(visiblePanels('1')).toEqual([1]);
+    expect(visiblePanels('6')).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(visiblePanels('8')).toHaveLength(8);
+  });
+
+  it('upgrades a workspace saved when there were four panels', () => {
+    const { panels } = createWorkspace();
+    const old = {
+      layout: '4',
+      focused: 3,
+      panels: { 1: { ...panels[1], fn: 'FA' }, 2: panels[2], 3: panels[3], 4: panels[4] },
+    };
+    const ws = upgradeWorkspace(old)!;
+    expect(ws).toMatchObject({ layout: '4', focused: 3 });
+    expect(ws.panels[1].fn).toBe('FA');
+    expect(ws.panels[8].fn).toBe('GLCO');
+    // A linked security change visits every panel, so none may be missing.
+    expect(run(ws, 1, 'NVDA US').panels[2].security?.ticker).toBe('NVDA');
+  });
+
+  it('rejects stored data it cannot use', () => {
+    expect(upgradeWorkspace(undefined)).toBeNull();
+    expect(upgradeWorkspace({ layout: '9' })).toBeNull();
+    expect(upgradeWorkspace({ layout: '9', focused: 7, panels: {} })).toMatchObject({
+      layout: '6',
+      focused: 1,
+    });
   });
 });

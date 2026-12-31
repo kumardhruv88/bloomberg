@@ -8,10 +8,12 @@ import type { ParsedCommand, SecurityRef } from './parser';
 export const LINK_COLORS = ['amber', 'blue', 'green', 'violet'] as const;
 export type LinkColor = (typeof LINK_COLORS)[number];
 
-export type PanelId = 1 | 2 | 3 | 4;
-export const PANEL_IDS: readonly PanelId[] = [1, 2, 3, 4];
+export type PanelId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const PANEL_IDS: readonly PanelId[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
-export type Layout = '1' | '2' | '4';
+/** How many panels are on screen. Hidden panels keep their view. */
+export const LAYOUTS = ['1', '2', '4', '6', '8'] as const;
+export type Layout = (typeof LAYOUTS)[number];
 
 export interface PanelView {
   security?: SecurityRef;
@@ -46,6 +48,10 @@ export function createWorkspace(init?: Partial<Record<PanelId, Partial<PanelView
     2: { fn: 'GP', security: { ticker: 'AAPL', market: 'US' }, args: {} },
     3: { fn: 'TOP', args: {} },
     4: { fn: 'W', args: {} },
+    5: { fn: 'CMKT', args: {} },
+    6: { fn: 'YC', args: {} },
+    7: { fn: 'MOST', args: {} },
+    8: { fn: 'GLCO', args: {} },
   };
   const panels = {} as Record<PanelId, PanelState>;
   for (const id of PANEL_IDS) {
@@ -59,7 +65,7 @@ export function createWorkspace(init?: Partial<Record<PanelId, Partial<PanelView
       history: [],
     };
   }
-  return { layout: '4', focused: 1, panels };
+  return { layout: '6', focused: 1, panels };
 }
 
 /** History entry for a panel. Menu selections are transient and never restored. */
@@ -173,5 +179,30 @@ export function focusPanel(ws: Workspace, id: PanelId): Workspace {
 }
 
 export function visiblePanels(layout: Layout): PanelId[] {
-  return layout === '1' ? [1] : layout === '2' ? [1, 2] : [1, 2, 3, 4];
+  return PANEL_IDS.slice(0, Number(layout));
+}
+
+/**
+ * A stored workspace made safe to use: panels it never had are filled from the defaults, and a
+ * layout or focus this build does not know falls back. Returns null when nothing can be kept.
+ */
+export function upgradeWorkspace(stored: unknown): Workspace | null {
+  const old = stored as Partial<Workspace> | null | undefined;
+  if (!old || typeof old !== 'object' || !old.panels || typeof old.panels !== 'object') return null;
+  const fresh = createWorkspace();
+  const panels = { ...fresh.panels };
+  for (const id of PANEL_IDS) {
+    const p = (old.panels as Partial<Record<PanelId, PanelState>>)[id];
+    if (p && typeof p.fn === 'string')
+      panels[id] = {
+        ...p,
+        id,
+        args: p.args ?? {},
+        link: p.link ?? null,
+        history: Array.isArray(p.history) ? p.history : [],
+      };
+  }
+  const layout = LAYOUTS.find((l) => l === old.layout) ?? fresh.layout;
+  const focused = visiblePanels(layout).find((id) => id === old.focused) ?? 1;
+  return { layout, focused, panels };
 }
