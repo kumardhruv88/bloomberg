@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     rag_embedding_dims: int = 256
     # Chunks embedded per search request when older chunks still lack vectors.
     rag_embed_backfill: int = 40
+    # Live web search: Tavily when a key is set, else Groq's built-in browser on this model.
+    tavily_api_key: str | None = None
+    web_search_model: str = "openai/gpt-oss-20b"
     # Tracing: finished AI traces go to Langfuse (free cloud tier or self-hosted) when both keys
     # are set. GET /v1/ai/traces shows questions and answers only with KUBER_ADMIN_TOKEN.
     langfuse_public_key: str | None = None
@@ -74,6 +77,7 @@ class Settings(BaseSettings):
         "twelvedata_api_key",
         "groq_api_key",
         "gemini_api_key",
+        "tavily_api_key",
         "langfuse_public_key",
         "langfuse_secret_key",
         "admin_token",
