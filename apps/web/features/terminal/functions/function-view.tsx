@@ -18,8 +18,21 @@ import { GipView } from './intraday';
 import { CbnkView, EcoView, FearView, FredView, SprdView } from './macro';
 import { MostView, WeiView, WView } from './markets';
 import { CnView, NiView, NView, TopView } from './news';
+import { OmonView, OvmeView } from './options';
+import { BetaView, PerfView, SeagView } from './performance';
 import { PortView, PrtuView, RiskView } from './portfolio';
+import {
+  AnltView,
+  BtstView,
+  IndsView,
+  MembView,
+  MktsView,
+  RankView,
+  ScorView,
+  TsigView,
+} from './trading';
 import { ComingSoon } from './ui';
+import { CmktView, FxcaView, HpiView, TrdeView, WbView, WebView, WeoView } from './world';
 
 /** Function module registry: mnemonic → view. Unregistered functions show their roadmap note. */
 export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
@@ -73,10 +86,26 @@ export const VIEWS: Record<string, ComponentType<{ panel: PanelState }>> = {
   PORT: PortView,
   PRTU: PrtuView,
   RISK: RiskView,
-};
-
-const ROADMAP: Record<string, string> = {
-  OMON: 'Option chains need delayed options data, which has no free source KUBER can use. OV (an option calculator) is planned instead.',
+  TSIG: TsigView,
+  RANK: RankView,
+  ANLT: AnltView,
+  INDS: IndsView,
+  MEMB: MembView,
+  MKTS: MktsView,
+  BTST: BtstView,
+  SCOR: ScorView,
+  OMON: OmonView,
+  OVME: OvmeView,
+  SEAG: SeagView,
+  PERF: PerfView,
+  BETA: BetaView,
+  CMKT: CmktView,
+  FXCA: FxcaView,
+  WB: WbView,
+  WEO: WeoView,
+  HPI: HpiView,
+  TRDE: TrdeView,
+  WEB: WebView,
 };
 
 /** Identity of a panel's command (function, security, args; not menu picks). */
@@ -101,10 +130,7 @@ export function FunctionView({ panel }: { panel: PanelState }) {
   return (
     <ComingSoon
       fn={`${panel.fn} · ${meta?.name ?? 'Unknown function'}`}
-      detail={
-        ROADMAP[panel.fn] ??
-        `${meta?.description ?? ''}. Not built yet: planned for ${meta?.phase === 'P2' ? 'a later release' : 'v1.0'}. Type HELP to see every function you can run today.`
-      }
+      detail={`${meta?.description ?? ''}. Not built yet: planned for ${meta?.phase === 'P2' ? 'a later release' : 'v1.0'}. Type HELP to see every function you can run today.`}
     />
   );
 }

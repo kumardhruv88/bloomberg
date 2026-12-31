@@ -1,6 +1,12 @@
 'use client';
 
-import { FUNCTIONS, getFunction, type FunctionCategory, type PanelState } from '@kuber/core';
+import {
+  CATEGORY_LABELS,
+  FUNCTIONS,
+  getFunction,
+  type FunctionCategory,
+  type PanelState,
+} from '@kuber/core';
 import { THEMES, THEME_LABELS } from '@kuber/ui';
 import { useDataMode, type DataPreference } from '../data/mode';
 import { UI_SCALES, useTerminal, type UiScale } from '../store';
@@ -248,19 +254,6 @@ export function SampleEco() {
 }
 
 // ── HELP ─────────────────────────────────────────────────────────────────────
-const CATEGORY_LABELS: Record<FunctionCategory, string> = {
-  company: 'Company',
-  price: 'Price & charts',
-  markets: 'Markets & monitors',
-  macro: 'Macro & rates',
-  news: 'News',
-  analytics: 'Screening & analytics',
-  portfolio: 'Portfolio',
-  derivatives: 'Derivatives',
-  ai: 'AI & agents',
-  utility: 'Utility',
-};
-
 export function HelpView({ panel }: { panel: PanelState }) {
   const run = useTerminal((s) => s.run);
   const topic = panel.args.topic ? getFunction(panel.args.topic) : undefined;
