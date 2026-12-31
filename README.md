@@ -7,6 +7,7 @@ analyst that cites every number.**
 
 [![CI](https://github.com/kumardhruv88/bloomberg/actions/workflows/ci.yml/badge.svg)](https://github.com/kumardhruv88/bloomberg/actions/workflows/ci.yml)
 [![Data refresh](https://github.com/kumardhruv88/bloomberg/actions/workflows/data.yml/badge.svg)](https://github.com/kumardhruv88/bloomberg/actions/workflows/data.yml)
+[![Release](https://img.shields.io/github/v/release/kumardhruv88/bloomberg?color=16884a)](https://github.com/kumardhruv88/bloomberg/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-16884a.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-15-0e1110?logo=nextdotjs)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-2c6a8c?logo=fastapi&logoColor=white)
@@ -29,6 +30,14 @@ entirely on free data sources, free model tiers and free hosting.
 
 > KUBER (Sanskrit: the keeper of wealth) is an independent portfolio project. It is not
 > affiliated with, endorsed by or a copy of any commercial terminal vendor.
+
+![The KUBER terminal with six panels: company profile, price chart, news, watchlist, country markets and yield curve](docs/images/terminal.png)
+
+| Trading desk                                                                                                   | India desk, eight panels                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ![Ranked ideas, trading view, chart, option strategy, option chain and news](docs/images/terminal-trading.png) | ![Sensex members, industries, NIFTY chart, heatmap, sectors, screener, movers and trade](docs/images/terminal-india.png) |
+
+Like it? A star helps other people find it. To help build it, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contents
 
@@ -58,13 +67,16 @@ entirely on free data sources, free model tiers and free hosting.
 | [Tools](https://kuber-gilt.vercel.app/tools)               | Loan/EMI, property affordability, salary equivalence, currency, "what if I invested" |
 | [Ask](https://kuber-gilt.vercel.app/ask)                   | The AI analyst: type, talk, or run the multi-agent advisor                           |
 
-### The terminal: 53 keyboard-driven functions
+### The terminal: 70 functions, up to eight panels
 
 A multi-panel workspace driven by commands such as `AAPL US Equity DES`, `NIFTY Index GP` or
-`IND WEO`. Functions cover company description, quotes, financials, filings, management, analyst
+`WEO country=IND`, or by menus if you do not know the codes. Open a ready-made desk (company research,
+trading, India, macro, options, risk, crypto and more), link panels so they follow one company, and
+save your own. Functions cover company description, quotes, financials, filings, management, analyst
 ratings, earnings, dividends, peers, intraday and daily charts, technicals, world indices, movers,
 heatmaps, sectors, crypto, FX, economic calendars, yield curves, FRED series, central banks,
-spreads, fear gauges, news, screeners, correlation, volatility, portfolio and risk, and `ASK`.
+spreads, fear gauges, news, screeners, correlation, volatility, portfolio and risk, ranked ideas, trading views, option
+chains and strategies, backtests, seasonality, beta, house prices, trade, IMF forecasts and `ASK`.
 See the [terminal guide](docs/22-terminal-guide.md).
 
 ### Ask KUBER: three ways to ask
@@ -360,22 +372,22 @@ docs/                product, architecture and design documents, plus ADRs
 
 ## Documentation
 
-| #     | Document                                                                                                                                                                                                                     | What it answers                                                |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 00–02 | [Research](docs/00-industry-research.md), [scope](docs/01-project-scope.md), [PRD](docs/02-prd.md)                                                                                                                           | How terminals work, what KUBER covers, who it is for           |
-| 03    | [Function catalog](docs/03-function-catalog.md)                                                                                                                                                                              | Every terminal function, its inputs and data                   |
-| 04–05 | [Architecture](docs/04-system-architecture.md), [tech stack](docs/05-tech-stack.md)                                                                                                                                          | Services, data flow, and why each tool was chosen              |
-| 06    | [Data sources](docs/06-data-sources.md)                                                                                                                                                                                      | Free providers, limits, licensing and fallbacks                |
-| 07    | [AI plan](docs/07-ai-agentic-infrastructure.md)                                                                                                                                                                              | The target AI design: agents, RAG, guardrails, evals           |
-| 08–10 | [ML](docs/08-ml-quant-modelling.md), [data model](docs/09-data-model.md), [API spec](docs/10-api-spec.md)                                                                                                                    | Models, schemas and REST contracts                             |
-| 11–12 | [Design system](docs/11-design-system.md), [website IA](docs/12-website-ia.md)                                                                                                                                               | Visual language and site map                                   |
-| 13–15 | [Security](docs/13-security-compliance-legal.md), [roadmap](docs/14-roadmap.md), [conventions](docs/15-engineering-conventions.md)                                                                                           | Threat model, phases, engineering rules                        |
-| 16    | [Dashboards and 3D](docs/16-dashboards-3d-visualization.md)                                                                                                                                                                  | Chart rules and 3D scenes                                      |
-| 17–21 | [GitHub landscape](docs/17-github-landscape.md), [users](docs/18-website-user-analysis.md), [coverage](docs/19-feature-coverage.md), [site design](docs/20-site-design-language.md), [product spec](docs/21-product-spec.md) | Prior art, audiences, coverage and the website's design        |
-| 22–23 | [Terminal guide](docs/22-terminal-guide.md), [terminal audit](docs/23-terminal-audit.md)                                                                                                                                     | How to use the terminal, and what is left                      |
-| 24    | [**AI architecture**](docs/24-ai-architecture.md)                                                                                                                                                                            | The AI layer as built: gateway, guardrails, agents, RAG, voice |
-| 25    | [**Deployment**](docs/25-deployment.md)                                                                                                                                                                                      | Vercel, Render and Neon at zero cost, step by step             |
-| 26–27 | [**Trading research**](docs/26-trading-research.md), [**trading agent**](docs/27-trading-agent.md) | Formulas and evidence; how the analyst team works and was tested |
+| #     | Document                                                                                                                                                                                                                     | What it answers                                                  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 00–02 | [Research](docs/00-industry-research.md), [scope](docs/01-project-scope.md), [PRD](docs/02-prd.md)                                                                                                                           | How terminals work, what KUBER covers, who it is for             |
+| 03    | [Function catalog](docs/03-function-catalog.md)                                                                                                                                                                              | Every terminal function, its inputs and data                     |
+| 04–05 | [Architecture](docs/04-system-architecture.md), [tech stack](docs/05-tech-stack.md)                                                                                                                                          | Services, data flow, and why each tool was chosen                |
+| 06    | [Data sources](docs/06-data-sources.md)                                                                                                                                                                                      | Free providers, limits, licensing and fallbacks                  |
+| 07    | [AI plan](docs/07-ai-agentic-infrastructure.md)                                                                                                                                                                              | The target AI design: agents, RAG, guardrails, evals             |
+| 08–10 | [ML](docs/08-ml-quant-modelling.md), [data model](docs/09-data-model.md), [API spec](docs/10-api-spec.md)                                                                                                                    | Models, schemas and REST contracts                               |
+| 11–12 | [Design system](docs/11-design-system.md), [website IA](docs/12-website-ia.md)                                                                                                                                               | Visual language and site map                                     |
+| 13–15 | [Security](docs/13-security-compliance-legal.md), [roadmap](docs/14-roadmap.md), [conventions](docs/15-engineering-conventions.md)                                                                                           | Threat model, phases, engineering rules                          |
+| 16    | [Dashboards and 3D](docs/16-dashboards-3d-visualization.md)                                                                                                                                                                  | Chart rules and 3D scenes                                        |
+| 17–21 | [GitHub landscape](docs/17-github-landscape.md), [users](docs/18-website-user-analysis.md), [coverage](docs/19-feature-coverage.md), [site design](docs/20-site-design-language.md), [product spec](docs/21-product-spec.md) | Prior art, audiences, coverage and the website's design          |
+| 22–23 | [Terminal guide](docs/22-terminal-guide.md), [terminal audit](docs/23-terminal-audit.md)                                                                                                                                     | How to use the terminal, and what is left                        |
+| 24    | [**AI architecture**](docs/24-ai-architecture.md)                                                                                                                                                                            | The AI layer as built: gateway, guardrails, agents, RAG, voice   |
+| 25    | [**Deployment**](docs/25-deployment.md)                                                                                                                                                                                      | Vercel, Render and Neon at zero cost, step by step               |
+| 26–27 | [**Trading research**](docs/26-trading-research.md), [**trading agent**](docs/27-trading-agent.md)                                                                                                                           | Formulas and evidence; how the analyst team works and was tested |
 
 ## Disclaimer and licence
 
