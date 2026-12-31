@@ -32,8 +32,9 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Wake the API
-        if: vars.API_URL != ''
-        run: curl -fsS --max-time 90 "${{ vars.API_URL }}/v1/health" > /dev/null
+        env:
+          API_URL: ${{ vars.API_URL || (github.repository == 'kumardhruv88/bloomberg' && 'https://kuber-api-eyk6.onrender.com') || '' }}
+        run: test -z "$API_URL" || curl -fsS --retry 3 --retry-all-errors --max-time 90 "$API_URL/v1/health" > /dev/null
 
   ingest:
     if: github.event.schedule != '*/14 3-17 * * *'
@@ -48,7 +49,10 @@ jobs:
     steps:
       - name: Skip without a database
         if: env.DATABASE_URL == ''
-        run: echo "DATABASE_URL secret is not set; nothing to refresh."
+        # Fail on the main repository: a green run that loads nothing hid two weeks of stale prices.
+        run: |
+          echo "::error::DATABASE_URL secret is not set, so prices are not being refreshed."
+          test "$GITHUB_REPOSITORY" != "kumardhruv88/bloomberg"
       - uses: actions/checkout@v4
         if: env.DATABASE_URL != ''
       - uses: actions/setup-python@v5
