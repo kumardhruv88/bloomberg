@@ -8,10 +8,12 @@
 import { fetchAwake } from './wake';
 import type { AskCitation } from './ask';
 import { API_BASE, ApiError } from './client';
+import { readSse, splitSse } from './sse';
 import type { AiTrace } from './trace';
 
 export type Risk = 'conservative' | 'moderate' | 'growth' | 'aggressive';
-export type Role = 'market' | 'fundamentals' | 'macro' | 'news' | 'portfolio' | 'planner';
+export type Role =
+  'market' | 'fundamentals' | 'trading' | 'macro' | 'news' | 'portfolio' | 'planner';
 export type Stance = 'positive' | 'neutral' | 'cautious' | 'negative' | 'not_applicable';
 
 export interface AdvisorProfile {
@@ -87,30 +89,9 @@ export type AdvisorEvent =
 
 const EVENTS = new Set(['note', 'plan', 'agent', 'tool', 'report', 'error', 'trace', 'done']);
 
-/**
- * Splits buffered stream text into complete events. Returns the events and the unfinished tail,
- * which the caller keeps for the next chunk. Unknown events and bad JSON are skipped.
- */
 export function parseSse(buffer: string): { events: AdvisorEvent[]; rest: string } {
-  const text = buffer.replace(/\r\n?/g, '\n');
-  const blocks = text.split('\n\n');
-  const rest = blocks.pop() ?? '';
-  const events: AdvisorEvent[] = [];
-  for (const block of blocks) {
-    let name = 'message';
-    const data: string[] = [];
-    for (const line of block.split('\n')) {
-      if (line.startsWith('event:')) name = line.slice(6).trim();
-      else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
-    }
-    if (!EVENTS.has(name) || !data.length) continue;
-    try {
-      events.push({ event: name, data: JSON.parse(data.join('\n')) } as AdvisorEvent);
-    } catch {
-      /* a malformed event is dropped; the stream carries on */
-    }
-  }
-  return { events, rest };
+  const { events, rest } = splitSse(buffer, EVENTS);
+  return { events: events as AdvisorEvent[], rest };
 }
 
 /** Runs the advisor, calling `onEvent` for each event as it arrives. Resolves when the stream ends. */
@@ -137,14 +118,5 @@ export async function streamAdvisor(
     }
     throw new ApiError(res.status, detail);
   }
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    const parsed = parseSse(buffer + value);
-    buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
-  }
-  if (buffer.trim()) parseSse(`${buffer}\n\n`).events.forEach(onEvent);
+  await readSse(res.body, EVENTS, (e) => onEvent(e as AdvisorEvent));
 }
