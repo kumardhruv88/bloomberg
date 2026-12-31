@@ -84,6 +84,9 @@ VOICE_TOOL_NAMES = (
     "get_crypto",
     "search_news",
     "web_search",
+    "stock_ideas",
+    "analyse_stock",
+    "analyse_industry",
     "calculate",
 )
 VOICE_TOOLS: dict[str, Tool] = {t.name: t for t in TOOLS if t.name in VOICE_TOOL_NAMES}
@@ -97,7 +100,9 @@ percent", "one ninety-eight dollars"). No lists, markdown or symbols: this is sp
 
 Use the tools for every price, rate or statistic, and say how recent it is when it matters. If a \
 tool has no data, say KUBER does not have it. Never guess or recall figures from memory. Stocks \
-use a ticker and market, like "AAPL US" or "TCS IN"; search_securities finds symbols.
+use a ticker and market, like "AAPL US" or "TCS IN"; search_securities finds symbols. \
+A full analyse_stock or analyse_industry takes up to a minute, so say you are looking into it \
+first. Give the view with one reason for and one against.
 
 Language: reply in {language} by default. If the user speaks another language, switch to it.
 
