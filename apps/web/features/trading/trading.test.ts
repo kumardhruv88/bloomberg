@@ -12,8 +12,8 @@ import {
 } from './account';
 import { newRun, reduceRun } from './analysis';
 import { niceTicks } from './line-chart';
-import { nearest, PRESETS } from './options';
-import { verdict } from './record';
+import { nearest, PRESETS } from './strategies';
+import { verdict } from './verdict';
 import { tabOf } from './trading-view';
 
 const reply = (over: Partial<OrderReply>): OrderReply => ({
