@@ -300,20 +300,25 @@ export const RANKING_KEYS = [
   'study',
 ] as const satisfies readonly RouteKey[];
 
-/** Main navigation. `menu` items open a dropdown of rankings. */
+/** What things cost and who trades with whom; grouped so the desktop bar fits beside search. */
+export const ECONOMY_KEYS = [
+  'housing',
+  'rates',
+  'trade',
+  'tools',
+] as const satisfies readonly RouteKey[];
+
+/** Main navigation. `menu` items open a dropdown. Keep it to about eight items: the bar is 1240px. */
 export type NavItem =
   { kind: 'link'; key: RouteKey } | { kind: 'menu'; label: string; keys: readonly RouteKey[] };
 
 export const NAV: readonly NavItem[] = [
   { kind: 'link', key: 'countries' },
   { kind: 'link', key: 'globe' },
-  { kind: 'link', key: 'housing' },
-  { kind: 'link', key: 'rates' },
-  { kind: 'link', key: 'trade' },
+  { kind: 'menu', label: 'Economy', keys: ECONOMY_KEYS },
   { kind: 'menu', label: 'Rankings', keys: RANKING_KEYS },
   { kind: 'link', key: 'markets' },
   { kind: 'link', key: 'news' },
-  { kind: 'link', key: 'tools' },
   { kind: 'link', key: 'ask' },
 ];
 

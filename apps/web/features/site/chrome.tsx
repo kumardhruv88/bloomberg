@@ -70,7 +70,7 @@ export function Wordmark({ dark = false, size = 22 }: { dark?: boolean; size?: n
   );
 }
 
-// ── rankings menu (desktop) ───────────────────────────────────────────────────
+// ── dropdown menu (desktop) ───────────────────────────────────────────────────
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -159,7 +159,7 @@ function NavMenu({
           }
         }}
         className={cx(
-          'link-slide inline-flex items-center gap-1.5 py-1 text-[14.5px] text-site-ink transition-opacity duration-150',
+          'link-slide inline-flex items-center gap-1.5 py-1 text-[14.5px] whitespace-nowrap text-site-ink transition-opacity duration-150',
           on || open ? 'opacity-100' : 'opacity-[0.78] hover:opacity-100',
           on && 'bg-[length:100%_1px] font-medium',
         )}
@@ -260,12 +260,12 @@ function SiteHeader() {
           lifted || menu ? 'glass' : 'border-transparent',
         )}
       >
-        <div className="grid h-[60px] grid-cols-[minmax(0,1fr)_auto] items-center gap-5 py-2 pr-2 pl-4 sm:pl-[22px] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="grid h-[60px] grid-cols-[minmax(0,1fr)_auto] items-center gap-5 py-2 pr-2 pl-4 sm:pl-[22px] xl:grid-cols-[auto_minmax(0,1fr)_auto]">
           <Link href="/" aria-label="KUBER home" className="justify-self-start rounded-md">
             <Wordmark />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-[22px] xl:flex">
+          <nav aria-label="Main" className="hidden items-center justify-center gap-[22px] xl:flex">
             {NAV.map((item) => {
               if (item.kind === 'menu')
                 return (
@@ -304,7 +304,7 @@ function SiteHeader() {
             >
               <SearchIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden rounded border border-site-hairline bg-site-tint px-1 font-mono text-[10.5px] text-site-ink-faint 2xl:inline">
+              <kbd className="hidden rounded border border-site-hairline bg-site-tint px-1 font-mono text-[10.5px] whitespace-nowrap text-site-ink-faint 2xl:inline">
                 Ctrl K
               </kbd>
             </button>
