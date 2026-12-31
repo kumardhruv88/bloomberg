@@ -8,6 +8,7 @@ where bars are loaded, so no endpoint can forget it.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -16,6 +17,7 @@ from typing import Any
 import httpx
 from kuber_core.db import bars_1d, index_members, securities
 from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from kuber_api.cache import Cached, UpstreamError, cached_json
@@ -23,7 +25,18 @@ from kuber_api.settings import Settings
 from kuber_api.trading import backtest as bt
 from kuber_api.trading.bars import Action, Bar, adjust
 from kuber_api.trading.costs import round_trip_rate
-from kuber_api.trading.signals import raw_factors, regime_of, score_absolute, score_group
+from kuber_api.trading.ledger import Call, record
+from kuber_api.trading.signals import (
+    Raw,
+    Regime,
+    raw_factors,
+    regime_of,
+    score_absolute,
+    score_group,
+    view_for,
+)
+
+log = logging.getLogger(__name__)
 
 HISTORY_DAYS = 420  # calendar days covering a year of sessions plus indicator warm-up
 STALE_AFTER_DAYS = 4
@@ -208,12 +221,33 @@ class TradingData:
 
         async def fetch() -> dict[str, Any]:
             secs, series = await self._closes(group, HISTORY_DAYS)
-            return await asyncio.to_thread(_rank, group, secs, series)
+            ranked = await asyncio.to_thread(_rank, group, secs, series)
+            await self._write_down(group, ranked)
+            return ranked
 
         lag = self.cfg.india_price_lag_days if group == "india_stocks" else 0
         return await cached_json(
             self.engine, f"trading:rank:v1:{group}:{lag}", timedelta(hours=3), fetch
         )
+
+    async def _write_down(self, group: str, ranked: dict[str, Any]) -> None:
+        """Put today's views on record so they can be graded later. Unrated groups have none."""
+        if not ranked["as_of"] or (group == "india_stocks" and not self.cfg.india_paper_trading):
+            return
+        regime = Regime(**ranked["regime"]) if ranked["regime"] else None
+        made_on = date.fromisoformat(ranked["as_of"])
+        calls = [
+            Call(
+                "rules", made_on, i["security_id"], group,
+                view_for(i["score"], Raw(**i["raw"]), regime).view, i["score"],
+            )
+            for i in ranked["items"]
+        ]  # fmt: skip
+        try:
+            await record(self.engine, calls)
+        except SQLAlchemyError:
+            # The record is for grading; losing one day of it must not take the ranking down.
+            log.exception("Could not record views for %s", group)
 
     async def backtest(self, group: str) -> Cached:
         """Only groups with several years of adjusted history can be tested honestly."""

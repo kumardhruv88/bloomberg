@@ -20,7 +20,7 @@ from kuber_api.db import Conn
 from kuber_api.routers.markets import _resolve_symbols, parse_symbols
 from kuber_api.schemas import Meta
 from kuber_api.settings import Settings, get_settings
-from kuber_api.trading import costs
+from kuber_api.trading import costs, ledger
 from kuber_api.trading import indicators as ind
 from kuber_api.trading import options as opt
 from kuber_api.trading.markets import CHECKED_ON, INDEX_LOTS, MARKETS, MarketRules, market_for
@@ -168,6 +168,19 @@ async def backtest(
             as_of=_as_date(hit.payload["dates"][-1]),
             note="Uses today's members of the group, so both lines look better than an investor "
             "at the time could have done. Price returns only; dividends are left out.",
+        ),
+    )
+
+
+@router.get("/scorecard", response_model=TradingEnvelope)
+async def scorecard(request: Request) -> TradingEnvelope:
+    """How past views turned out against the average of their group. Losing calls stay in."""
+    return TradingEnvelope(
+        data=await ledger.scorecard(request.app.state.engine),
+        meta=Meta(
+            source="KUBER trading record",
+            note="Views are written down when published and never edited. Price returns before "
+            "costs, from the close after each view.",
         ),
     )
 
