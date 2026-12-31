@@ -190,3 +190,44 @@ export function ComingSoon({ fn, detail }: { fn: string; detail: string }) {
     </ViewShell>
   );
 }
+
+export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+export function LiveOnly() {
+  return (
+    <ViewMessage>
+      This analytic runs on the KUBER price store and needs the API. Start it (see README) or set
+      SET → Market data to Auto.
+    </ViewMessage>
+  );
+}
+
+export function Pills<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: readonly (T | { key: T; label: string })[];
+  value: T;
+  onChange: (v: T) => void;
+  label?: string;
+}) {
+  const norm = items.map((i) => (typeof i === 'string' ? { key: i, label: i } : i));
+  return (
+    <div className="flex items-center gap-0.5" role="group" aria-label={label}>
+      {norm.map((i) => (
+        <button
+          key={i.key}
+          aria-pressed={value === i.key}
+          onClick={() => onChange(i.key)}
+          className={`rounded-sm px-2 py-0.5 font-mono text-[0.6875rem] font-semibold ${
+            value === i.key ? 'bg-ink-900 text-white' : 'text-text-2 hover:bg-surface-2'
+          }`}
+        >
+          {i.label}
+        </button>
+      ))}
+    </div>
+  );
+}

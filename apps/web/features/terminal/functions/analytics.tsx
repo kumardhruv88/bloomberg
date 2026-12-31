@@ -28,7 +28,10 @@ import { LineChart, type LineSpec } from './line-chart';
 import { useSecurityView } from './security-view';
 import {
   ChangeText,
+  errorText,
   KpiTile,
+  LiveOnly,
+  Pills,
   SectionLabel,
   Sparkline,
   ViewFooter,
@@ -37,47 +40,6 @@ import {
   ViewShell,
 } from './ui';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-function LiveOnly() {
-  return (
-    <ViewMessage>
-      This analytic runs on the KUBER price store and needs the API. Start it (see README) or set
-      SET → Market data to Auto.
-    </ViewMessage>
-  );
-}
-
-function Pills<T extends string>({
-  items,
-  value,
-  onChange,
-  label,
-}: {
-  items: readonly T[] | readonly { key: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  label?: string;
-}) {
-  const norm = items.map((i) => (typeof i === 'string' ? { key: i, label: i } : i));
-  return (
-    <div className="flex items-center gap-0.5" role="group" aria-label={label}>
-      {norm.map((i) => (
-        <button
-          key={i.key}
-          aria-pressed={value === i.key}
-          onClick={() => onChange(i.key)}
-          className={`rounded-sm px-2 py-0.5 font-mono text-[0.6875rem] font-semibold ${
-            value === i.key ? 'bg-ink-900 text-white' : 'text-text-2 hover:bg-surface-2'
-          }`}
-        >
-          {i.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const WINDOWS = { '1M': 31, '3M': 92, '6M': 183, '1Y': 366, '2Y': 731 } as const;
 type Window = keyof typeof WINDOWS;
 const pct1 = (v: number | null) => formatPercent(v, { decimals: 1 });
@@ -85,9 +47,9 @@ const pct1 = (v: number | null) => formatPercent(v, { decimals: 1 });
 // ── COMP: compare returns ─────────────────────────────────────────────────────
 
 /** Benchmark to compare against by default. */
-function benchmarkFor(display: string): string {
+export function benchmarkFor(display: string): string {
   if (display.endsWith(' IN')) return 'NIFTY';
-  if (display.endsWith(' US')) return 'SPX';
+  if (display.endsWith(' US')) return 'SPY';
   if (display.endsWith('USD') && display.length === 6) return 'BTCUSD';
   return 'NIFTY';
 }
