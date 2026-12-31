@@ -188,3 +188,21 @@ def test_cloudflare_joins_the_pool_only_with_both_values() -> None:
         "@cf/zai-org/glm-4.7-flash",
         None,
     )
+
+
+async def test_patience_waits_for_a_quota_to_refill(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock()
+    a = FakeClient("openai/gpt-oss-20b", fail=429)
+    g = gw(a, clock=clock)
+
+    async def sleep(seconds: float) -> None:
+        clock.t += seconds
+        a.fail = None  # the minute has passed
+
+    monkeypatch.setattr("kuber_api.ai.gateway.asyncio.sleep", sleep)
+    with pytest.raises(LlmUnavailable):
+        await g.complete(MSG, use_cache=False, patience=5)  # the wait asked for is longer
+    a.fail = 429
+    clock.t += 200
+    reply = await g.complete(MSG, use_cache=False, patience=60)
+    assert reply.model == "openai/gpt-oss-20b" and a.calls == 3

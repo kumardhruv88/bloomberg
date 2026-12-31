@@ -320,21 +320,37 @@ class Gateway:
         json_mode: bool = False,
         prefer: list[str] | None = None,
         use_cache: bool = True,
+        patience: float = 0.0,
     ) -> Reply:
-        """A tool-free call: cached, then tried on each usable model in turn."""
+        """A tool-free call: cached, then tried on each usable model in turn.
+
+        ``patience`` is how many seconds to wait for a model to come free when all are resting.
+        Free quotas refill every minute, so a short wait usually beats a failed answer.
+        """
         key = ResponseCache.key(messages, json_mode, max_tokens)
         if use_cache:
             hit = self.cache.get(key, self._clock())
             if hit is not None:
                 with span("cache", "response cache hit", model=hit.model):
                     return hit
-        reply = await self.run(
-            lambda llm: llm.complete(messages, None),
-            tokens=estimate_tokens(messages, None) + max_tokens,
-            prefer=prefer,
-            max_tokens=max_tokens,
-            json_mode=json_mode,
-        )
+        deadline = self._clock() + patience
+        while True:
+            try:
+                reply = await self.run(
+                    lambda llm: llm.complete(messages, None),
+                    tokens=estimate_tokens(messages, None) + max_tokens,
+                    prefer=prefer,
+                    max_tokens=max_tokens,
+                    json_mode=json_mode,
+                )
+                break
+            except LlmUnavailable:
+                now = self._clock()
+                # At least two seconds, so a provider that fails instantly is not hammered.
+                ready = max(now + 2.0, min((r.breaker.open_until for r in self._routes), default=0))
+                if not self._routes or ready > deadline:
+                    raise
+                await asyncio.sleep(ready - now)
         if use_cache and reply.content:
             self.cache.put(key, reply, self._clock())
         return reply
