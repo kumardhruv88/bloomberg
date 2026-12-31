@@ -183,7 +183,19 @@ export interface ApiCountryRates {
   private_credit: { value: number; year: number } | null;
 }
 
+export interface ApiWebResult {
+  title: string;
+  url: string;
+  domain: string;
+  trusted: boolean;
+  published: string | null;
+  text: string | null;
+}
+
 export const siteApi = {
+  webSearch: (q: string, signal?: AbortSignal) =>
+    get<Envelope<ApiWebResult[]>>('/web/search', { q }, signal),
+
   news: (
     params: { country?: string; category?: NewsCategory; q?: string; page?: string },
     signal?: AbortSignal,
