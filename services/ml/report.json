@@ -1,0 +1,151 @@
+{
+ "volatility": {
+  "funds": {
+   "har": {
+    "qlike": 0.3052,
+    "vol_error": 0.0618,
+    "bias": 0.0952
+   },
+   "ewma": {
+    "qlike": 0.37,
+    "vol_error": 0.0605,
+    "bias": 0.0161
+   },
+   "last_quarter": {
+    "qlike": 0.429,
+    "vol_error": 0.0628,
+    "bias": 0.0099
+   }
+  },
+  "stocks": {
+   "har": {
+    "qlike": 0.3139,
+    "vol_error": 0.0821,
+    "bias": 0.0886
+   },
+   "ewma": {
+    "qlike": 0.4,
+    "vol_error": 0.0824,
+    "bias": 0.0172
+   },
+   "last_quarter": {
+    "qlike": 0.3757,
+    "vol_error": 0.0828,
+    "bias": 0.0577
+   }
+  },
+  "by_year": {
+   "2011": {
+    "har": 0.3024,
+    "ewma": 0.3939,
+    "last_quarter": 0.4587
+   },
+   "2012": {
+    "har": 0.1983,
+    "ewma": 0.1438,
+    "last_quarter": 0.1736
+   },
+   "2013": {
+    "har": 0.189,
+    "ewma": 0.214,
+    "last_quarter": 0.1965
+   },
+   "2014": {
+    "har": 0.2106,
+    "ewma": 0.2275,
+    "last_quarter": 0.2067
+   },
+   "2015": {
+    "har": 0.2397,
+    "ewma": 0.2716,
+    "last_quarter": 0.2961
+   },
+   "2016": {
+    "har": 0.318,
+    "ewma": 0.3997,
+    "last_quarter": 0.3992
+   },
+   "2017": {
+    "har": 0.222,
+    "ewma": 0.2286,
+    "last_quarter": 0.2143
+   },
+   "2018": {
+    "har": 0.2346,
+    "ewma": 0.3537,
+    "last_quarter": 0.3406
+   },
+   "2019": {
+    "har": 0.2607,
+    "ewma": 0.2744,
+    "last_quarter": 0.2453
+   },
+   "2020": {
+    "har": 1.4115,
+    "ewma": 1.8371,
+    "last_quarter": 2.6764
+   },
+   "2021": {
+    "har": 0.1985,
+    "ewma": 0.2031,
+    "last_quarter": 0.2048
+   },
+   "2022": {
+    "har": 0.1703,
+    "ewma": 0.2399,
+    "last_quarter": 0.2363
+   },
+   "2023": {
+    "har": 0.1646,
+    "ewma": 0.1588,
+    "last_quarter": 0.1622
+   },
+   "2024": {
+    "har": 0.1846,
+    "ewma": 0.2061,
+    "last_quarter": 0.1821
+   },
+   "2025": {
+    "har": 0.3168,
+    "ewma": 0.4061,
+    "last_quarter": 0.4605
+   },
+   "2026": {
+    "har": 0.2012,
+    "ewma": 0.2787,
+    "last_quarter": 0.3024
+   }
+  },
+  "ships": true
+ },
+ "ranking": {
+  "funds": 38,
+  "first_test": "2018-02-07",
+  "months": 105,
+  "features": 8,
+  "fixed": {
+   "rank_correlation": 0.0336,
+   "rank_t": 1.28,
+   "excess_per_year": 0.007,
+   "excess_t": 0.33,
+   "turnover_per_month": 0.25
+  },
+  "ridge": {
+   "rank_correlation": 0.0344,
+   "rank_t": 1.37,
+   "excess_per_year": -0.0022,
+   "excess_t": -0.09,
+   "turnover_per_month": 0.53,
+   "t_against_fixed": -0.45
+  },
+  "lightgbm": {
+   "rank_correlation": -0.001,
+   "rank_t": -0.06,
+   "excess_per_year": -0.0129,
+   "excess_t": -0.73,
+   "turnover_per_month": 0.54,
+   "t_against_fixed": -0.98
+  },
+  "ships": false
+ }
+}
