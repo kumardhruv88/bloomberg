@@ -1,6 +1,6 @@
 [project]
 name = "kuber-core"
-version = "0.1.0"
+version = "1.0.0"
 description = "Canonical models, symbology and shared utilities for KUBER services"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2.9", "sqlalchemy[asyncio]>=2.0.36", "aiosqlite>=0.20"]

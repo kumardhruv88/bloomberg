@@ -1,6 +1,6 @@
 [project]
 name = "kuber-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "KUBER REST API (docs/10-api-spec.md)"
 requires-python = ">=3.12"
 dependencies = [

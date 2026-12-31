@@ -1,6 +1,6 @@
 [project]
 name = "kuber-ingest"
-version = "0.1.0"
+version = "1.0.0"
 description = "KUBER ingestion: provider adapters and scheduled jobs (docs/06)"
 requires-python = ">=3.12"
 dependencies = ["kuber-core", "httpx>=0.28", "pydantic-settings>=2.6"]

@@ -9,7 +9,7 @@ def test_health_ok() -> None:
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"] == "0.1.0"
+    assert body["version"] == "1.0.0"
 
 
 def test_not_found_is_problem_json() -> None:

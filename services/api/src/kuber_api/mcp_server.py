@@ -134,7 +134,7 @@ def build_server(api_url: str, http: httpx.AsyncClient | None = None) -> Server[
 
     return Server(
         "kuber",
-        version="0.1.0",
+        version="1.0.0",
         title="KUBER financial data",
         description="Markets, companies, filings, news and 217 economies, with sources.",
         instructions=INSTRUCTIONS,
