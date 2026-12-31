@@ -2,7 +2,7 @@
 
 import { formatCompact, formatNumber, formatPercent, squarify, type PanelState } from '@kuber/core';
 import type { ApiSnapshotRow } from '@/lib/api/client';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useSnapshot } from '../data/hooks';
 import { useDataMode } from '../data/mode';
 import {
@@ -672,18 +672,19 @@ const IMAP_METRICS = [
 ] as const;
 type ImapMetric = (typeof IMAP_METRICS)[number]['key'];
 
-function useSize(ref: React.RefObject<HTMLDivElement | null>) {
+/** Size of an element that may mount later than the hook, e.g. once data has loaded. */
+function useSize() {
+  const [el, ref] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) =>
       setSize({ w: e!.contentRect.width, h: e!.contentRect.height }),
     );
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
-  return size;
+  }, [el]);
+  return { ...size, ref };
 }
 
 function tileColor(v: number | null, scale: number): string {
@@ -700,8 +701,7 @@ export function ImapView({ panel }: { panel: PanelState }) {
   const open = useOpenElsewhere(panel.id);
   const [universe, setUniverse] = useState<Universe>('NIFTY100');
   const [metric, setMetric] = useState<ImapMetric>('chg_1d');
-  const ref = useRef<HTMLDivElement>(null);
-  const { w, h } = useSize(ref);
+  const { w, h, ref } = useSize();
   const scale = SCALE[metric];
 
   const layout = useMemo(() => {
