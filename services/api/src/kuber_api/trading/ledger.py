@@ -2,7 +2,7 @@
 
 Each view is written down the first time it is published and never edited, then graded in code
 once enough sessions have passed: did it beat the average member of its group? A backtest can be
-tuned until it looks good; a record made in advance cannot (docs/26).
+tuned until it looks good; a record made in advance cannot (docs/27).
 """
 
 from __future__ import annotations

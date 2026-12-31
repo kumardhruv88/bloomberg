@@ -140,6 +140,12 @@ COUNTRY_VALUES = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Agents wait for real quotas to refill; scripted models never do."""
+    monkeypatch.setattr("kuber_api.advisor.orchestrator.PATIENCE", 0.0)
+
+
 @pytest.fixture()
 def client(tmp_path: Path) -> Iterator[TestClient]:
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'api.db').as_posix()}")

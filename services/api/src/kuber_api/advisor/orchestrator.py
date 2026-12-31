@@ -38,6 +38,9 @@ from kuber_api.ask.verify import cited_ids, unsupported_figures
 
 log = logging.getLogger(__name__)
 
+# Seconds an agent may wait for a free quota to refill before it gives up.
+PATIENCE = 60.0
+
 Emit = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 MAX_SPECIALISTS = 3
@@ -527,7 +530,9 @@ class Advisor:
         try:
             # Rotate the starting model so parallel specialists spread across free quotas.
             with span("agent", role, tools=len(tools)):
-                text = await self._gw.run(job, tokens=3500, max_tokens=700, skip=index)
+                text = await self._gw.run(
+                    job, tokens=3500, max_tokens=700, skip=index, patience=PATIENCE
+                )
         except LlmUnavailable as exc:
             log.warning("Advisor specialist %s failed: %s", role, exc)
             await emit("agent", {"role": role, "status": "failed"})
@@ -568,7 +573,11 @@ class Advisor:
 
     async def _lead_call(self, messages: list[dict[str, Any]]) -> Report:
         reply = await self._gw.complete(
-            messages, max_tokens=1400, json_mode=True, prefer=self._lead or None
+            messages,
+            max_tokens=1400,
+            json_mode=True,
+            prefer=self._lead or None,
+            patience=PATIENCE,
         )
         try:
             return Report.model_validate(parse_json(reply.content))

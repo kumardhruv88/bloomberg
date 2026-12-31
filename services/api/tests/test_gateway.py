@@ -208,6 +208,23 @@ async def test_patience_waits_for_a_quota_to_refill(monkeypatch: pytest.MonkeyPa
     assert reply.model == "openai/gpt-oss-20b" and a.calls == 3
 
 
+async def test_a_long_job_does_not_use_up_its_patience(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock()
+    a = FakeClient("openai/gpt-oss-20b", fail=429)
+    g = gw(a, clock=clock)
+
+    async def sleep(seconds: float) -> None:
+        clock.t += seconds
+        a.fail = None
+
+    async def job(llm: Any) -> str:
+        clock.t += 100  # tools ran for longer than the patience allows for waiting
+        return str((await llm.complete(MSG, None)).model)
+
+    monkeypatch.setattr("kuber_api.ai.gateway.asyncio.sleep", sleep)
+    assert await g.run(job, patience=60) == "openai/gpt-oss-20b"
+
+
 def test_ready_in_reports_the_soonest_model() -> None:
     clock = Clock()
     pool = gw(FakeClient("a"), FakeClient("b"), clock=clock)

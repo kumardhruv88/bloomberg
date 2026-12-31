@@ -1,4 +1,4 @@
-"""The analyst team: studies a company, or a whole industry in any country, before a view (docs/26).
+"""The analyst team: studies a company, or a whole industry in any country, before a view (docs/27).
 
     evidence (code, fixed plan) -> four specialists in parallel -> lead -> checks -> dossier
 
@@ -11,7 +11,7 @@ Three rules shape the design. The evidence plan is fixed before any web page is 
 cannot send the team anywhere. Specialists have no tools; they see only the evidence for their
 desk and answer in a fixed JSON shape. And the view starts from the computed price score: the
 team's reading may lower it, never raise it, because tests of model-picked stocks have not shown
-lasting skill (docs/26 section 2).
+lasting skill (docs/27 section 2).
 """
 
 from __future__ import annotations

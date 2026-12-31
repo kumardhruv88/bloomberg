@@ -340,24 +340,14 @@ class Gateway:
             if hit is not None:
                 with span("cache", "response cache hit", model=hit.model):
                     return hit
-        deadline = self._clock() + patience
-        while True:
-            try:
-                reply = await self.run(
-                    lambda llm: llm.complete(messages, None),
-                    tokens=estimate_tokens(messages, None) + max_tokens,
-                    prefer=prefer,
-                    max_tokens=max_tokens,
-                    json_mode=json_mode,
-                )
-                break
-            except LlmUnavailable:
-                now = self._clock()
-                # At least two seconds, so a provider that fails instantly is not hammered.
-                ready = max(now + 2.0, min((r.breaker.open_until for r in self._routes), default=0))
-                if not self._routes or ready > deadline:
-                    raise
-                await asyncio.sleep(ready - now)
+        reply = await self.run(
+            lambda llm: llm.complete(messages, None),
+            tokens=estimate_tokens(messages, None) + max_tokens,
+            prefer=prefer,
+            max_tokens=max_tokens,
+            json_mode=json_mode,
+            patience=patience,
+        )
         if use_cache and reply.content:
             self.cache.put(key, reply, self._clock())
         return reply
@@ -371,11 +361,35 @@ class Gateway:
         max_tokens: int = 1500,
         json_mode: bool = False,
         skip: int = 0,
+        patience: float = 0.0,
     ) -> T:
         """Run a whole job (often a tool loop) on one model; on failure rerun it on the next.
 
         ``skip`` rotates the starting model so parallel agents begin on different quotas.
+        ``patience`` is how many seconds in all to spend waiting for a model to come free. Only
+        waiting counts, so a long job does not use it up.
         """
+        while True:
+            try:
+                return await self._try_each(job, tokens, prefer, max_tokens, json_mode, skip)
+            except LlmUnavailable:
+                ready = self.ready_in()
+                # At least two seconds, so a provider that fails instantly is not hammered.
+                wait = max(2.0, ready or 0.0)
+                if ready is None or wait > patience:
+                    raise
+                patience -= wait
+                await asyncio.sleep(wait)
+
+    async def _try_each(
+        self,
+        job: Callable[[GatewayLlm], Awaitable[T]],
+        tokens: int,
+        prefer: list[str] | None,
+        max_tokens: int,
+        json_mode: bool,
+        skip: int,
+    ) -> T:
         routes = self.ranked(tokens, prefer)
         if not routes:
             raise LlmUnavailable("Every model is resting after errors. Try again shortly.", True)
