@@ -37,6 +37,8 @@ from kuber_api.trading.signals import (
     timing_rules,
     view_for,
 )
+from kuber_api.trading.volatility import forecast, har_vol
+from kuber_api.trading.volatility import model as volatility_model
 
 router = APIRouter(prefix="/trading", tags=["trading"])
 
@@ -49,6 +51,15 @@ DISCLAIMER = (
     "Computed from past prices by fixed rules, the same for every visitor. It is not advice and "
     "it does not predict prices."
 )
+
+# Result of the ranking experiment in services/ml/report.json. Neither model beat the fixed rules
+# after costs, so the fixed rules stay in use.
+RANKING_TEST = {
+    "in_use": "fixed rules",
+    "months": 105,
+    "funds": 38,
+    "excess_per_year": {"fixed rules": 0.007, "ridge": -0.0022, "LightGBM": -0.0129},
+}
 
 
 class TradingEnvelope(BaseModel):
@@ -172,6 +183,15 @@ async def backtest(
     )
 
 
+@router.get("/models", response_model=TradingEnvelope)
+async def models() -> TradingEnvelope:
+    """What the trained model is, and how it did on years it had not seen."""
+    return TradingEnvelope(
+        data={"volatility": volatility_model(), "ranking": RANKING_TEST},
+        meta=Meta(source="KUBER, services/ml/train_risk.py", note="Tested walk-forward"),
+    )
+
+
 @router.get("/scorecard", response_model=TradingEnvelope)
 async def scorecard(request: Request) -> TradingEnvelope:
     """How past views turned out against the average of their group. Losing calls stay in."""
@@ -222,7 +242,7 @@ async def signal(
     live = await data.quote(sec) if not past.lagged else None
     if live:
         price = live[0]
-    vol = ind.ewma_vol(closes) or raw.vol
+    vol, vol_method = forecast(past.bars, sec.market) or (raw.vol, "past year")
     plan = (
         position_plan(price, atr, vol, account, risk, fractional=market in ("CRYPTO", "FX"))
         if rated and atr
@@ -252,6 +272,7 @@ async def signal(
             "rsi14": rsi,
             "atr14": atr,
             "volatility": vol,
+            "volatility_method": vol_method,
             "max_drawdown_1y": ind.max_drawdown(closes[-252:]),
             "sma50": ind.sma(closes, 50),
             "sma200": ind.sma(closes, 200),
@@ -283,7 +304,12 @@ class Underlying:
         self.sec, self.rules, self.spec = sec, rules, rules.options
         self.past, self.spot, self.rate = past, spot, rate
         closes = [b.close for b in past.bars]
-        self.vol = ind.yang_zhang_vol(past.bars) or ind.close_vol(closes) or 0.3
+        self.vol = (
+            (har_vol(past.bars) if rules.code == "US" else None)
+            or ind.yang_zhang_vol(past.bars)
+            or ind.close_vol(closes)
+            or 0.3
+        )
         self.multiplier = INDEX_LOTS.get(sec.ticker, self.spec.multiplier)
         # Lagged markets are priced as of their last visible session.
         self.now = (

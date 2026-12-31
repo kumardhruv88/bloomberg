@@ -1,0 +1,57 @@
+{
+ "model": "HAR log-variance, pooled over US-listed funds",
+ "windows": [
+  1,
+  5,
+  22,
+  63
+ ],
+ "horizon": 21,
+ "floor": 1e-07,
+ "intercept": -1.693348,
+ "coefficients": [
+  0.05017,
+  0.216164,
+  0.237709,
+  0.267644
+ ],
+ "trained_through": "2026-11-13",
+ "rows": 199387,
+ "tested": {
+  "from": 2011,
+  "funds": {
+   "har": {
+    "qlike": 0.3052,
+    "vol_error": 0.0618,
+    "bias": 0.0952
+   },
+   "ewma": {
+    "qlike": 0.37,
+    "vol_error": 0.0605,
+    "bias": 0.0161
+   },
+   "last_quarter": {
+    "qlike": 0.429,
+    "vol_error": 0.0628,
+    "bias": 0.0099
+   }
+  },
+  "stocks": {
+   "har": {
+    "qlike": 0.3139,
+    "vol_error": 0.0821,
+    "bias": 0.0886
+   },
+   "ewma": {
+    "qlike": 0.4,
+    "vol_error": 0.0824,
+    "bias": 0.0172
+   },
+   "last_quarter": {
+    "qlike": 0.3757,
+    "vol_error": 0.0828,
+    "bias": 0.0577
+   }
+  }
+ }
+}
