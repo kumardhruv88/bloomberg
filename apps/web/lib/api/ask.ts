@@ -1,5 +1,6 @@
 /** Ask KUBER: POST /v1/ask (services/api/src/kuber_api/routers/ask.py). */
 
+import { fetchAwake } from './wake';
 import { API_BASE, ApiError, type Envelope } from './client';
 import type { AiTrace } from './trace';
 
@@ -51,7 +52,7 @@ export async function ask(
   context?: AskContext,
   signal?: AbortSignal,
 ): Promise<Envelope<AskAnswer>> {
-  const res = await fetch(`${API_BASE}/ask`, {
+  const res = await fetchAwake(API_BASE, `${API_BASE}/ask`, {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

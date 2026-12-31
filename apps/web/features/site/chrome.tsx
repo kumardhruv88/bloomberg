@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { onWaking } from '@/lib/api/wake';
 import { scriptFonts } from './fonts';
 import { useReveal, useSiteFx, useTiltAll } from './motion';
 import {
@@ -406,6 +407,22 @@ function SiteHeader() {
 
 // ── shell ─────────────────────────────────────────────────────────────────────
 
+/** Says why the page is waiting while the free API host boots. */
+function WakingNotice() {
+  const [waking, setWaking] = useState(false);
+  useEffect(() => onWaking(setWaking), []);
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 px-4">
+      {waking && (
+        <p className="glass mx-auto flex w-fit items-center gap-2.5 rounded-full border px-4 py-2.5 text-[14px] text-site-ink animate-[site-rise_240ms_var(--ease-out-quint)_both]">
+          <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-site-go" />
+          Waking the data server. This usually takes under a minute.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SiteMotion() {
   useReveal();
   useTiltAll();
@@ -436,6 +453,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <SiteFooter />
+        <WakingNotice />
       </div>
     </SearchPaletteProvider>
   );

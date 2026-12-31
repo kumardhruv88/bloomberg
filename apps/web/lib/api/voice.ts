@@ -1,5 +1,6 @@
 /** Voice agent: POST /v1/voice/session and /v1/voice/tool (services/api/.../routers/voice.py). */
 
+import { fetchAwake } from './wake';
 import { API_BASE, ApiError } from './client';
 
 export interface VoiceSession {
@@ -22,7 +23,7 @@ export interface VoiceToolResult {
 }
 
 async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchAwake(API_BASE, `${API_BASE}${path}`, {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

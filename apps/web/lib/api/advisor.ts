@@ -5,6 +5,7 @@
  * -> trace -> done. EventSource cannot POST, so the stream is read from fetch and parsed here.
  */
 
+import { fetchAwake } from './wake';
 import type { AskCitation } from './ask';
 import { API_BASE, ApiError } from './client';
 import type { AiTrace } from './trace';
@@ -118,7 +119,7 @@ export async function streamAdvisor(
   onEvent: (e: AdvisorEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/advisor`, {
+  const res = await fetchAwake(API_BASE, `${API_BASE}/advisor`, {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },

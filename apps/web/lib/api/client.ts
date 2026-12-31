@@ -3,6 +3,8 @@
  * Base URL from NEXT_PUBLIC_API_URL (default http://localhost:8000/v1).
  */
 
+import { fetchAwake } from './wake';
+
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/v1';
 
 export interface ApiMeta {
@@ -350,7 +352,10 @@ export async function get<T>(path: string, params: Params = {}, signal?: AbortSi
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   }
-  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  const res = await fetchAwake(API_BASE, url, {
+    signal,
+    headers: { Accept: 'application/json' },
+  });
   if (!res.ok) {
     let detail = res.statusText;
     try {
