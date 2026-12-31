@@ -11,6 +11,7 @@ export type FunctionCategory =
   | 'news'
   | 'analytics'
   | 'portfolio'
+  | 'trading'
   | 'derivatives'
   | 'ai'
   | 'utility';
@@ -29,6 +30,21 @@ export interface FunctionMeta {
   /** Extra search keywords for autocomplete. */
   keywords?: string[];
 }
+
+/** Display names, in menu order. */
+export const CATEGORY_LABELS: Record<FunctionCategory, string> = {
+  company: 'Company',
+  price: 'Price & charts',
+  markets: 'Markets & monitors',
+  macro: 'Macro & rates',
+  news: 'News',
+  analytics: 'Screening & analytics',
+  trading: 'Trading',
+  derivatives: 'Derivatives',
+  portfolio: 'Portfolio',
+  ai: 'AI & agents',
+  utility: 'Utility',
+};
 
 export const FUNCTIONS: readonly FunctionMeta[] = [
   // Security & company
@@ -403,15 +419,188 @@ export const FUNCTIONS: readonly FunctionMeta[] = [
     phase: 'P1',
     keywords: ['var', 'stress'],
   },
+  // World and history
+  {
+    mnemonic: 'SEAG',
+    name: 'Seasonality',
+    description: 'Return of every month in every year, with averages',
+    category: 'analytics',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['monthly returns', 'seasonal'],
+  },
+  {
+    mnemonic: 'PERF',
+    name: 'Performance',
+    description: 'Returns over standard periods, yearly returns and drawdown',
+    category: 'analytics',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['total return', 'drawdown', 'ytd'],
+  },
+  {
+    mnemonic: 'BETA',
+    name: 'Beta',
+    description: 'Regression of weekly returns against a benchmark',
+    category: 'analytics',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['regression', 'alpha', 'market risk'],
+  },
+  {
+    mnemonic: 'CMKT',
+    name: 'Country Markets',
+    description: 'Stock markets of the world by country fund',
+    category: 'markets',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['world', 'countries', 'etf'],
+  },
+  {
+    mnemonic: 'FXCA',
+    name: 'Currency Converter',
+    description: 'Convert an amount into every major currency',
+    category: 'markets',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['fx', 'exchange rate', 'convert'],
+  },
+  {
+    mnemonic: 'WB',
+    name: 'World Rates',
+    description: 'Policy rates, 10-year yields and inflation by country',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['bonds', 'yield', 'central bank'],
+  },
+  {
+    mnemonic: 'WEO',
+    name: 'IMF Outlook',
+    description: 'IMF forecasts for a country',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['forecast', 'gdp', 'imf'],
+  },
+  {
+    mnemonic: 'HPI',
+    name: 'House Prices',
+    description: 'House prices by country, before and after inflation',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['housing', 'property', 'real estate'],
+  },
+  {
+    mnemonic: 'TRDE',
+    name: 'Trade',
+    description: 'Exports, imports and trading partners of a country',
+    category: 'macro',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['exports', 'imports', 'partners'],
+  },
+  {
+    mnemonic: 'WEB',
+    name: 'Web Search',
+    description: 'Search the web for recent pages',
+    category: 'news',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['internet', 'search', 'google'],
+  },
+  // Trading
+  {
+    mnemonic: 'TSIG',
+    name: 'Trading View',
+    description: 'Score, view, timing rules and position size for one security',
+    category: 'trading',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['signal', 'rating', 'buy', 'sell'],
+  },
+  {
+    mnemonic: 'RANK',
+    name: 'Ranked Ideas',
+    description: 'Stocks, funds, coins and currencies ranked by the trading rules',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['ideas', 'stock picks', 'screen'],
+  },
+  {
+    mnemonic: 'ANLT',
+    name: 'Analyst Team',
+    description: 'Four AI analysts study a company, its rivals, finances and world',
+    category: 'trading',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['research', 'report', 'thesis'],
+  },
+  {
+    mnemonic: 'INDS',
+    name: 'Industries',
+    description: 'Industries of a country ranked, with their companies',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['sector', 'country', 'companies'],
+  },
+  {
+    mnemonic: 'MEMB',
+    name: 'Index Members',
+    description: 'Companies in the Sensex, NIFTY 50 and NIFTY 500',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['sensex', 'nifty', 'constituents'],
+  },
+  {
+    mnemonic: 'MKTS',
+    name: 'Market Rules',
+    description: 'Trading hours, settlement, taxes and rules by country',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['hours', 'holidays', 'tax'],
+  },
+  {
+    mnemonic: 'BTST',
+    name: 'Backtest',
+    description: 'How the trading rules would have done in the past',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['strategy', 'history', 'sharpe'],
+  },
+  {
+    mnemonic: 'SCOR',
+    name: 'Track Record',
+    description: 'How past views turned out, and how the models tested',
+    category: 'trading',
+    requiresSecurity: false,
+    phase: 'P1',
+    keywords: ['scorecard', 'accuracy', 'models'],
+  },
   // Derivatives
   {
     mnemonic: 'OMON',
     name: 'Option Monitor',
-    description: 'Option chain',
+    description: 'Option chain with model prices',
     category: 'derivatives',
     requiresSecurity: true,
-    phase: 'P2',
+    phase: 'P1',
     keywords: ['options', 'chain'],
+  },
+  {
+    mnemonic: 'OVME',
+    name: 'Option Strategy',
+    description: 'Profit and loss of an option position, at expiry and today',
+    category: 'derivatives',
+    requiresSecurity: true,
+    phase: 'P1',
+    keywords: ['options', 'payoff', 'calculator', 'spread'],
   },
   // AI
   {
