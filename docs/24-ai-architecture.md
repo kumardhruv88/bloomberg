@@ -5,8 +5,10 @@ the Ask KUBER agent, the multi-agent advisor, retrieval (RAG) and the voice agen
 [docs/07](07-ai-agentic-infrastructure.md) is the target; this is what the code does now, with
 file paths, limits and the reasons behind each choice.
 
-Everything runs on free tiers: Groq (GPT-OSS 120B/20B, Qwen) and Google Gemini (Flash, Live,
-embeddings). No model call is made from the browser except the voice WebSocket, which uses a
+The trading analyst team has its own document, [docs/27](27-trading-agent.md).
+
+Everything runs on free tiers: Groq (GPT-OSS 120B/20B, Qwen), Google Gemini (Flash, Live,
+embeddings) and, when its key is set, Cloudflare Workers AI. No model call is made from the browser except the voice WebSocket, which uses a
 single-use token the API mints.
 
 ## 1. The whole picture
@@ -43,7 +45,8 @@ Two rules hold everywhere:
 1. **Numbers come only from tools.** Models never quote a figure from memory. Every tool result
    becomes a citation (`[c3]`), and a deterministic verifier checks every number in the answer
    against the tool results before it is shown.
-2. **Tools call KUBER, not the internet.** A tool is a GET against the API itself over an
+2. **Tools call KUBER, not the internet.** Web search goes through the API's own `/web/search`.
+   A tool is a GET against the API itself over an
    in-process ASGI transport, so the assistant sees exactly what the terminal and website show,
    with the same caching and the same provider fallbacks. No model can fetch an arbitrary URL.
 

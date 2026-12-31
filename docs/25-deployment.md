@@ -91,12 +91,26 @@ then takes about a minute while the API wakes.
    | `KUBER_CORS_ORIGIN_REGEX` | Optional: `https://YOUR-PROJECT-[a-z0-9-]+\.vercel\.app`       |
    | `SEC_USER_AGENT`          | `KUBER/0.1 your-email@example.com` (SEC requires a contact)   |
    | `GROQ_API_KEY`, `GEMINI_API_KEY`, `FRED_API_KEY`, `FINNHUB_API_KEY`, `NEWSDATA_API_KEY`, `TWELVEDATA_API_KEY` | From `.env` |
+   | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Optional, recommended: a third free model provider (below) |
+   | `TAVILY_API_KEY`          | Optional, recommended: 1,000 free web searches a month (app.tavily.com) |
+   | `KUBER_INDIA_PAPER_TRADING`, `KUBER_INDIA_PRICE_LAG_DAYS` | Leave unset. Read [docs/26, section 12](26-trading-research.md#12-legal-limits) and take legal advice first |
    | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Optional: AI traces in Langfuse (free project at cloud.langfuse.com → Settings → API keys) |
    | `KUBER_ADMIN_TOKEN`       | Optional: a long random string; unlocks question text in `/v1/ai/traces` |
 
 4. Wait for the first deploy, then open `https://<your-service>.onrender.com/v1/health` (ours is
    `kuber-api-eyk6`). It should return JSON with `"status": "ok"`. Interactive API docs are at
    `/docs`.
+
+### A free Cloudflare key
+
+1. Sign up at <https://dash.cloudflare.com>. No card is needed.
+2. Open **Workers AI**, then **Use REST API**.
+3. Choose **Create a Workers AI API Token**, create it, and copy the token. It is shown once.
+4. Copy the **Account ID** from the same page.
+5. Put both in `.env` and on Render: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The gateway
+   adds the models by itself after a restart; check `/v1/ai/status`.
+
+The free allowance is 10,000 "neurons" a day and resets at 00:00 UTC.
 
 ## 5. Website: Vercel
 
@@ -174,6 +188,8 @@ removed; the deploy files above replace it.
 | `ssl` or `sslmode` error at API startup   | Use the Neon string as given; `async_url` converts it             |
 | Ask KUBER says it is not set up           | `GROQ_API_KEY` or `GEMINI_API_KEY` is missing on Render           |
 | Document search says "keyword search"     | Embeddings unavailable: no `GEMINI_API_KEY`, or the free per-minute quota is spent (recovers in a minute) |
+| "The AI providers did not answer"         | Free quotas are spent. Wait a minute, or add the Cloudflare key   |
+| Trading rankings stay on an old date      | The `DATABASE_URL` secret is missing on GitHub, so the refresh skips |
 | Voice call will not start                 | Browser blocked the microphone, or `GEMINI_API_KEY` is missing    |
 | Prices stop updating                      | GitHub pauses schedules after 60 days with no commits; re-enable  |
 | Vercel build cannot find `@kuber/core`    | Root Directory must be `apps/web`, with the install at repo root  |

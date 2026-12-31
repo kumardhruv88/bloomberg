@@ -79,6 +79,18 @@ All three answer only finance questions, redact personal data, refuse abuse and 
 and never promise returns. Questions about a company's risks or strategy are answered from its
 latest SEC 10-K and 10-Q through hybrid retrieval (RAG).
 
+### Trading desk (`/trading`)
+
+- **Ideas and industries**: US stocks, country funds, Indian stocks, coins and currencies ranked by
+  published price factors; 13 industries in every country.
+- **Analyst team**: four AI desks (business, rivals, finances, world) and a lead study a company from
+  cited sources. It can lower a computed view, never raise it.
+- **When to enter and leave**: rules checked in code, with a position size and a trailing stop.
+- **Options**: theoretical chain, Greeks and a payoff lab. **Practice account**: paper orders with
+  real fees, kept in your browser.
+- **Honest record**: the rules have not beaten owning the same US stocks equally, and the page says
+  so. Research: [docs/26](docs/26-trading-research.md), [docs/27](docs/27-trading-agent.md).
+
 ### Compare playground
 
 Each tab opens on an arena: a visual stage in the middle, the things being compared as cards on
@@ -114,7 +126,7 @@ flowchart LR
     WEB -- "HTTPS JSON / SSE" --> API
     WEB <-- "WebSocket audio<br/>(single-use token)" --> LIVE["Gemini Live"]
     API --> DB
-    AI --> LLM["Groq · Gemini"]
+    AI --> LLM["Groq · Gemini · Cloudflare"]
     API --> SRC["SEC EDGAR · FRED · World Bank · IMF<br/>Finnhub · NewsData · CoinGecko · Twelve Data"]
 
     subgraph GHA["GitHub Actions"]
@@ -338,7 +350,8 @@ apps/web             Next.js: website, /terminal, /ask (type · advisor · talk)
 packages/core-ts     @kuber/core: command parser, function registry, formatters
 packages/ui          @kuber/ui: design tokens and components
 py/kuber_core        schema, models and indicator catalog shared by the Python services
-services/api         FastAPI: REST routers, ai/ (gateway, guardrails), ask/, advisor/, rag/
+services/api         FastAPI: REST routers, ai/, ask/, advisor/, trading/, rag/
+services/ml          offline training and tests of the volatility and ranking models
 services/ingest      provider adapters, jobs and the kuber-ingest CLI
 scripts/             copy the local database to hosted Postgres
 docs/                product, architecture and design documents, plus ADRs
@@ -362,6 +375,7 @@ docs/                product, architecture and design documents, plus ADRs
 | 22–23 | [Terminal guide](docs/22-terminal-guide.md), [terminal audit](docs/23-terminal-audit.md)                                                                                                                                     | How to use the terminal, and what is left                      |
 | 24    | [**AI architecture**](docs/24-ai-architecture.md)                                                                                                                                                                            | The AI layer as built: gateway, guardrails, agents, RAG, voice |
 | 25    | [**Deployment**](docs/25-deployment.md)                                                                                                                                                                                      | Vercel, Render and Neon at zero cost, step by step             |
+| 26–27 | [**Trading research**](docs/26-trading-research.md), [**trading agent**](docs/27-trading-agent.md) | Formulas and evidence; how the analyst team works and was tested |
 
 ## Disclaimer and licence
 
