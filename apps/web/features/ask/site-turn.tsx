@@ -6,7 +6,9 @@ import { AnswerBody, citationTitle } from './answer-view';
 import type { Turn } from './thread';
 import { TraceView } from './trace-view';
 
+/** Where a citation opens: a website page when it starts with "/", else a terminal command. */
 export function terminalHref(command: string): string {
+  if (/^\/(?!\/)/.test(command)) return command;
   return `/terminal?cmd=${encodeURIComponent(command)}`;
 }
 
@@ -75,7 +77,7 @@ export function SiteTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void })
                             href={terminalHref(c.command)}
                             className="link-slide text-site-tide"
                           >
-                            open in terminal
+                            {c.command.startsWith('/') ? 'open the page' : 'open in terminal'}
                           </Link>
                         </>
                       )}

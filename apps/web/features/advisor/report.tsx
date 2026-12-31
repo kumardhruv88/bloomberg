@@ -209,7 +209,7 @@ export function AdvisorReportView({
                     <>
                       {', '}
                       <Link href={terminalHref(c.command)} className="link-slide text-site-tide">
-                        open in terminal
+                        {c.command.startsWith('/') ? 'open the page' : 'open in terminal'}
                       </Link>
                     </>
                   )}

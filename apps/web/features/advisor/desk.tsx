@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { AgentStatus, Run } from './store';
 
 /**
- * The desk: KUBER's six specialists and the lead advisor. At rest it explains the team; during a
+ * The desk: KUBER's seven specialists and the lead advisor. At rest it explains the team; during a
  * run each seat lights up as its specialist works, and the tool feed shows what they are reading.
  */
 
@@ -32,6 +32,13 @@ export const SEATS: Seat[] = [
     area: 'Financials, earnings, valuation and peers',
     glyph: <path d="M4 20h16M6 20V9l6-4 6 4v11M10 13h4M10 16h4" />,
     tint: 'text-site-ink bg-site-ink/[0.06]',
+  },
+  {
+    role: 'trading',
+    name: 'Trading',
+    area: 'Which stocks and industries look strong, and when',
+    glyph: <path d="M7 4v3M7 15v5M5 7h4v8H5zM17 4v5M17 17v3M15 9h4v8h-4z" />,
+    tint: 'text-site-tide bg-site-tide-soft',
   },
   {
     role: 'macro',

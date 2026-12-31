@@ -67,7 +67,11 @@ function AskThread({ panel, autoQuestion }: { panel: PanelState; autoQuestion?: 
     void send(thread, q, context);
     setDraft('');
   };
-  const open = (command: string) => run(targetPanel(panel.id), command);
+  const open = (command: string) => {
+    // Trading tools point at a website page rather than a terminal function.
+    if (command.startsWith('/')) window.open(command, '_blank', 'noopener');
+    else run(targetPanel(panel.id), command);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
