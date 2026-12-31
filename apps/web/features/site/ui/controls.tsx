@@ -190,6 +190,17 @@ export function Tabs<T extends string>({
     options.findIndex((o) => o.key === value),
   );
   const { track, box } = useThumb(idx);
+  // On a narrow screen the row scrolls: keep the chosen tab in sight.
+  useLayoutEffect(() => {
+    const row = track.current;
+    const el = row?.querySelectorAll<HTMLElement>('[data-opt]')[idx];
+    if (!row || !el) return;
+    if (
+      el.offsetLeft < row.scrollLeft ||
+      el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth
+    )
+      row.scrollTo({ left: el.offsetLeft - 24 });
+  }, [idx, track]);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const select = (i: number) => {
     const o = options[i];
