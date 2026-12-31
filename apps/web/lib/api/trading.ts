@@ -125,6 +125,15 @@ export interface Signal {
   dates: string[];
 }
 
+export interface IndustryCompany {
+  symbol: string;
+  name: string;
+  score: number;
+  return_1y: number;
+  /** Usual value traded in a day, in local currency: a stand-in for size. */
+  traded: number | null;
+  indices: string[];
+}
 export interface IndustryRow {
   key: string;
   label: string;
@@ -133,7 +142,9 @@ export interface IndustryRow {
   median_score: number;
   median_return_1y: number;
   share_rising: number;
-  companies: { symbol: string; name: string; score: number; return_1y: number }[];
+  companies: IndustryCompany[];
+  /** Foreign companies active here whose shares trade in the US. */
+  global?: { symbol: string; name: string }[];
 }
 export interface Industries {
   country: string;

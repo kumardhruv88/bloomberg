@@ -1,12 +1,14 @@
 'use client';
 
 import { useCountryRecords } from '@/features/countries/data';
-import { Button, Change, Select, SkeletonRows, SourceNote, Unavailable } from '@/features/site/ui';
+import { Segmented, Select, SkeletonRows, SourceNote, Unavailable } from '@/features/site/ui';
 import { tradingApi } from '@/lib/api/trading';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AnalysisView } from './analysis-view';
-import { Panel, Score } from './parts';
+import { pickCompanies, type Members, type Order } from './companies';
+import { IndustryCard } from './industry-card';
+import { INPUT, Panel } from './parts';
 import type { Go } from './trading-view';
 
 export function Industries({
@@ -32,6 +34,16 @@ export function Industries({
     staleTime: 30 * 60_000,
   });
   const d = q.data?.data;
+  const india = d?.country === 'IND';
+  const [text, setText] = useState('');
+  const [members, setMembers] = useState<Members>('all');
+  const [picked, setOrder] = useState<Order>('size');
+  const order = !india && picked === 'size' ? 'score' : picked;
+  const rows = useMemo(
+    () => pickCompanies(d?.ranked ?? [], { text, order, members: india ? members : 'all' }),
+    [d, text, order, members, india],
+  );
+  const found = rows.reduce((n, r) => n + r.companies.length + (r.global?.length ?? 0), 0);
   const all = [...(d?.ranked ?? []), ...(d?.others ?? [])];
   const chosen = all.find((i) => i.key === industry);
   const open = (key: string) => go({ tab: 'industries', country, industry: key });
@@ -59,45 +71,65 @@ export function Industries({
           d && (
             <>
               {d.ranked.length > 0 && (
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {d.ranked.map((r) => (
-                    <li
-                      key={r.key}
-                      className={`rounded-[18px] p-4 ring-1 ${r.key === industry ? 'bg-site-tint ring-site-ink' : 'ring-site-hairline'}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-[16px] font-semibold text-site-ink">{r.label}</h3>
-                        <Score value={r.median_score} />
-                      </div>
-                      <p className="mt-1 text-[13.5px] text-site-ink-muted">
-                        {r.count === 1 ? 'One company' : `Middle of ${r.count} companies`}:{' '}
-                        <Change fraction={r.median_return_1y} decimals={1} /> in a year.{' '}
-                        {Math.round(r.share_rising * 100)}% rose.
-                      </p>
-                      <p className="mt-3 flex flex-wrap gap-1.5">
-                        {r.companies.slice(0, 5).map((c) => (
-                          <button
-                            key={c.symbol}
-                            type="button"
-                            title={c.name}
-                            onClick={() => go({ tab: 'stock', symbol: c.symbol })}
-                            className="min-h-[32px] rounded-full bg-white px-3 text-[13px] text-site-ink ring-1 ring-site-hairline hover:ring-site-ink"
-                          >
-                            {c.symbol.split(' ')[0]}
-                          </button>
-                        ))}
-                      </p>
-                      <Button
-                        variant="white"
-                        size="sm"
-                        className="mt-3"
-                        onClick={() => open(r.key)}
-                      >
-                        Study this industry
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <div className="mb-5 flex flex-wrap items-end gap-3">
+                    <label className="w-full sm:w-64">
+                      <span className="mb-1.5 block text-[12.5px] font-medium text-site-ink-muted">
+                        Find a company
+                      </span>
+                      <input
+                        type="search"
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        placeholder={india ? 'Infosys, Godrej, PepsiCo…' : 'Company name'}
+                        className={INPUT}
+                      />
+                    </label>
+                    <Select
+                      label="Order companies by"
+                      className="w-full sm:w-52"
+                      value={order}
+                      onChange={(e) => setOrder(e.target.value as Order)}
+                      options={[
+                        ...(india ? [{ value: 'size', label: 'Biggest names' }] : []),
+                        { value: 'score', label: 'Price score' },
+                        { value: 'return', label: 'Return in a year' },
+                      ]}
+                    />
+                    {india && (
+                      <Segmented
+                        label="Companies to show"
+                        value={members}
+                        onChange={setMembers}
+                        options={[
+                          { key: 'all', label: 'All' },
+                          { key: 'SENSEX', label: 'Sensex' },
+                          { key: 'NIFTY50', label: 'Nifty 50' },
+                          { key: 'NIFTY500', label: 'Nifty 500' },
+                        ]}
+                      />
+                    )}
+                  </div>
+                  <p className="mb-3 text-[13.5px] text-site-ink-muted" aria-live="polite">
+                    {found === 1 ? '1 company' : `${found} companies`} in{' '}
+                    {rows.length === 1 ? '1 industry' : `${rows.length} industries`}.
+                    {india &&
+                      !text &&
+                      members === 'all' &&
+                      ' EY, Deloitte, KPMG and PwC are private firms with no shares, so they are not listed.'}
+                  </p>
+                  <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {rows.map((r) => (
+                      <IndustryCard
+                        key={r.key}
+                        row={r}
+                        chosen={r.key === industry}
+                        onStudy={() => open(r.key)}
+                        onStock={(symbol) => go({ tab: 'stock', symbol })}
+                      />
+                    ))}
+                  </ul>
+                </>
               )}
               {d.others.length > 0 && (
                 <>

@@ -1,3 +1,4 @@
+import { pickCompanies, shortName } from './companies';
 import type { AnalysisEvent, Mark, OrderReply } from '@/lib/api/trading';
 import { describe, expect, it } from 'vitest';
 import {
@@ -134,5 +135,51 @@ describe('page helpers', () => {
     expect(nearest([{ strike: 90 }, { strike: 100 }, { strike: 110 }], 103)).toBe(1);
     const condor = PRESETS.find((p) => p.name === 'Iron condor')!.legs((n) => 100 + n * 5);
     expect(condor.map((l) => l.strike)).toEqual([80, 90, 110, 120]);
+  });
+});
+
+describe('companies in an industry', () => {
+  const co = (symbol: string, name: string, traded: number, indices: string[] = []) => ({
+    symbol,
+    name,
+    score: 50,
+    return_1y: 0,
+    traded,
+    indices,
+  });
+  const row = {
+    key: 'technology',
+    label: 'Technology',
+    drivers: '',
+    count: 3,
+    median_score: 50,
+    median_return_1y: 0,
+    share_rising: 0,
+    companies: [
+      co('CYIENT IN', 'Cyient Limited', 1),
+      co('INFY IN', 'Infosys Limited', 9, ['SENSEX']),
+    ],
+    global: [{ symbol: 'ACN US', name: 'Accenture' }],
+  };
+  const pick = (text: string, members: 'all' | 'SENSEX' = 'all') =>
+    pickCompanies([row], { text, members, order: 'size' });
+
+  it('puts the most traded first and keeps the rest', () => {
+    expect(pick('')[0]!.companies.map((c) => c.symbol)).toEqual(['INFY IN', 'CYIENT IN']);
+    const hot = {
+      ...row,
+      companies: [co('CUPID IN', 'Cupid', 99), co('ITC IN', 'ITC', 1, ['NIFTY50'])],
+    };
+    const got = pickCompanies([hot], { text: '', members: 'all', order: 'size' });
+    expect(got[0]!.companies[0]!.symbol).toBe('ITC IN');
+  });
+  it('filters by index, and finds foreign names too', () => {
+    expect(pick('', 'SENSEX')[0]!.companies).toHaveLength(1);
+    expect(pick('', 'SENSEX')[0]!.global).toEqual([]);
+    expect(pick('accen')[0]!.global).toHaveLength(1);
+    expect(pick('zzz')).toEqual([]);
+  });
+  it('shortens names', () => {
+    expect(shortName('Infosys Limited')).toBe('Infosys');
   });
 });
