@@ -31,16 +31,23 @@ class Settings(BaseSettings):
     # Ask KUBER: Groq first, Gemini as fallback (both through their OpenAI-compatible APIs).
     groq_api_key: str | None = None
     gemini_api_key: str | None = None
+    # Cloudflare Workers AI: a third free quota (10,000 neurons a day). Needs both values.
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
     gemini_model: str = "gemini-flash-latest"
     ask_requests_per_minute: int = 12
     # KUBER Advisor: specialists rotate over this pool so each model's free quota is shared out;
-    # the lead model writes the final report. Entries are "groq:<model>" or "gemini:<model>".
+    # the lead model writes the final report. Entries are "groq:<model>",
+    # "gemini:<model>" or "cloudflare:<model>"; providers without a key are skipped.
     advisor_models: str = (
         "groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,"
-        "gemini:gemini-flash-latest"
+        "gemini:gemini-flash-latest,cloudflare:@cf/zai-org/glm-4.7-flash,"
+        "cloudflare:@cf/openai/gpt-oss-20b"
     )
-    advisor_lead_models: str = "groq:openai/gpt-oss-120b,gemini:gemini-flash-latest"
+    advisor_lead_models: str = (
+        "groq:openai/gpt-oss-120b,gemini:gemini-flash-latest,cloudflare:@cf/openai/gpt-oss-120b"
+    )
     advisor_requests_per_minute: int = 4
     # Gemini Live models for the voice agent, tried in order when minting a session token.
     gemini_live_models: str = "gemini-4-live,gemini-3.8-live,gemini-2.5-flash-native-audio-latest"
@@ -78,6 +85,8 @@ class Settings(BaseSettings):
         "groq_api_key",
         "gemini_api_key",
         "tavily_api_key",
+        "cloudflare_account_id",
+        "cloudflare_api_token",
         "langfuse_public_key",
         "langfuse_secret_key",
         "admin_token",

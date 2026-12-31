@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+CLOUDFLARE_BASE_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
 
 # A rate-limited provider that asks us to wait this long or less gets one retry.
 MAX_RETRY_WAIT_S = 20.0
@@ -38,7 +39,7 @@ class Provider:
 
 
 def reasoning_for(model: str) -> str | None:
-    return None if model.lower().startswith("qwen") else "low"
+    return None if any(name in model.lower() for name in ("qwen", "glm", "llama")) else "low"
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,24 @@ def parse_model_list(spec: str, settings: Settings) -> list[Provider]:
                     "Gemini", GEMINI_BASE_URL, settings.gemini_api_key, model, reasoning_for(model)
                 )
             )
+        elif (
+            vendor == "cloudflare"
+            and settings.cloudflare_api_token
+            and (account := settings.cloudflare_account_id)
+            and account.isalnum()  # it goes into the URL
+        ):
+            out.append(
+                Provider(
+                    "Cloudflare",
+                    CLOUDFLARE_BASE_URL.format(account=account),
+                    settings.cloudflare_api_token,
+                    model,
+                    reasoning_for(model),
+                )
+            )
     return out
 
 
-NOT_CONFIGURED = "Ask KUBER is not set up: add GROQ_API_KEY or GEMINI_API_KEY to .env"
+NOT_CONFIGURED = (
+    "Ask KUBER is not set up: add GROQ_API_KEY, GEMINI_API_KEY or the CLOUDFLARE_* pair to .env"
+)

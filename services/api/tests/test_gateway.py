@@ -168,3 +168,23 @@ def test_prefer_orders_but_keeps_fallbacks() -> None:
     g = gw(a, b, c)
     assert [r.model for r in g.ranked(prefer=["m3"])] == ["m3", "m1", "m2"]
     assert [r.model for r in g.ranked(prefer=["nope"])] == ["m1", "m2", "m3"]
+
+
+def test_cloudflare_joins_the_pool_only_with_both_values() -> None:
+    from kuber_api.ask.llm import parse_model_list
+    from kuber_api.settings import get_settings
+
+    keys = {"groq_api_key": None, "gemini_api_key": None, "cloudflare_api_token": "tok"}
+    spec = "groq:openai/gpt-oss-20b,cloudflare:@cf/zai-org/glm-4.7-flash"
+    half = get_settings().model_copy(update={**keys, "cloudflare_account_id": None})
+    assert parse_model_list(spec, half) == []
+    unsafe = get_settings().model_copy(update={**keys, "cloudflare_account_id": "../x"})
+    assert parse_model_list(spec, unsafe) == []
+    full = get_settings().model_copy(update={**keys, "cloudflare_account_id": "abc123"})
+    (p,) = parse_model_list(spec, full)
+    assert p.base_url == "https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1"
+    assert (p.name, p.model, p.reasoning_effort) == (
+        "Cloudflare",
+        "@cf/zai-org/glm-4.7-flash",
+        None,
+    )

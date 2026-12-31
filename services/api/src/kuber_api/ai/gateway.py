@@ -2,7 +2,8 @@
 
 What it does, in the order a call meets it:
 
-1. **Routing.** A pool of free models (several Groq models, each with its own quota, then Gemini).
+1. **Routing.** A pool of free models (several Groq models, each with its own quota, then Gemini
+   and Cloudflare Workers AI).
    Callers either ask the gateway to pick (``complete``) or pin one model for a tool loop
    (``pinned``), because tool-call history from one provider is not valid on another.
 2. **Circuit breaker.** A model that fails three times in a row is skipped for 30 seconds; a 429
@@ -57,6 +58,8 @@ TPM_BUDGETS: tuple[tuple[str, int], ...] = (
     ("openai/gpt-oss-20b", 7500),
     ("qwen/", 5500),
     ("gemini", 200_000),
+    # Cloudflare limits neurons per day, not tokens per minute; this only spreads bursts.
+    ("@cf/", 30_000),
 )
 DEFAULT_TPM = 6000
 
