@@ -84,7 +84,7 @@ function MonitorTable({
               onClick={() => onOpen(row)}
               className={`h-6 cursor-pointer hover:bg-amber-50 ${i % 2 ? 'bg-surface-2' : ''}`}
             >
-              <td className="px-3 font-semibold">{info.display}</td>
+              <td className="whitespace-nowrap px-3 font-semibold">{info.display}</td>
               <td className="hidden max-w-[11.25rem] truncate px-3 font-sans text-text-2 lg:table-cell">
                 {info.name}
               </td>
