@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import defaultdict, deque
 from datetime import UTC, datetime
@@ -73,6 +74,10 @@ class AskEnvelope(BaseModel):
     meta: Meta
 
 
+# Longest pause for a free quota to refill before giving up on a question.
+MAX_WAIT_S = 50.0
+
+
 class RateLimiter:
     """Sliding one-minute window per client, to protect the free provider quotas."""
 
@@ -134,7 +139,7 @@ async def ask(
             trace.status = "refused"
             trace.output = verdict.message
             return _guardrail_reply(verdict.message or "", trace)
-        if not llms:
+        if not llms and not get_gateway(request.app, get_settings()).models:
             raise HTTPException(503, NOT_CONFIGURED)
         return await _answer(body, request, llms, verdict, trace)
 
@@ -151,15 +156,22 @@ async def _answer(
         transport=transport, base_url="http://kuber.internal", timeout=30.0
     ) as internal:
         # Each provider answers the whole question on its own; see kuber_api.ask.llm.
-        for llm in llms:
-            try:
-                with span("agent", "ask agent", model=getattr(llm, "model", None)):
-                    outcome = await Agent(llm, InternalApi(internal)).ask(
-                        verdict.text, history, context
-                    )
+        for attempt in (1, 2):
+            for llm in llms:
+                try:
+                    with span("agent", "ask agent", model=getattr(llm, "model", None)):
+                        outcome = await Agent(llm, InternalApi(internal)).ask(
+                            verdict.text, history, context
+                        )
+                    break
+                except LlmUnavailable as exc:
+                    failures.append(str(exc))
+            # Free quotas refill within the minute, so one short wait usually gets an answer.
+            wait = get_gateway(request.app, get_settings()).ready_in()
+            if outcome or attempt == 2 or wait is None or wait > MAX_WAIT_S:
                 break
-            except LlmUnavailable as exc:
-                failures.append(str(exc))
+            await asyncio.sleep(wait + 1)
+            llms = get_llms(request)
     if outcome is None:
         trace.status = "error"
         raise HTTPException(

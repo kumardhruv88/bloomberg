@@ -208,6 +208,16 @@ async def test_patience_waits_for_a_quota_to_refill(monkeypatch: pytest.MonkeyPa
     assert reply.model == "openai/gpt-oss-20b" and a.calls == 3
 
 
+def test_ready_in_reports_the_soonest_model() -> None:
+    clock = Clock()
+    pool = gw(FakeClient("a"), FakeClient("b"), clock=clock)
+    assert pool.ready_in() == 0 and gw().ready_in() is None
+    pool._routes[0].breaker.failure(clock(), 429, 40.0)
+    assert pool.ready_in() == 0
+    pool._routes[1].breaker.failure(clock(), 429, 12.0)
+    assert pool.ready_in() == 12.0
+
+
 def test_a_stated_wait_keeps_a_spent_model_out_of_the_pool() -> None:
     b = Breaker()
     b.failure(0.0, 429, 832.0)

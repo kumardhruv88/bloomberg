@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from kuber_api.ai.gateway import Gateway
 from kuber_api.ask.llm import (
     LlmUnavailable,
     Provider,
@@ -45,6 +46,7 @@ class ScriptedLlm:
 
 
 def _use(client: TestClient, *llms: Any) -> None:
+    client.app.state.ai_gateway = Gateway([])  # type: ignore[attr-defined]  # never a live model
     client.app.dependency_overrides[get_llms] = lambda: list(llms)  # type: ignore[attr-defined]
 
 
@@ -121,6 +123,16 @@ def test_price_history_tool_summarises(client: TestClient) -> None:
     assert d["citations"][0]["command"] == "AAPL US GP"
     data = json.loads(next(m for m in llm.requests[1] if m["role"] == "tool")["content"])["data"]
     assert data["start"]["close"] == 101.0 and data["end"]["close"] == 105.0
+
+
+def test_sources_are_listed_even_when_the_model_forgets_its_markers(client: TestClient) -> None:
+    llm = ScriptedLlm(
+        {"content": None, "tool_calls": [_call("a", "get_price_history", symbol="AAPL US")]},
+        {"content": "Apple rose 3.96% to 105."},
+    )
+    _use(client, llm)
+    d = client.post("/v1/ask", json={"question": "Apple lately?"}).json()["data"]
+    assert [c["id"] for c in d["citations"]] == ["c1"]
 
 
 def test_tool_errors_reach_the_model_not_the_user(client: TestClient) -> None:

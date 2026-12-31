@@ -266,6 +266,11 @@ class Gateway:
             ),
         )
 
+    def ready_in(self) -> float | None:
+        """Seconds until some model can be tried again; 0 when one can now, None with no models."""
+        now = self._clock()
+        return min((max(0.0, r.breaker.open_until - now) for r in self._routes), default=None)
+
     def pinned(self, route: Route, max_tokens: int = 1500, json_mode: bool = False) -> GatewayLlm:
         return GatewayLlm(self, route, max_tokens, json_mode)
 
