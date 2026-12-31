@@ -21,6 +21,7 @@ from fastapi.responses import StreamingResponse
 from kuber_core.db import countries, securities
 from kuber_core.geo import common_name
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from kuber_api.ai.gateway import get_gateway
 from kuber_api.ai.tracing import get_trace_store, start_trace
@@ -34,8 +35,9 @@ from kuber_api.routers.countries import find_country
 from kuber_api.routers.trading import DISCLAIMER, Cfg, Data, TradingEnvelope, _name, _security
 from kuber_api.schemas import Meta
 from kuber_api.settings import Settings
-from kuber_api.trading.analyst import Analyst, Emit, Subject, settle_view
+from kuber_api.trading.analyst import PROMPT_VERSION, Analyst, Emit, Subject, settle_view
 from kuber_api.trading.industries import BY_KEY, INDUSTRIES, industry_of, scan
+from kuber_api.trading.ledger import Call, record
 from kuber_api.trading.service import TradingData, group_of
 
 log = logging.getLogger(__name__)
@@ -160,7 +162,9 @@ async def _company_job(conn: Conn, api: InternalApi, data: TradingData, symbol: 
         kind=kind,
         drivers=industry.drivers if industry else "",
     )
-    return Job(subject, f"trading:analysis:v1:{sec.security_id}", COMPANY_TTL, signal, peers)
+    return Job(
+        subject, f"trading:analysis:{PROMPT_VERSION}:{sec.security_id}", COMPANY_TTL, signal, peers
+    )
 
 
 async def _industry_job(conn: Conn, data: TradingData, country: str, key: str) -> Job:
@@ -180,7 +184,9 @@ async def _industry_job(conn: Conn, data: TradingData, country: str, key: str) -
         "", f"{industry.label} in {where}", place.iso3, where, industry.label, False, "industry",
         industry.drivers,
     )  # fmt: skip
-    return Job(subject, f"trading:industry:v1:{place.iso3}:{key}", INDUSTRY_TTL, None, peers)
+    return Job(
+        subject, f"trading:industry:{PROMPT_VERSION}:{place.iso3}:{key}", INDUSTRY_TTL, None, peers
+    )
 
 
 async def _job(
@@ -278,7 +284,21 @@ async def run_job(
             due.close()
             raise
         dossier, at = exc.__cause__.dossier, datetime.now(UTC)
-    return _combine(job, dossier, at, await due, today)
+    out = _combine(job, dossier, at, await due, today)
+    if job.signal and out["view"] and out["research_score"] is not None:
+        call = Call(
+            "analysts",
+            date.fromisoformat(job.signal["last_close_date"]),
+            job.signal["security_id"],
+            job.signal["group"],
+            out["view"],
+            out["research_score"],
+        )
+        try:
+            await record(request.app.state.engine, [call])
+        except SQLAlchemyError:
+            log.exception("Could not record the view on %s", job.subject.symbol)
+    return out
 
 
 @asynccontextmanager

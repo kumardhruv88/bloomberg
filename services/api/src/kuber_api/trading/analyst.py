@@ -17,6 +17,7 @@ lasting skill (docs/26 section 2).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -105,6 +106,9 @@ predict a price, or tell the reader to buy or sell.
 - Weigh facts about the business above general facts about the country.
 - Keep the dates given for past events. Put citation ids only in "cite".
 - Plain words, short sentences, no abbreviations left unexplained. Say what is not known."""
+
+# Part of every cache key, so a changed prompt never serves a reading made with the old one.
+PROMPT_VERSION = hashlib.sha256((SPECIALIST_PROMPT + LEAD_PROMPT).encode()).hexdigest()[:8]
 
 
 class Point(BaseModel):
